@@ -1,0 +1,46 @@
+# Unreal 생성물
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+Build/
+!Build/**/*.ico
+.vs/
+.vscode/
+.idea/
+
+# 플러그인 생성물
+Plugins/**/Binaries/
+Plugins/**/Intermediate/
+
+# IDE / 프로젝트 파일 (UE가 재생성)
+*.sln
+*.slnx
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+*.xcodeproj
+*.xcworkspace
+.vsconfig
+compile_commands.json
+CMakeLists.txt
+Makefile
+
+# 컴파일 산출물
+*.o
+*.pdb
+*.dll
+*.exe
+*.lib
+*.a
+*.so
+*.dylib
+*.ipa
+*.apk
+
+# 기타
+*.log
+.DS_Store
+Thumbs.db
