@@ -1,0 +1,46 @@
+# SRPG with Custom Mecha (MechaSRPG)
+
+언리얼 엔진 5로 만드는 준실시간 SRPG입니다. 핵심 시스템은 거점 건설, 공장 자동화, 커스텀 메카 제작, 이동선 건조, 지역 개발입니다.
+
+## 요구 사항
+
+- Unreal Engine **5.8** (`MechaSRPG.uproject`의 `EngineAssociation`)
+- Windows: Visual Studio 2022 (C++ 게임 개발 워크로드) 또는 JetBrains Rider
+- [Git LFS](https://git-lfs.com/)
+
+## 시작하기
+
+```bash
+git lfs install
+git clone https://github.com/Diagreen/SRPG_with_Custom_Mecha.git
+cd SRPG_with_Custom_Mecha
+```
+
+1. `MechaSRPG.uproject`를 우클릭하고 **Generate Visual Studio project files**를 실행합니다.
+2. 생성된 솔루션에서 `MechaSRPGEditor` / `Development Editor` 구성으로 빌드합니다.
+3. `MechaSRPG.uproject`를 열어 에디터를 실행합니다.
+
+## 디렉터리 구조
+
+```
+MechaSRPG.uproject          프로젝트 정의
+Config/                     엔진/게임/입력 기본 설정
+Content/                    에셋 (.uasset/.umap은 Git LFS)
+Source/
+  MechaSRPG.Target.cs       게임 타깃
+  MechaSRPGEditor.Target.cs 에디터 타깃
+  MechaSRPG/                기본 런타임 모듈
+    Public/                 공개 헤더
+    Private/                구현
+```
+
+## Git LFS와 에셋 잠금
+
+`.uasset`, `.umap`은 바이너리라 병합할 수 없어 `lockable`로 지정되어 있습니다. 편집 전에 잠그고, 커밋 후 해제하세요.
+
+```bash
+git lfs lock Content/Maps/Example.umap
+git lfs unlock Content/Maps/Example.umap
+```
+
+LFS로 추적하는 확장자는 `.gitattributes`를 참고하세요.
