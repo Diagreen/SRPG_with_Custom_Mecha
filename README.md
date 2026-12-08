@@ -34,6 +34,10 @@ Source/
     Private/                구현
 ```
 
+## 규칙
+
+폴더 구조, 에셋·클래스 이름, 블루프린트 사용 규칙은 [docs/CONVENTIONS.md](docs/CONVENTIONS.md)를 따릅니다.
+
 ## Git LFS와 에셋 잠금
 
 `.uasset`, `.umap`은 바이너리라 병합할 수 없어 `lockable`로 지정되어 있습니다. 편집 전에 잠그고, 커밋 후 해제하세요.
