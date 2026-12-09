@@ -1,0 +1,41 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "CombatUnit.generated.h"
+
+class USceneComponent;
+
+UCLASS(Blueprintable)
+class MECHASRPG_API ACombatUnit : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ACombatUnit();
+
+	// Returns false for a part that is not mounted.
+	UFUNCTION(BlueprintPure, Category = "Combat|Parts")
+	bool GetPartHealth(FName PartId, int32& CurrentHP) const;
+
+	// Returns the actual HP removed. Zero means the hit made no change.
+	UFUNCTION(BlueprintCallable, Category = "Combat|Parts")
+	int32 ApplyPartDamage(FName PartId, int32 Damage);
+
+protected:
+	virtual void PostInitializeComponents() override;
+
+	// Use a distinct mount ID for each part, including left and right arms.
+	UPROPERTY(EditAnywhere, Category = "Combat|Parts", meta = (ClampMin = "1"))
+	TMap<FName, int32> StartingPartHealth;
+
+	UFUNCTION(BlueprintImplementableEvent, Category = "Combat|Parts")
+	void K2_OnPartDestroyed(FName PartId);
+
+private:
+	UPROPERTY(VisibleAnywhere, Category = "Combat")
+	TObjectPtr<USceneComponent> UnitRoot;
+
+	UPROPERTY(Transient)
+	TMap<FName, int32> PartHealth;
+};
