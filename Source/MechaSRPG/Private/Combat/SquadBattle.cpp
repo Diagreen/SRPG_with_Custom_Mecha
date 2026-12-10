@@ -525,7 +525,8 @@ void ASquadBattle::UpdateReadout(const TCHAR* Status)
 	const ACombatUnit* Active = GetActiveUnit();
 	if (Active && Result == ESquadBattleResult::InProgress)
 	{
-		const ACombatUnit* Target = GetSelectedTarget();
+		const bool bPlayerTurn = IsPlayerTurn();
+		const ACombatUnit* Target = bPlayerTurn ? GetSelectedTarget() : nullptr;
 		const auto FormatUnitName = [this](const ACombatUnit* Unit)
 		{
 			const auto IsUnit = [Unit](const FCombatTurnEntry& Entry) { return Entry.Unit == Unit; };
@@ -543,11 +544,20 @@ void ASquadBattle::UpdateReadout(const TCHAR* Status)
 		{
 			TargetName += WeaponHealth > 0 ? FString::Printf(TEXT("  Weapon: %d HP"), WeaponHealth) : TEXT("  Weapon disabled");
 		}
-		const FString Text = FString::Printf(TEXT("%s | AP %d\n%s\n%s"),
+		FString RangeLine;
+		if (Target)
+		{
+			const FWeaponAttackStats Stats = GetAttackStats(*Active);
+			RangeLine = Stats.Damage > 0
+				? FString::Printf(TEXT("\nDistance %.1f m  |  Range %.1f m"),
+					FVector::Distance(Active->GetActorLocation(), Target->GetActorLocation()) / 100.0, Stats.Range / 100.0)
+				: TEXT("\nYour weapon is disabled");
+		}
+		const FString Text = FString::Printf(TEXT("%s | AP %d\n%s\n%s%s"),
 			*FormatUnitName(Active), Active->GetActionPoints(),
-			IsPlayerTurn() ? TEXT("[T] Ally  [Tab] Target  [1-3] Attack  [4] Cover\n[5] Weapon  [R] Reaction  [Arrows] Move  [Enter] End") : TEXT("Enemy turn"),
+			bPlayerTurn ? TEXT("[T] Ally  [Tab] Target  [1-3] Attack  [4] Cover\n[5] Weapon  [R] Reaction  [Arrows] Move  [Enter] End") : TEXT("Enemy turn"),
 			*FString::Printf(TEXT("%s%s%s"), *TargetName,
-				*Status ? TEXT("  ") : TEXT(""), Status));
+				*Status ? TEXT("  ") : TEXT(""), Status), *RangeLine);
 		Readout->SetText(FText::FromString(Text));
 	}
 }
