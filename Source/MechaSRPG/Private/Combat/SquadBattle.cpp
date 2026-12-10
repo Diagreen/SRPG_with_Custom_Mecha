@@ -5,6 +5,8 @@
 #include "Components/TextRenderComponent.h"
 #include "Engine/World.h"
 #include "Engine/GameInstance.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/LocalPlayer.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "Outpost/OutpostSortie.h"
@@ -12,6 +14,10 @@
 #include "Production/ResourceInventoryComponent.h"
 #include "TimerManager.h"
 #include "Units/PartDamageTarget.h"
+#include "Styling/CoreStyle.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/Text/STextBlock.h"
 
 namespace
 {
@@ -48,6 +54,7 @@ void ASquadBattle::BeginPlay()
 	Super::BeginPlay();
 	if (APlayerController* Player = GetWorld()->GetFirstPlayerController(); Player && Player->IsLocalController())
 	{
+		AttachReadout(Player->GetLocalPlayer());
 		EnableInput(Player);
 		if (InputComponent)
 		{
@@ -114,9 +121,50 @@ UOutpostSortie* ASquadBattle::GetOutpostSortie() const
 	return Sortie && Sortie->IsActive() ? Sortie : nullptr;
 }
 
+void ASquadBattle::AttachReadout(ULocalPlayer* LocalPlayer)
+{
+	UGameViewportClient* Viewport = LocalPlayer ? LocalPlayer->ViewportClient : nullptr;
+	if (!Viewport)
+	{
+		return;
+	}
+	ReadoutPlayer = LocalPlayer;
+	ViewportReadout = SNew(SBox)
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Top)
+		.Padding(FMargin(18.0f, 26.0f))
+		.Visibility(EVisibility::HitTestInvisible)
+		[
+			SNew(SBorder)
+			.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+			.BorderBackgroundColor(FLinearColor(0.02f, 0.03f, 0.05f, 0.86f))
+			.Padding(FMargin(24.0f, 16.0f))
+			[
+				SNew(STextBlock)
+				.Text_Lambda([WeakReadout = TWeakObjectPtr<UTextRenderComponent>(Readout)]
+				{
+					const UTextRenderComponent* Text = WeakReadout.Get();
+					return Text ? Text->Text : FText::GetEmpty();
+				})
+				.Font(FCoreStyle::GetDefaultFontStyle("Regular", 24))
+				.ColorAndOpacity(FLinearColor(0.93f, 0.96f, 1.0f))
+				.Justification(ETextJustify::Center)
+				.AutoWrapText(true)
+			]
+		];
+	Viewport->AddViewportWidgetForPlayer(LocalPlayer, ViewportReadout.ToSharedRef(), 10);
+	Readout->SetHiddenInGame(true);
+}
+
 void ASquadBattle::EndPlay(const EEndPlayReason::Type Reason)
 {
 	GetWorldTimerManager().ClearTimer(EnemyTimer);
+	ULocalPlayer* LocalPlayer = ReadoutPlayer.Get();
+	if (LocalPlayer && LocalPlayer->ViewportClient && ViewportReadout)
+	{
+		LocalPlayer->ViewportClient->RemoveViewportWidgetForPlayer(LocalPlayer, ViewportReadout.ToSharedRef());
+	}
+	ViewportReadout.Reset();
 	Super::EndPlay(Reason);
 }
 

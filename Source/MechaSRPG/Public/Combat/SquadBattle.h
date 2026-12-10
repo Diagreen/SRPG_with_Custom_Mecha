@@ -6,6 +6,8 @@
 
 class ADestructibleCover;
 class AFactoryStation;
+class SWidget;
+class ULocalPlayer;
 class UTextRenderComponent;
 class UOutpostSortie;
 
@@ -67,6 +69,7 @@ private:
 	bool AdvanceSquadTurn();
 	bool CheckBattleResult();
 	bool IsPlayerTurn() const;
+	void AttachReadout(ULocalPlayer* LocalPlayer);
 	void UpdateReadout(const TCHAR* Status = TEXT(""));
 	void CycleTargetFromInput();
 	void CycleAllyFromInput();
@@ -97,6 +100,8 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Squad Combat")
 	TObjectPtr<UTextRenderComponent> Readout;
 
+	TWeakObjectPtr<ULocalPlayer> ReadoutPlayer;
+	TSharedPtr<SWidget> ViewportReadout;
 	FTimerHandle EnemyTimer;
 	int32 SelectedEnemyIndex = INDEX_NONE;
 	ESquadBattleResult Result = ESquadBattleResult::InProgress;
