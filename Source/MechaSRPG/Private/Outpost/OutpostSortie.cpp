@@ -30,9 +30,26 @@ bool UOutpostSortie::TryReturn(UWorld& World, const TMap<FName, int32>& Rewards)
 	{
 		UOutpostCheckpointSave* Save = Cast<UOutpostCheckpointSave>(UGameplayStatics::LoadGameFromSlot(SaveSlot, 0));
 		UResourceInventoryComponent* Inventory = NewObject<UResourceInventoryComponent>();
-		if (!Save || !Inventory->RestoreStock(Save->Stock) || !Inventory->TryExchange({}, Rewards))
+		if (!Save || !Inventory->RestoreStock(Save->Stock))
 		{
 			return false;
+		}
+		for (const TPair<FName, int32>& Reward : Rewards)
+		{
+			const int64 Pending = Save->PendingSortieRewards.FindRef(Reward.Key);
+			if (Reward.Key.IsNone() || Reward.Value <= 0 || Pending < 0 || Pending > MAX_int64 - Reward.Value)
+			{
+				return false;
+			}
+			const int32 Delivered = FMath::Min(Reward.Value, MAX_int32 - Inventory->GetStock(Reward.Key));
+			if (Delivered > 0 && !Inventory->TryExchange({}, {{Reward.Key, Delivered}}))
+			{
+				return false;
+			}
+			if (Delivered < Reward.Value)
+			{
+				Save->PendingSortieRewards.Add(Reward.Key, Pending + Reward.Value - Delivered);
+			}
 		}
 		Save->Stock = Inventory->GetStockSnapshot();
 		if (!UGameplayStatics::SaveGameToSlot(Save, SaveSlot, 0))

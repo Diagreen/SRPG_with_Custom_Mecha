@@ -47,6 +47,7 @@ void AOutpostCheckpoint::BeginPlay()
 			if (!SquadLevel.IsNull() && !ReturnLevel.IsNull())
 			{
 				InputComponent->BindKey(EKeys::M, IE_Pressed, this, &AOutpostCheckpoint::LaunchSquadFromInput);
+				InputComponent->BindKey(EKeys::V, IE_Pressed, this, &AOutpostCheckpoint::CollectSortieRewardsFromInput);
 			}
 		}
 	}
@@ -76,14 +77,59 @@ void AOutpostCheckpoint::LaunchSquadFromInput()
 	}
 }
 
-bool AOutpostCheckpoint::TrySaveCheckpoint()
+bool AOutpostCheckpoint::TryCollectSortieRewards()
 {
-	if (SaveSlot.IsEmpty() || !IsValid(StockSource) || !IsValid(ExtractorSite) || !IsValid(SurveyDock))
+	UResourceInventoryComponent* Inventory = IsValid(StockSource) ? StockSource->GetProductionInventory() : nullptr;
+	if (!Inventory || PendingSortieRewards.IsEmpty())
 	{
 		return false;
 	}
-	const UResourceInventoryComponent* Inventory = StockSource->GetProductionInventory();
-	if (!Inventory)
+
+	TMap<FName, int32> Stock = Inventory->GetStockSnapshot();
+	TMap<FName, int64> Remaining = PendingSortieRewards;
+	for (auto Reward = Remaining.CreateIterator(); Reward; ++Reward)
+	{
+		const int32 Available = Stock.FindRef(Reward.Key());
+		const int32 Delivered = static_cast<int32>(FMath::Min<int64>(Reward.Value(), MAX_int32 - Available));
+		if (Delivered > 0)
+		{
+			Stock.Add(Reward.Key(), Available + Delivered);
+			Reward.Value() -= Delivered;
+		}
+		if (Reward.Value() == 0)
+		{
+			Reward.RemoveCurrent();
+		}
+	}
+	if (Remaining.OrderIndependentCompareEqual(PendingSortieRewards) || !SaveCheckpointStock(Stock, Remaining))
+	{
+		return false;
+	}
+	PendingSortieRewards = MoveTemp(Remaining);
+	return Inventory->RestoreStock(Stock);
+}
+
+void AOutpostCheckpoint::CollectSortieRewardsFromInput()
+{
+	const bool bCollected = TryCollectSortieRewards();
+	if (GEngine)
+	{
+		const TCHAR* Message = bCollected
+			? (PendingSortieRewards.IsEmpty() ? TEXT("Sortie rewards collected") : TEXT("Sortie rewards partially collected"))
+			: (PendingSortieRewards.IsEmpty() ? TEXT("No pending sortie rewards") : TEXT("Cannot collect pending sortie rewards. Check stock and save availability."));
+		GEngine->AddOnScreenDebugMessage(INDEX_NONE, 4.0f, bCollected ? FColor::Green : FColor::Yellow, Message);
+	}
+}
+
+bool AOutpostCheckpoint::TrySaveCheckpoint()
+{
+	const UResourceInventoryComponent* Inventory = IsValid(StockSource) ? StockSource->GetProductionInventory() : nullptr;
+	return Inventory && SaveCheckpointStock(Inventory->GetStockSnapshot(), PendingSortieRewards);
+}
+
+bool AOutpostCheckpoint::SaveCheckpointStock(const TMap<FName, int32>& Stock, const TMap<FName, int64>& PendingRewards)
+{
+	if (SaveSlot.IsEmpty() || !IsValid(StockSource) || !IsValid(ExtractorSite) || !IsValid(SurveyDock))
 	{
 		return false;
 	}
@@ -92,7 +138,8 @@ bool AOutpostCheckpoint::TrySaveCheckpoint()
 	{
 		return false;
 	}
-	Save->Stock = Inventory->GetStockSnapshot();
+	Save->Stock = Stock;
+	Save->PendingSortieRewards = PendingRewards;
 	Save->bExtractorBuilt = IsValid(ExtractorSite->GetBuiltStation());
 	Save->bAlternateSmeltingRecipe = StockSource->IsUsingAlternateRecipe();
 	Save->bVesselBuilt = SurveyDock->HasBuiltVessel();
@@ -134,6 +181,13 @@ bool AOutpostCheckpoint::RestoreCheckpoint()
 			return false;
 		}
 	}
+	for (const TPair<FName, int64>& Reward : Save->PendingSortieRewards)
+	{
+		if (Reward.Key.IsNone() || Reward.Value <= 0)
+		{
+			return false;
+		}
+	}
 	if (Save->bExtractorBuilt && !ExtractorSite->RestoreBuiltStation())
 	{
 		return false;
@@ -144,6 +198,11 @@ bool AOutpostCheckpoint::RestoreCheckpoint()
 	if (!Inventory->RestoreStock(Save->Stock))
 	{
 		return false;
+	}
+	PendingSortieRewards = Save->PendingSortieRewards;
+	if (!PendingSortieRewards.IsEmpty() && GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(INDEX_NONE, 8.0f, FColor::Yellow, TEXT("[V] Collect pending sortie rewards when stock has room"));
 	}
 	if (Save->bAlternateSmeltingRecipe && !StockSource->TrySelectAlternateRecipe(true))
 	{

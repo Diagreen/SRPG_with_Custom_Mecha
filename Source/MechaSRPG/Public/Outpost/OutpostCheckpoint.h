@@ -21,6 +21,9 @@ public:
 	TMap<FName, int32> Stock;
 
 	UPROPERTY()
+	TMap<FName, int64> PendingSortieRewards;
+
+	UPROPERTY()
 	bool bExtractorBuilt = false;
 
 	UPROPERTY()
@@ -68,11 +71,18 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Outpost")
 	bool TryLaunchSquadSortie();
 
+	UFUNCTION(BlueprintCallable, Category = "Outpost")
+	bool TryCollectSortieRewards();
+
 protected:
 	virtual void BeginPlay() override;
 
 private:
 	bool RestoreCheckpoint();
+	bool SaveCheckpointStock(const TMap<FName, int32>& Stock, const TMap<FName, int64>& PendingRewards);
+	void CollectSortieRewardsFromInput();
+
+	TMap<FName, int64> PendingSortieRewards;
 	void SaveFromInput();
 	void LaunchSquadFromInput();
 
