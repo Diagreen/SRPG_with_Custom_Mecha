@@ -47,6 +47,7 @@ private:
 		uint8 OutputCount = 1;
 		uint8 PreferredInput = 0;
 		uint8 PreferredOutput = 0;
+		bool bAdvancedInFullLoop = false;
 
 		int32 InputIndex(FIntPoint Direction) const;
 		int32 OutputIndex(FIntPoint Direction) const;

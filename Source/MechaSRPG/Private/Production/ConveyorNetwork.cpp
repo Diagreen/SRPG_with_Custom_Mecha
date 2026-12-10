@@ -169,6 +169,7 @@ int32 FConveyorNetwork::Advance()
 	{
 		const FCell& Cell = Entry.Value;
 		FCell& NextCell = Next.FindChecked(Entry.Key);
+		NextCell.bAdvancedInFullLoop = false;
 		for (int32 Slot = 0; Slot < SlotsPerCell - 1; ++Slot)
 		{
 			if (!Cell.Items[Slot].Resource.IsNone() && Cell.Items[Slot + 1].Resource.IsNone())
@@ -245,6 +246,7 @@ int32 FConveyorNetwork::AdvanceFullLoops(FCellMap& Next) const
 				const FCell& Old = Cells.FindChecked(Location);
 				const FCell& Previous = Cells.FindChecked(Location - Old.Incoming[0]);
 				FCell& Updated = Next.FindChecked(Location);
+				Updated.bAdvancedInFullLoop = true;
 				for (int32 Slot = 1; Slot < SlotsPerCell; ++Slot)
 				{
 					Updated.Items[Slot] = Old.Items[Slot - 1];
@@ -298,7 +300,8 @@ EConveyorOutputState FConveyorNetwork::GetOutputState(FIntPoint Location) const
 	{
 		return EConveyorOutputState::PartiallyConnected;
 	}
-	return !Cell->Items[SlotsPerCell - 1].Resource.IsNone() && ChooseOutput(Location, *Cell) == INDEX_NONE
+	return !Cell->bAdvancedInFullLoop && !Cell->Items[SlotsPerCell - 1].Resource.IsNone()
+		&& ChooseOutput(Location, *Cell) == INDEX_NONE
 		? EConveyorOutputState::Blocked : EConveyorOutputState::Clear;
 }
 
@@ -342,6 +345,7 @@ bool FConveyorNetwork::RestoreCells(const TArray<FConveyorSavedCell>& SavedCells
 		Seen.Add(State.Location);
 		Cell->PreferredInput = State.NextInput;
 		Cell->PreferredOutput = State.NextOutput;
+		Cell->bAdvancedInFullLoop = false;
 		for (int32 Index = 0; Index < SlotsPerCell; ++Index)
 		{
 			const FConveyorSavedSlot& Saved = State.Slots[Index];

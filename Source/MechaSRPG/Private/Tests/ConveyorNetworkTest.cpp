@@ -325,6 +325,13 @@ bool FConveyorFullLoopTest::RunTest(const FString& Parameters)
 	for (int32 Tick = 1; Tick <= 2; ++Tick)
 	{
 		TestEqual(TEXT("All 2,000 items advance on the same tick"), Conveyor.Advance(), ItemCount);
+		for (const FIntPoint Location : Route)
+		{
+			if (!TestTrue(TEXT("A moving saturated cell is clear"), Conveyor.GetOutputState(Location) == EConveyorOutputState::Clear))
+			{
+				return false;
+			}
+		}
 		for (int32 Index = 0; Index < ItemCount; ++Index)
 		{
 			const int32 Expected = (Index + ItemCount - Tick) % ItemCount;
