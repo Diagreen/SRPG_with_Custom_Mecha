@@ -62,6 +62,7 @@ void ASquadBattle::BeginPlay()
 		if (InputComponent)
 		{
 			InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ASquadBattle::CycleTargetFromInput);
+			InputComponent->BindKey(EKeys::T, IE_Pressed, this, &ASquadBattle::CycleAllyFromInput);
 			InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ASquadBattle::EndTurnFromInput);
 			InputComponent->BindKey(EKeys::One, IE_Pressed, this, &ASquadBattle::AttackLeft);
 			InputComponent->BindKey(EKeys::Two, IE_Pressed, this, &ASquadBattle::AttackRight);
@@ -130,6 +131,27 @@ bool ASquadBattle::TryPlayerAttack(FName Mount)
 		UpdateReadout(Attack == EDirectAttackResult::Hit ? TEXT("Hit") : TEXT("Attack unavailable"));
 	}
 	return Attack == EDirectAttackResult::Hit || Attack == EDirectAttackResult::Miss;
+}
+
+bool ASquadBattle::SelectNextAlly()
+{
+	if (!IsPlayerTurn())
+	{
+		return false;
+	}
+	const ACombatUnit* Active = GetActiveUnit();
+	const int32 ActiveAllyIndex = Allies.IndexOfByPredicate([Active](const FCombatTurnEntry& Entry) { return Entry.Unit == Active; });
+	for (int32 Offset = 1; Offset < Allies.Num(); ++Offset)
+	{
+		const FCombatTurnEntry& Candidate = Allies[(ActiveAllyIndex + Offset) % Allies.Num()];
+		if (TryPromoteUpcomingUnit(Candidate.Unit))
+		{
+			EnterActiveTurn();
+			return true;
+		}
+	}
+	UpdateReadout(TEXT("Only allies waiting to act can switch before spending AP"));
+	return false;
 }
 
 bool ASquadBattle::TryPlayerMove(FVector2D Direction)
@@ -267,7 +289,7 @@ void ASquadBattle::UpdateReadout(const TCHAR* Status)
 		const ACombatUnit* Target = GetSelectedTarget();
 		const FString Text = FString::Printf(TEXT("%s | AP %d\n%s\n%s"),
 			*Active->GetActorNameOrLabel(), Active->GetActionPoints(),
-			IsPlayerTurn() ? TEXT("[Tab] Target  [1-3] Attack  [Arrows] Move  [Enter] End") : TEXT("Enemy turn"),
+			IsPlayerTurn() ? TEXT("[T] Ally  [Tab] Target  [1-3] Attack\n[Arrows] Move  [Enter] End") : TEXT("Enemy turn"),
 			*FString::Printf(TEXT("%s%s%s"), Target ? *Target->GetActorNameOrLabel() : TEXT(""),
 				*Status ? TEXT("  ") : TEXT(""), Status));
 		Readout->SetText(FText::FromString(Text));
@@ -275,6 +297,7 @@ void ASquadBattle::UpdateReadout(const TCHAR* Status)
 }
 
 void ASquadBattle::CycleTargetFromInput() { SelectNextTarget(); }
+void ASquadBattle::CycleAllyFromInput() { SelectNextAlly(); }
 void ASquadBattle::EndTurnFromInput() { TryEndPlayerTurn(); }
 void ASquadBattle::AttackLeft() { TryPlayerAttack(APartDamageTarget::LeftMount); }
 void ASquadBattle::AttackRight() { TryPlayerAttack(APartDamageTarget::RightMount); }

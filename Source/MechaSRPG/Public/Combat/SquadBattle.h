@@ -34,6 +34,9 @@ public:
 	bool SelectNextTarget();
 
 	UFUNCTION(BlueprintCallable, Category = "Squad Combat")
+	bool SelectNextAlly();
+
+	UFUNCTION(BlueprintCallable, Category = "Squad Combat")
 	bool TryPlayerAttack(FName Mount);
 
 	UFUNCTION(BlueprintCallable, Category = "Squad Combat")
@@ -58,6 +61,7 @@ private:
 	bool IsPlayerTurn() const;
 	void UpdateReadout(const TCHAR* Status = TEXT(""));
 	void CycleTargetFromInput();
+	void CycleAllyFromInput();
 	void EndTurnFromInput();
 	void AttackLeft();
 	void AttackRight();

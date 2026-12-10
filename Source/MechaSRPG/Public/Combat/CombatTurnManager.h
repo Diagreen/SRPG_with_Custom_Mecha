@@ -117,10 +117,12 @@ protected:
 	virtual void BeginPlay() override;
 	virtual bool ShouldStartCombatOnBeginPlay() const { return true; }
 	bool StartConfiguredCombat();
+	bool TryPromoteUpcomingUnit(ACombatUnit* Candidate);
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void OnDirectReactionResolved(ACombatUnit* Shooter, ACombatUnit* Target, EDirectAttackResult Result) {}
 
 private:
+	void ActivateCurrentEntry(ACombatUnit& Unit);
 	EDirectAttackResult CheckDirectAttack(ACombatUnit* Attacker, ACombatUnit* Defender, FName Mount, float MaxRange) const;
 	EDirectAttackResult CheckDirectAttackSpace(const AActor* Attacker, const AActor* Target, float MaxRange) const;
 	bool DoesDirectAttackHit(const AActor* Attacker, const AActor* Target, float BaseHitChance, const UCurveFloat* ElevationPenalty) const;

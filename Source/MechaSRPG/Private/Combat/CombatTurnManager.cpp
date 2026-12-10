@@ -346,17 +346,44 @@ bool ACombatTurnManager::AdvanceTurn()
 		ActiveIndex = (ActiveIndex + 1) % TurnOrder.Num();
 		if (ACombatUnit* Unit = GetActiveUnit())
 		{
-			DirectReactions.RemoveAll([Unit](const FCombatDirectReaction& Reaction)
-			{
-				return !CanTakeCombatTurn(Reaction.Shooter.Get()) || !CanTakeCombatTurn(Reaction.Target.Get()) || Reaction.Shooter.Get() == Unit;
-			});
-			Unit->BeginTurn(Unit->GetTurnActionPointBudget(TurnOrder[ActiveIndex].ActionPointBudget));
+			ActivateCurrentEntry(*Unit);
 			return true;
 		}
 	}
 
 	EndCombat();
 	return false;
+}
+
+bool ACombatTurnManager::TryPromoteUpcomingUnit(ACombatUnit* Candidate)
+{
+	ACombatUnit* Active = GetActiveUnit();
+	if (!Active || !CanTakeCombatTurn(Candidate) || Active == Candidate
+		|| Active->GetActionPoints() != Active->GetTurnActionPointBudget(TurnOrder[ActiveIndex].ActionPointBudget))
+	{
+		return false;
+	}
+	const int32 CandidateIndex = TurnOrder.IndexOfByPredicate([Candidate](const FCombatTurnEntry& Entry)
+	{
+		return Entry.Unit == Candidate;
+	});
+	if (CandidateIndex <= ActiveIndex)
+	{
+		return false;
+	}
+	Active->BeginTurn(0);
+	TurnOrder.Swap(ActiveIndex, CandidateIndex);
+	ActivateCurrentEntry(*Candidate);
+	return true;
+}
+
+void ACombatTurnManager::ActivateCurrentEntry(ACombatUnit& Unit)
+{
+	DirectReactions.RemoveAll([&Unit](const FCombatDirectReaction& Reaction)
+	{
+		return !CanTakeCombatTurn(Reaction.Shooter.Get()) || !CanTakeCombatTurn(Reaction.Target.Get()) || Reaction.Shooter.Get() == &Unit;
+	});
+	Unit.BeginTurn(Unit.GetTurnActionPointBudget(TurnOrder[ActiveIndex].ActionPointBudget));
 }
 
 void ACombatTurnManager::EndCombat()
