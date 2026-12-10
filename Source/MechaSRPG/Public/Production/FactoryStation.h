@@ -29,6 +29,9 @@ public:
 	bool IsProducing() const;
 
 	UFUNCTION(BlueprintPure, Category = "Production")
+	bool IsProductionEnabled() const { return bProductionEnabled; }
+
+	UFUNCTION(BlueprintPure, Category = "Production")
 	UResourceInventoryComponent* GetProductionInventory() const;
 
 	// Set configuration before finishing a deferred spawn so BeginPlay binds the right controls and stock.
@@ -39,11 +42,12 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
-	bool QueueCycle();
+	void QueueCycle();
 	void CompleteCycle();
 	void ToggleProduction();
 	void UpdateReadout(const TCHAR* Status);
 	void RefreshReadout();
+	void HandleStockChanged();
 
 	UPROPERTY(VisibleAnywhere, Category = "Production")
 	TObjectPtr<UResourceInventoryComponent> Inventory;
@@ -66,6 +70,12 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Production")
 	bool bRepeatProduction = true;
+
+	UPROPERTY(EditInstanceOnly, Category = "Production", meta = (EditCondition = "bRepeatProduction"))
+	bool bResumeWhenStockAvailable = false;
+
+	bool bProductionEnabled = false;
+	bool bCompletingCycle = false;
 
 	FTimerHandle CycleTimer;
 	TWeakObjectPtr<UResourceInventoryComponent> ObservedInventory;

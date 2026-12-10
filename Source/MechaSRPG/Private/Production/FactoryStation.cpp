@@ -33,7 +33,7 @@ void AFactoryStation::BeginPlay()
 	ObservedInventory = GetProductionInventory();
 	if (UResourceInventoryComponent* Source = ObservedInventory.Get())
 	{
-		Source->OnStockChanged.AddUObject(this, &AFactoryStation::RefreshReadout);
+		Source->OnStockChanged.AddUObject(this, &AFactoryStation::HandleStockChanged);
 	}
 	UpdateReadout(TEXT("Idle"));
 	APlayerController* Player = GetWorld()->GetFirstPlayerController();
@@ -82,40 +82,54 @@ bool AFactoryStation::IsProducing() const
 
 bool AFactoryStation::TryStartProduction()
 {
-	return !IsProducing() && QueueCycle();
+	if (bProductionEnabled || bCompletingCycle)
+	{
+		return false;
+	}
+	bProductionEnabled = true;
+	QueueCycle();
+	return bProductionEnabled;
 }
 
 void AFactoryStation::StopProduction()
 {
+	bProductionEnabled = false;
 	GetWorldTimerManager().ClearTimer(CycleTimer);
 	UpdateReadout(TEXT("Stopped"));
 }
 
-bool AFactoryStation::QueueCycle()
+void AFactoryStation::QueueCycle()
 {
 	if (!IsValid(Recipe) || Recipe->Outputs.IsEmpty()
 		|| !FMath::IsFinite(Recipe->CycleSeconds) || Recipe->CycleSeconds < 0.05f)
 	{
+		bProductionEnabled = false;
 		UpdateReadout(TEXT("No valid recipe"));
-		return false;
+		return;
 	}
 	const UResourceInventoryComponent* Source = GetProductionInventory();
 	if (!Source || !Source->CanExchange(Recipe->Inputs, Recipe->Outputs))
 	{
-		UpdateReadout(TEXT("Cannot produce with current stock"));
-		return false;
+		bProductionEnabled = Source && bRepeatProduction && bResumeWhenStockAvailable;
+		UpdateReadout(bProductionEnabled ? TEXT("Waiting for stock") : TEXT("Cannot produce with current stock"));
+		return;
 	}
 	GetWorldTimerManager().SetTimer(CycleTimer, this, &AFactoryStation::CompleteCycle, Recipe->CycleSeconds, false);
 	UpdateReadout(TEXT("Producing"));
-	return true;
 }
 
 void AFactoryStation::CompleteCycle()
 {
+	TGuardValue<bool> Completing(bCompletingCycle, true);
 	UResourceInventoryComponent* Source = GetProductionInventory();
 	if (!IsValid(Recipe) || !Source || !Source->TryExchange(Recipe->Inputs, Recipe->Outputs))
 	{
-		UpdateReadout(TEXT("Production stopped: stock changed"));
+		bProductionEnabled = Source && IsValid(Recipe) && bRepeatProduction && bResumeWhenStockAvailable;
+		UpdateReadout(bProductionEnabled ? TEXT("Waiting for stock") : TEXT("Production stopped: stock changed"));
+		return;
+	}
+	if (!bProductionEnabled)
+	{
 		return;
 	}
 	if (bRepeatProduction)
@@ -124,13 +138,14 @@ void AFactoryStation::CompleteCycle()
 	}
 	else
 	{
+		bProductionEnabled = false;
 		UpdateReadout(TEXT("Cycle complete"));
 	}
 }
 
 void AFactoryStation::ToggleProduction()
 {
-	if (IsProducing())
+	if (bProductionEnabled)
 	{
 		StopProduction();
 	}
@@ -138,6 +153,16 @@ void AFactoryStation::ToggleProduction()
 	{
 		TryStartProduction();
 	}
+}
+
+void AFactoryStation::HandleStockChanged()
+{
+	if (bProductionEnabled && bRepeatProduction && bResumeWhenStockAvailable && !bCompletingCycle && !IsProducing())
+	{
+		QueueCycle();
+		return;
+	}
+	RefreshReadout();
 }
 
 void AFactoryStation::UpdateReadout(const TCHAR* Status)
