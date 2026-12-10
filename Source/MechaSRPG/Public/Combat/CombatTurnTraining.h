@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Combat/CombatTurnManager.h"
+#include "Combat/Chunks/CombatCommandSet.h"
 #include "Engine/TimerHandle.h"
 #include "CombatTurnTraining.generated.h"
 
@@ -12,14 +13,6 @@ class UCurveFloat;
 class UPartDefinition;
 class UResourceInventoryComponent;
 class UTextRenderComponent;
-
-UENUM(BlueprintType)
-enum class ETrainingOpponentCommand : uint8
-{
-	AttackBody,
-	ApproachOpponent,
-	ReserveReaction
-};
 
 UCLASS()
 class MECHASRPG_API ACombatTurnTraining : public ACombatTurnManager
@@ -70,6 +63,8 @@ private:
 	bool IsAutomatedOpponentTurn() const;
 	void ScheduleOpponentAction();
 	void ExecuteOpponentAction();
+	bool TryExecuteOpponentCommand(ETrainingOpponentCommand Command);
+	bool MatchesOpponentRule(const FCombatCommandRule& Rule) const;
 	bool TryApproachOpponent();
 	void FinishPlayerTurn();
 	void CycleTrainingAssembly(int32 Direction);
@@ -127,6 +122,9 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Training|Opponent")
 	bool bAutomateUnitB = false;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training|Opponent")
+	TObjectPtr<UCombatCommandSet> OpponentCommandSet;
 
 	UPROPERTY(EditInstanceOnly, Category = "Training|Opponent")
 	TArray<ETrainingOpponentCommand> OpponentCommands{

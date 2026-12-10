@@ -377,30 +377,60 @@ void ACombatTurnTraining::ExecuteOpponentAction()
 
 	if (UnitB->GetActionPoints() > 0 && IsValid(UnitA))
 	{
-		for (const ETrainingOpponentCommand Command : OpponentCommands)
+		if (IsValid(OpponentCommandSet))
 		{
-			bool bPerformed = false;
-			switch (Command)
+			for (const FCombatCommandRule& Rule : OpponentCommandSet->Rules)
 			{
-			case ETrainingOpponentCommand::AttackBody:
-				bPerformed = TryAttackMount(APartDamageTarget::BodyMount);
-				break;
-			case ETrainingOpponentCommand::ApproachOpponent:
-				bPerformed = TryApproachOpponent();
-				break;
-			case ETrainingOpponentCommand::ReserveReaction:
-				bPerformed = TryReserveTrainingReaction();
-				break;
+				if (MatchesOpponentRule(Rule) && TryExecuteOpponentCommand(Rule.Action))
+				{
+					ScheduleOpponentAction();
+					return;
+				}
 			}
-			if (bPerformed)
+		}
+		else
+		{
+			for (const ETrainingOpponentCommand Command : OpponentCommands)
 			{
-				ScheduleOpponentAction();
-				return;
+				if (TryExecuteOpponentCommand(Command))
+				{
+					ScheduleOpponentAction();
+					return;
+				}
 			}
 		}
 	}
 
 	FinishTrainingTurn();
+}
+
+bool ACombatTurnTraining::MatchesOpponentRule(const FCombatCommandRule& Rule) const
+{
+	switch (Rule.Condition)
+	{
+	case ECombatCommandCondition::Always:
+		return true;
+	case ECombatCommandCondition::TargetMountHealthAtMost:
+		int32 Health;
+		return UnitA->GetPartHealth(Rule.TargetMount, Health) && Health > 0 && Health <= Rule.HealthThreshold;
+	}
+	return false;
+}
+
+bool ACombatTurnTraining::TryExecuteOpponentCommand(ETrainingOpponentCommand Command)
+{
+	switch (Command)
+	{
+	case ETrainingOpponentCommand::AttackBody:
+		return TryAttackMount(APartDamageTarget::BodyMount);
+	case ETrainingOpponentCommand::AttackLeftArm:
+		return TryAttackMount(APartDamageTarget::LeftMount);
+	case ETrainingOpponentCommand::ApproachOpponent:
+		return TryApproachOpponent();
+	case ETrainingOpponentCommand::ReserveReaction:
+		return TryReserveTrainingReaction();
+	}
+	return false;
 }
 
 bool ACombatTurnTraining::TryApproachOpponent()
