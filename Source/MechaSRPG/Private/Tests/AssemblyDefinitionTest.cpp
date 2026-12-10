@@ -5,6 +5,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/ScopeExit.h"
+#include "Outpost/SurveyVesselPlan.h"
 #include "Units/CombatUnit.h"
 #include "UObject/UnrealType.h"
 
@@ -105,6 +106,28 @@ bool FAssemblyDefinitionTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Restored left HP uses the custom definition"), Health.FindRef(LeftId), 25);
 	TestEqual(TEXT("Restored right HP uses the preset definition"), Health.FindRef(RightId), 45);
 	TestTrue(TEXT("Save restore leaves the authored preset unchanged"), Assembly->Mounts[0].Part == Arm);
+
+	USurveyVesselPlan* VesselPlan = NewObject<USurveyVesselPlan>();
+	VesselPlan->Assembly = Assembly;
+	TestFalse(TEXT("An assembly with only arms cannot form a survey vessel"), VesselPlan->HasValidAssembly());
+	UAssemblyDefinition* VesselAssembly = NewObject<UAssemblyDefinition>(VesselPlan);
+	VesselPlan->Assembly = VesselAssembly;
+	UPartDefinition* Hull = NewObject<UPartDefinition>(VesselAssembly);
+	Hull->PartId = TEXT("Body_SurveyHull");
+	Hull->Slot = EPartSlot::Body;
+	FAssemblyMount& HullMount = VesselAssembly->Mounts.AddDefaulted_GetRef();
+	HullMount.MountId = TEXT("Hull");
+	HullMount.Slot = EPartSlot::Body;
+	HullMount.Part = Hull;
+	TestFalse(TEXT("A hull without propulsion cannot form a survey vessel"), VesselPlan->HasValidAssembly());
+	UPartDefinition* Thruster = NewObject<UPartDefinition>(VesselAssembly);
+	Thruster->PartId = TEXT("Thruster_SurveyDrive");
+	Thruster->Slot = EPartSlot::Thruster;
+	FAssemblyMount& ThrusterMount = VesselAssembly->Mounts.AddDefaulted_GetRef();
+	ThrusterMount.MountId = TEXT("Drive");
+	ThrusterMount.Slot = EPartSlot::Thruster;
+	ThrusterMount.Part = Thruster;
+	TestTrue(TEXT("Hull and propulsion use the same compatible mount rules"), VesselPlan->HasValidAssembly());
 	return true;
 }
 #endif

@@ -29,6 +29,7 @@ Content/
     Environment/             지형물, 파괴 가능 지형물과 파괴 상태 메시
     Production/              생산 설비와 레시피 데이터
       Recipes/               DA_Recipe_
+    Outpost/                 이동선 구성과 지역 탐사 데이터
     Maps/                    실제 맵 (L_)
       Test/                  테스트·스트레스 맵 (L_Test_)
     UI/
@@ -134,6 +135,7 @@ Source/MechaSRPG/
       Chunks/                    Chunks/      명령 청크 조건·행동, 자동 행동 실행기
     Assembly/                  Assembly/      슬롯, 파츠 정의, 스탯 합산, 유효성 검사
     Production/                Production/   생산 레시피, 설비, 재고 교환
+    Outpost/                   Outpost/      이동선 건조와 지역 탐사
     Units/                     Units/         유닛 액터·컴포넌트, 부위 HP
     UI/                        UI/            위젯 C++ 베이스 클래스
     Data/                      Data/          공용 데이터 타입, 게임플레이 태그 선언
