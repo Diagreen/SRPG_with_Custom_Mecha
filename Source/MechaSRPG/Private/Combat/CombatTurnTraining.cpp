@@ -58,7 +58,14 @@ void ACombatTurnTraining::BeginPlay()
 		}
 		DiscoverTrainingParts();
 		CycleTrainingAssembly(1);
-		RestoreTrainingAssembly();
+		if (HangarCombatLevel.IsNull())
+		{
+			RestoreTrainingAssembly();
+		}
+		else
+		{
+			InitializeHangarRoster();
+		}
 	}
 	UpdateReadout();
 	ScheduleOpponentAction();
@@ -82,6 +89,11 @@ void ACombatTurnTraining::BeginPlay()
 		}
 		InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ACombatTurnTraining::FinishPlayerTurn);
 		InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ACombatTurnTraining::ReserveReaction);
+		if (!HangarCombatLevel.IsNull())
+		{
+			InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ACombatTurnTraining::CycleHangarMember);
+			InputComponent->BindKey(EKeys::P, IE_Pressed, this, &ACombatTurnTraining::CycleHangarPilot);
+		}
 		if (bAllowOpponentTacticsSelection)
 		{
 			InputComponent->BindKey(EKeys::L, IE_Pressed, this, &ACombatTurnTraining::ToggleOpponentTacticsFromInput);
@@ -285,7 +297,7 @@ bool ACombatTurnTraining::TryBeginTrainingCombat()
 	{
 		UGameInstance* Instance = GetGameInstance();
 		UHangarSortie* Sortie = Instance ? Instance->GetSubsystem<UHangarSortie>() : nullptr;
-		if (!Sortie || !SaveTrainingAssembly() || !Sortie->Queue(*GetWorld(), HangarCombatLevel, *SelectedAssembly))
+		if (!Sortie || !SaveHangarRoster() || !Sortie->Queue(*GetWorld(), HangarCombatLevel, HangarRoster))
 		{
 			UpdateReadout(TEXT("Could not prepare hangar sortie"));
 			return false;
@@ -420,6 +432,157 @@ void ACombatTurnTraining::RefreshFabricatedPartReadout()
 	{
 		UpdateReadout();
 	}
+}
+
+void ACombatTurnTraining::InitializeHangarRoster()
+{
+	if (PlayerAssemblies.Num() < UHangarSortie::MemberCount || HangarPilots.Num() < UHangarSortie::MemberCount)
+	{
+		return;
+	}
+	TSet<UPilotDefinition*> Pilots;
+	for (int32 Index = 0; Index < UHangarSortie::MemberCount; ++Index)
+	{
+		UAssemblyDefinition* Assembly = PlayerAssemblies[Index].Get();
+		UPilotDefinition* Pilot = HangarPilots[Index].Get();
+		if (!IsValid(Assembly) || !IsValid(Pilot) || Pilots.Contains(Pilot))
+		{
+			HangarRoster.Reset();
+			return;
+		}
+		Pilots.Add(Pilot);
+		HangarRoster.Add({Assembly, Pilot, Index});
+	}
+	if (IsValid(SelectedAssembly))
+	{
+		StoreHangarSelection();
+	}
+
+	const USaveGame* Saved = UGameplayStatics::DoesSaveGameExist(LoadoutSaveSlot, 0)
+		? UGameplayStatics::LoadGameFromSlot(LoadoutSaveSlot, 0) : nullptr;
+	if (const UHangarRosterSave* RosterSave = Cast<UHangarRosterSave>(Saved);
+		RosterSave && RosterSave->Members.Num() == HangarRoster.Num())
+	{
+		TArray<FHangarMember> Restored;
+		Pilots.Reset();
+		for (const FHangarSavedMember& SavedMember : RosterSave->Members)
+		{
+			UPilotDefinition* Pilot = SavedMember.Pilot.LoadSynchronous();
+			const UAssemblyLoadoutSave* Loadout = Cast<UAssemblyLoadoutSave>(UGameplayStatics::LoadGameFromMemory(SavedMember.Loadout));
+			if (!Loadout || !IsValid(Pilot) || !HangarPilots.Contains(Pilot) || Pilots.Contains(Pilot))
+			{
+				break;
+			}
+			const int32 PresetIndex = PlayerAssemblies.IndexOfByPredicate([Loadout](const UAssemblyDefinition* Preset)
+			{
+				return IsValid(Preset) && Loadout->MatchesPreset(*Preset);
+			});
+			UAssemblyDefinition* Assembly = PlayerAssemblies.IsValidIndex(PresetIndex)
+				? Loadout->BuildAssembly(*PlayerAssemblies[PresetIndex], AvailableTrainingParts, this) : nullptr;
+			if (!IsValid(Assembly) || !HasFabricatedParts(*Assembly))
+			{
+				break;
+			}
+			Pilots.Add(Pilot);
+			Restored.Add({Assembly, Pilot, PresetIndex});
+		}
+		if (Restored.Num() == HangarRoster.Num())
+		{
+			HangarRoster = MoveTemp(Restored);
+		}
+	}
+	else if (const UAssemblyLoadoutSave* LegacySave = Cast<UAssemblyLoadoutSave>(Saved))
+	{
+		if (TryRestoreTrainingLoadout(*LegacySave))
+		{
+			StoreHangarSelection();
+		}
+	}
+
+	const FHangarMember& Lead = HangarRoster[0];
+	if (IsValid(UnitA) && UnitA->TryEquipAssembly(Lead.Assembly))
+	{
+		SelectedAssembly = Lead.Assembly;
+		SelectedAssemblyIndex = Lead.PresetIndex;
+	}
+}
+
+void ACombatTurnTraining::StoreHangarSelection()
+{
+	FHangarMember& Member = HangarRoster[SelectedHangarMember];
+	Member.Assembly = SelectedAssembly;
+	Member.PresetIndex = SelectedAssemblyIndex;
+}
+
+void ACombatTurnTraining::CycleHangarMember()
+{
+	if (!bSelectingAssembly || HangarRoster.IsEmpty() || !IsValid(UnitA))
+	{
+		return;
+	}
+	StoreHangarSelection();
+	const int32 Next = (SelectedHangarMember + 1) % HangarRoster.Num();
+	const FHangarMember& Member = HangarRoster[Next];
+	if (UnitA->TryEquipAssembly(Member.Assembly))
+	{
+		SelectedHangarMember = Next;
+		SelectedAssembly = Member.Assembly;
+		SelectedAssemblyIndex = Member.PresetIndex;
+		SelectedMountIndex = 0;
+		UpdateReadout();
+	}
+}
+
+void ACombatTurnTraining::CycleHangarPilot()
+{
+	if (!bSelectingAssembly || HangarRoster.IsEmpty())
+	{
+		return;
+	}
+	FHangarMember& Selected = HangarRoster[SelectedHangarMember];
+	const int32 Current = HangarPilots.IndexOfByKey(Selected.Pilot);
+	UPilotDefinition* Next = HangarPilots[(Current + 1) % HangarPilots.Num()].Get();
+	if (!IsValid(Next))
+	{
+		return;
+	}
+	for (FHangarMember& Member : HangarRoster)
+	{
+		if (Member.Pilot == Next)
+		{
+			Member.Pilot = Selected.Pilot;
+			break;
+		}
+	}
+	Selected.Pilot = Next;
+	UpdateReadout();
+}
+
+bool ACombatTurnTraining::SaveHangarRoster()
+{
+	if (HangarRoster.Num() != UHangarSortie::MemberCount || LoadoutSaveSlot.IsEmpty())
+	{
+		return false;
+	}
+	StoreHangarSelection();
+	UHangarRosterSave* Save = NewObject<UHangarRosterSave>();
+	for (const FHangarMember& Member : HangarRoster)
+	{
+		if (!IsValid(Member.Assembly) || !IsValid(Member.Pilot) || !PlayerAssemblies.IsValidIndex(Member.PresetIndex)
+			|| !HasFabricatedParts(*Member.Assembly))
+		{
+			return false;
+		}
+		UAssemblyLoadoutSave* Loadout = NewObject<UAssemblyLoadoutSave>();
+		FHangarSavedMember& SavedMember = Save->Members.AddDefaulted_GetRef();
+		SavedMember.Pilot = Member.Pilot.Get();
+		if (!Loadout->Capture(*PlayerAssemblies[Member.PresetIndex], *Member.Assembly)
+			|| !UGameplayStatics::SaveGameToMemory(Loadout, SavedMember.Loadout))
+		{
+			return false;
+		}
+	}
+	return UGameplayStatics::SaveGameToSlot(Save, LoadoutSaveSlot, 0);
 }
 
 void ACombatTurnTraining::RestoreTrainingAssembly()
@@ -861,6 +1024,12 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 		const bool bCustomized = Choice && PlayerAssemblies.IsValidIndex(SelectedAssemblyIndex)
 			&& Choice != PlayerAssemblies[SelectedAssemblyIndex].Get();
 		FString Supply;
+		if (HangarRoster.IsValidIndex(SelectedHangarMember))
+		{
+			const UPilotDefinition* Pilot = HangarRoster[SelectedHangarMember].Pilot;
+			Supply += FString::Printf(TEXT("\n[Tab] Unit %d/%d  [P] Pilot: %s"), SelectedHangarMember + 1,
+				HangarRoster.Num(), *Pilot->DisplayName.ToString());
+		}
 		if (const UResourceInventoryComponent* Inventory = ObservedPartsStock.Get())
 		{
 			for (FName PartId : FabricatedPartIds)
