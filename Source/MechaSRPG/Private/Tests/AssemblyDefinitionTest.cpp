@@ -1,6 +1,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Assembly/AssemblyDefinition.h"
 #include "Assembly/AssemblyLoadoutSave.h"
+#include "Assembly/WeaponPartDefinition.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/AutomationTest.h"
@@ -130,4 +131,50 @@ bool FAssemblyDefinitionTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Hull and propulsion use the same compatible mount rules"), VesselPlan->HasValidAssembly());
 	return true;
 }
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAssemblyPreviewStatsTest, "MechaSRPG.Assembly.Definition.PreviewStats",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FAssemblyPreviewStatsTest::RunTest(const FString& Parameters)
+{
+	UAssemblyDefinition* Assembly = NewObject<UAssemblyDefinition>();
+	UPartDefinition* Arm = NewObject<UPartDefinition>(Assembly);
+	Arm->PartId = TEXT("Arm");
+	Arm->Slot = EPartSlot::Arm;
+	Arm->MaxHealth = 25;
+	UPartDefinition* Head = NewObject<UPartDefinition>(Assembly);
+	Head->PartId = TEXT("Head");
+	Head->Slot = EPartSlot::Head;
+	Head->MaxHealth = 30;
+	Head->M1SensorRangeCm = 720.0f;
+	UWeaponPartDefinition* Weapon = NewObject<UWeaponPartDefinition>(Assembly);
+	Weapon->PartId = TEXT("Weapon");
+	Weapon->MaxHealth = 20;
+	Weapon->AttackStats.Damage = 12;
+	Assembly->Mounts = {
+		{TEXT("Arm_Left"), EPartSlot::Arm, Arm}, {TEXT("Arm_Right"), EPartSlot::Arm, Arm},
+		{TEXT("Head"), EPartSlot::Head, Head}, {TEXT("Weapon"), EPartSlot::Weapon, Weapon}
+	};
+	FAssemblyPreviewStats Stats;
+	if (!TestTrue(TEXT("Valid loadout has a preview"), Assembly->TryBuildPreviewStats(Stats)))
+	{
+		return false;
+	}
+	TestEqual(TEXT("Both copies of the arm count toward total HP"), Stats.TotalPartHealth, int64(100));
+	TestTrue(TEXT("Preview reads the equipped sensor"), Stats.Sensor == Head);
+	TestTrue(TEXT("Preview reads the equipped weapon"), Stats.Weapon == Weapon);
+
+	UPartDefinition* Replacement = DuplicateObject<UPartDefinition>(Head, Assembly);
+	Replacement->PartId = TEXT("LongRangeHead");
+	Replacement->MaxHealth = 77;
+	Replacement->M1SensorRangeCm = 960.0f;
+	Assembly->Mounts[2].Part = Replacement;
+	TestTrue(TEXT("Replacing a sensor recomputes the preview"), Assembly->TryBuildPreviewStats(Stats));
+	TestEqual(TEXT("Only the changed part's HP affects the total"), Stats.TotalPartHealth, int64(147));
+	TestTrue(TEXT("Preview uses the replacement sensor"), Stats.Sensor == Replacement);
+	Assembly->Mounts[2].Part = Arm;
+	TestFalse(TEXT("An incompatible part cannot produce a preview"), Assembly->TryBuildPreviewStats(Stats));
+	TestEqual(TEXT("A rejected preview preserves the prior total"), Stats.TotalPartHealth, int64(147));
+	return true;
+}
+
 #endif
