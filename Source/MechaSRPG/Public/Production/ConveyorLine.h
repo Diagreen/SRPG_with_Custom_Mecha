@@ -22,6 +22,12 @@ struct FConveyorCellPlacement
 
 	UPROPERTY(EditAnywhere, Category = "Conveyor")
 	FIntPoint Outgoing = FIntPoint(1, 0);
+
+	UPROPERTY(EditAnywhere, Category = "Conveyor")
+	FIntPoint OtherIncoming = FIntPoint::ZeroValue;
+
+	UPROPERTY(EditAnywhere, Category = "Conveyor")
+	FIntPoint OtherOutgoing = FIntPoint::ZeroValue;
 };
 
 UCLASS()
