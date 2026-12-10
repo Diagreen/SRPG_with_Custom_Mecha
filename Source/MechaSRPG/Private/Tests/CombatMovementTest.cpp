@@ -4,7 +4,7 @@
 #include "Engine/World.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/ScopeExit.h"
-#include "Units/CombatUnit.h"
+#include "Units/PartDamageTarget.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCombatMovementTest, "MechaSRPG.Combat.Movement.PathAndBudget",
 	EAutomationTestFlags::ClientContext | EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
@@ -19,8 +19,8 @@ bool FCombatMovementTest::RunTest(const FString& Parameters)
 	ON_SCOPE_EXIT { World->DestroyWorld(false); };
 	World->InitializeActorsForPlay(FURL());
 	ACombatTurnManager* Manager = World->SpawnActor<ACombatTurnManager>();
-	ACombatUnit* Unit = World->SpawnActor<ACombatUnit>();
-	ACombatUnit* Other = World->SpawnActor<ACombatUnit>(FVector(300, 0, 0), FRotator::ZeroRotator);
+	APartDamageTarget* Unit = World->SpawnActor<APartDamageTarget>();
+	APartDamageTarget* Other = World->SpawnActor<APartDamageTarget>(FVector(300, 0, 0), FRotator::ZeroRotator);
 	if (!Manager || !Unit || !Other)
 	{
 		AddError(TEXT("Could not spawn the movement fixture"));
@@ -57,6 +57,28 @@ bool FCombatMovementTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Clear move at exact range succeeds"), Manager->TryMoveUnit(Unit, FVector(0, 150, 0), 1, 150), ECombatMoveResult::Moved);
 	TestEqual(TEXT("A move reaches the selected point"), Unit->GetActorLocation(), FVector(0, 150, 0));
 	TestEqual(TEXT("A move spends AP exactly once"), Unit->GetActionPoints(), 1);
+
+	const FName Mount = APartDamageTarget::LeftMount;
+	TestTrue(TEXT("Active unit can reserve AP for a reaction"), Manager->ReserveDirectReaction(Unit, Other, Mount, 1, 10, 320));
+	TestEqual(TEXT("Reaction AP is paid on reservation"), Unit->GetActionPoints(), 0);
+	TestFalse(TEXT("A unit cannot stack reservations"), Manager->ReserveDirectReaction(Unit, Other, Mount, 1, 10, 320));
+	TestTrue(TEXT("Target becomes active"), Manager->AdvanceTurn());
+	TestEqual(TEXT("Movement away remains valid"), Manager->TryMoveUnit(Other, FVector(300, -150, 0), 1, 150), ECombatMoveResult::Moved);
+	TestTrue(TEXT("Out-of-range move keeps the reservation"), Manager->HasDirectReaction(Unit));
+	TestEqual(TEXT("Movement into range triggers the reaction"), Manager->TryMoveUnit(Other, FVector(300, 150, 0), 1, 300), ECombatMoveResult::Moved);
+	int32 HP = 0;
+	TestTrue(TEXT("Target mount remains queryable"), Other->GetPartHealth(Mount, HP));
+	TestEqual(TEXT("Reaction damages the moving target"), HP, 20);
+	TestFalse(TEXT("Firing consumes the reservation"), Manager->HasDirectReaction(Unit));
+	TestEqual(TEXT("Reaction does not add a second movement cost"), Other->GetActionPoints(), 0);
+	TestEqual(TEXT("Third move still resolves"), Manager->TryMoveUnit(Other, FVector(300, 200, 0), 0, 150), ECombatMoveResult::Moved);
+	TestTrue(TEXT("Target mount remains queryable after a third move"), Other->GetPartHealth(Mount, HP));
+	TestEqual(TEXT("An expended reaction does not fire again"), HP, 20);
+	TestTrue(TEXT("Shooter starts another turn"), Manager->AdvanceTurn());
+	TestTrue(TEXT("Shooter can reserve again"), Manager->ReserveDirectReaction(Unit, Other, Mount, 1, 10, 320));
+	TestTrue(TEXT("Target can pass without moving"), Manager->AdvanceTurn());
+	TestTrue(TEXT("Shooter gets their next turn"), Manager->AdvanceTurn());
+	TestFalse(TEXT("Unused reservation expires at the next turn"), Manager->HasDirectReaction(Unit));
 	return true;
 }
 #endif

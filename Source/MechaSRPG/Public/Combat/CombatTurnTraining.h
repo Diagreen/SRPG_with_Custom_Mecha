@@ -23,14 +23,20 @@ public:
 	bool TryMoveDirection(FVector2D Direction);
 
 	UFUNCTION(BlueprintCallable, Category = "Training")
+	bool TryReserveTrainingReaction();
+
+	UFUNCTION(BlueprintCallable, Category = "Training")
 	void FinishTrainingTurn();
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void OnDirectReactionResolved(ACombatUnit* Shooter, ACombatUnit* Target, EDirectAttackResult Result) override;
 
 private:
+	APartDamageTarget* GetOpponent(const ACombatUnit* Unit) const;
 	void AttackLeft();
 	void AttackRight();
+	void ReserveReaction();
 	void MoveByDirection(FVector2D Direction);
 	void UpdateReadout(const TCHAR* Feedback = TEXT(""));
 
@@ -63,4 +69,6 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "Training")
 	TObjectPtr<UTextRenderComponent> Readout;
+
+	EDirectAttackResult LastReactionResult = EDirectAttackResult::InvalidAttack;
 };

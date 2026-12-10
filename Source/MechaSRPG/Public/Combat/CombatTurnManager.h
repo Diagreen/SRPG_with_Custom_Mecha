@@ -48,6 +48,22 @@ struct FCombatTurnEntry
 	int32 ActionPointBudget = 0;
 };
 
+USTRUCT()
+struct FCombatDirectReaction
+{
+	GENERATED_BODY()
+
+	TWeakObjectPtr<ACombatUnit> Shooter;
+	TWeakObjectPtr<ACombatUnit> Target;
+	FName Mount;
+	int32 Damage = 0;
+	float MaxRange = 0.0f;
+	float BaseHitChance = 1.0f;
+
+	UPROPERTY()
+	TObjectPtr<UCurveFloat> ElevationPenalty;
+};
+
 UCLASS(Blueprintable)
 class MECHASRPG_API ACombatTurnManager : public AActor
 {
@@ -75,6 +91,12 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Combat|Attacks")
 	static float CalculateDirectHitChance(float BaseHitChance, float TargetHeightDelta, const UCurveFloat* ElevationPenalty);
 
+	// Pays AP up front. The reservation can fire once after the target moves and expires at the shooter's next turn.
+	bool ReserveDirectReaction(ACombatUnit* Shooter, ACombatUnit* Target, FName Mount, int32 Cost, int32 Damage,
+		float MaxRange, float BaseHitChance = 1.0f, UCurveFloat* ElevationPenalty = nullptr);
+
+	bool HasDirectReaction(const ACombatUnit* Shooter) const;
+
 	// Moves along a straight, level path. The destination must have supporting ground.
 	UFUNCTION(BlueprintCallable, Category = "Combat|Movement")
 	ECombatMoveResult TryMoveUnit(ACombatUnit* Unit, FVector Destination, int32 Cost, float MaxDistance);
@@ -88,14 +110,23 @@ public:
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	virtual void OnDirectReactionResolved(ACombatUnit* Shooter, ACombatUnit* Target, EDirectAttackResult Result) {}
 
 private:
+	EDirectAttackResult CheckDirectAttack(ACombatUnit* Attacker, ACombatUnit* Defender, FName Mount, float MaxRange) const;
+	EDirectAttackResult ResolveDirectAttack(ACombatUnit* Attacker, ACombatUnit* Defender, FName Mount, int32 Damage,
+		float BaseHitChance, const UCurveFloat* ElevationPenalty);
+	void ResolveDirectReactions(ACombatUnit* Mover);
+
 	// A placed scenario can start combat by filling this array in the editor.
 	UPROPERTY(EditInstanceOnly, Category = "Combat|Turns")
 	TArray<FCombatTurnEntry> StartingRoster;
 
 	UPROPERTY(Transient)
 	TArray<FCombatTurnEntry> TurnOrder;
+
+	UPROPERTY(Transient)
+	TArray<FCombatDirectReaction> DirectReactions;
 
 	int32 ActiveIndex = INDEX_NONE;
 };

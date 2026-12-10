@@ -32,6 +32,7 @@ void ACombatTurnTraining::BeginPlay()
 		InputComponent->BindKey(EKeys::One, IE_Pressed, this, &ACombatTurnTraining::AttackLeft);
 		InputComponent->BindKey(EKeys::Two, IE_Pressed, this, &ACombatTurnTraining::AttackRight);
 		InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ACombatTurnTraining::FinishTrainingTurn);
+		InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ACombatTurnTraining::ReserveReaction);
 		const auto BindMove = [this](const FKey& Key, FVector2D Direction)
 		{
 			FInputKeyBinding Binding(FInputChord(Key), IE_Pressed);
@@ -48,12 +49,12 @@ void ACombatTurnTraining::BeginPlay()
 bool ACombatTurnTraining::TryAttackMount(FName Mount)
 {
 	ACombatUnit* Attacker = GetActiveUnit();
-	if (!Attacker || (Attacker != UnitA && Attacker != UnitB) || UnitA == UnitB)
+	APartDamageTarget* Defender = GetOpponent(Attacker);
+	if (!Defender)
 	{
 		return false;
 	}
 
-	APartDamageTarget* Defender = Attacker == UnitA ? UnitB.Get() : UnitA.Get();
 	const EDirectAttackResult Result = TryDirectAttack(Attacker, Defender, Mount, AttackCost, DamagePerHit, AttackRange, BaseHitChance, ElevationHitPenalty);
 	switch (Result)
 	{
@@ -82,6 +83,33 @@ bool ACombatTurnTraining::TryAttackMount(FName Mount)
 	return false;
 }
 
+APartDamageTarget* ACombatTurnTraining::GetOpponent(const ACombatUnit* Unit) const
+{
+	if (!Unit || UnitA == UnitB)
+	{
+		return nullptr;
+	}
+	if (Unit == UnitA)
+	{
+		return UnitB.Get();
+	}
+	return Unit == UnitB ? UnitA.Get() : nullptr;
+}
+
+bool ACombatTurnTraining::TryReserveTrainingReaction()
+{
+	ACombatUnit* Shooter = GetActiveUnit();
+	const bool bReserved = ReserveDirectReaction(Shooter, GetOpponent(Shooter), APartDamageTarget::LeftMount,
+		AttackCost, DamagePerHit, AttackRange, BaseHitChance, ElevationHitPenalty);
+	UpdateReadout(bReserved ? TEXT("Reaction reserved") : TEXT("Reaction unavailable"));
+	return bReserved;
+}
+
+void ACombatTurnTraining::OnDirectReactionResolved(ACombatUnit* Shooter, ACombatUnit* Target, EDirectAttackResult Result)
+{
+	LastReactionResult = Result;
+}
+
 bool ACombatTurnTraining::TryMoveDirection(FVector2D Direction)
 {
 	ACombatUnit* Unit = GetActiveUnit();
@@ -92,10 +120,12 @@ bool ACombatTurnTraining::TryMoveDirection(FVector2D Direction)
 
 	const FVector2D Offset = Direction.GetSafeNormal() * MoveDistance;
 	const FVector Destination = Unit->GetActorLocation() + FVector(Offset.X, Offset.Y, 0);
+	LastReactionResult = EDirectAttackResult::InvalidAttack;
 	switch (TryMoveUnit(Unit, Destination, MoveCost, MoveDistance))
 	{
 	case ECombatMoveResult::Moved:
-		UpdateReadout();
+		UpdateReadout(LastReactionResult == EDirectAttackResult::Hit ? TEXT("Reaction hit")
+			: LastReactionResult == EDirectAttackResult::Miss ? TEXT("Reaction missed") : TEXT(""));
 		return true;
 	case ECombatMoveResult::Blocked:
 		UpdateReadout(TEXT("Movement blocked"));
@@ -129,6 +159,11 @@ void ACombatTurnTraining::AttackRight()
 	TryAttackMount(APartDamageTarget::RightMount);
 }
 
+void ACombatTurnTraining::ReserveReaction()
+{
+	TryReserveTrainingReaction();
+}
+
 void ACombatTurnTraining::MoveByDirection(FVector2D Direction)
 {
 	TryMoveDirection(Direction);
@@ -138,9 +173,18 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 {
 	const ACombatUnit* Active = GetActiveUnit();
 	const TCHAR* Label = Active == UnitA ? TEXT("A") : TEXT("B");
+	FString Status = Feedback;
+	if (HasDirectReaction(UnitA))
+	{
+		Status += Status.IsEmpty() ? TEXT("A ready") : TEXT(" | A ready");
+	}
+	if (HasDirectReaction(UnitB))
+	{
+		Status += Status.IsEmpty() ? TEXT("B ready") : TEXT(" | B ready");
+	}
 	const FText Text = Active
-		? FText::FromString(FString::Printf(TEXT("Unit %s  |  AP %d\n[Arrow Keys] Move  [1] Left  [2] Right  [Enter] End Turn%s%s"),
-			Label, Active->GetActionPoints(), *Feedback ? TEXT("\n") : TEXT(""), Feedback))
+		? FText::FromString(FString::Printf(TEXT("Unit %s  |  AP %d\n[Arrows] Move  [1/2] Attack  [R] React  [Enter] End%s%s"),
+			Label, Active->GetActionPoints(), Status.IsEmpty() ? TEXT("") : TEXT("\n"), *Status))
 		: FText::FromString(TEXT("No active unit"));
 	Readout->SetText(Text);
 }

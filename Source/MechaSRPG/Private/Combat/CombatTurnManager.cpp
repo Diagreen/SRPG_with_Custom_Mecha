@@ -88,13 +88,30 @@ float ACombatTurnManager::CalculateDirectHitChance(float BaseHitChance, float Ta
 EDirectAttackResult ACombatTurnManager::TryDirectAttack(ACombatUnit* Attacker, ACombatUnit* Defender, FName Mount, int32 Cost, int32 Damage,
 	float MaxRange, float BaseHitChance, const UCurveFloat* ElevationPenalty)
 {
-	if (!Attacker || Attacker != GetActiveUnit() || !IsValid(Defender) || Defender->IsActorBeingDestroyed()
-		|| Attacker == Defender || Defender->GetWorld() != GetWorld() || Cost < 0 || Damage <= 0
-		|| !FMath::IsFinite(MaxRange) || MaxRange <= 0.0f || !FMath::IsFinite(BaseHitChance))
+	if (!Attacker || Attacker != GetActiveUnit() || Cost < 0 || Damage <= 0 || !FMath::IsFinite(BaseHitChance))
 	{
 		return EDirectAttackResult::InvalidAttack;
 	}
+	const EDirectAttackResult Eligibility = CheckDirectAttack(Attacker, Defender, Mount, MaxRange);
+	if (Eligibility != EDirectAttackResult::Hit)
+	{
+		return Eligibility;
+	}
+	if (!TrySpendActiveUnitActionPoints(Attacker, Cost))
+	{
+		return EDirectAttackResult::InsufficientActionPoints;
+	}
+	return ResolveDirectAttack(Attacker, Defender, Mount, Damage, BaseHitChance, ElevationPenalty);
+}
 
+EDirectAttackResult ACombatTurnManager::CheckDirectAttack(ACombatUnit* Attacker, ACombatUnit* Defender, FName Mount, float MaxRange) const
+{
+	if (!IsValid(Attacker) || Attacker->IsActorBeingDestroyed() || Attacker->GetWorld() != GetWorld()
+		|| !IsValid(Defender) || Defender->IsActorBeingDestroyed() || Defender->GetWorld() != GetWorld()
+		|| Attacker == Defender || !FMath::IsFinite(MaxRange) || MaxRange <= 0.0f)
+	{
+		return EDirectAttackResult::InvalidAttack;
+	}
 	int32 Health = 0;
 	if (!Defender->GetPartHealth(Mount, Health) || Health <= 0)
 	{
@@ -114,11 +131,12 @@ EDirectAttackResult ACombatTurnManager::TryDirectAttack(ACombatUnit* Attacker, A
 	{
 		return EDirectAttackResult::Blocked;
 	}
-	if (!TrySpendActiveUnitActionPoints(Attacker, Cost))
-	{
-		return EDirectAttackResult::InsufficientActionPoints;
-	}
+	return EDirectAttackResult::Hit;
+}
 
+EDirectAttackResult ACombatTurnManager::ResolveDirectAttack(ACombatUnit* Attacker, ACombatUnit* Defender, FName Mount, int32 Damage,
+	float BaseHitChance, const UCurveFloat* ElevationPenalty)
+{
 	const float TargetHeightDelta = static_cast<float>(Defender->GetActorLocation().Z - Attacker->GetActorLocation().Z);
 	const float Chance = CalculateDirectHitChance(BaseHitChance, TargetHeightDelta, ElevationPenalty);
 	if (Chance <= 0.0f || (Chance < 1.0f && FMath::FRand() >= Chance))
@@ -128,6 +146,76 @@ EDirectAttackResult ACombatTurnManager::TryDirectAttack(ACombatUnit* Attacker, A
 
 	Defender->ApplyPartDamage(Mount, Damage);
 	return EDirectAttackResult::Hit;
+}
+
+bool ACombatTurnManager::ReserveDirectReaction(ACombatUnit* Shooter, ACombatUnit* Target, FName Mount, int32 Cost, int32 Damage,
+	float MaxRange, float BaseHitChance, UCurveFloat* ElevationPenalty)
+{
+	if (!Shooter || Shooter != GetActiveUnit() || Cost <= 0 || Damage <= 0 || !FMath::IsFinite(BaseHitChance)
+		|| HasDirectReaction(Shooter) || !TurnOrder.ContainsByPredicate([Target](const FCombatTurnEntry& Entry) { return Entry.Unit == Target; }))
+	{
+		return false;
+	}
+
+	const EDirectAttackResult Eligibility = CheckDirectAttack(Shooter, Target, Mount, MaxRange);
+	if (Eligibility == EDirectAttackResult::InvalidAttack || Eligibility == EDirectAttackResult::InvalidMount
+		|| !TrySpendActiveUnitActionPoints(Shooter, Cost))
+	{
+		return false;
+	}
+
+	FCombatDirectReaction& Reaction = DirectReactions.AddDefaulted_GetRef();
+	Reaction.Shooter = Shooter;
+	Reaction.Target = Target;
+	Reaction.Mount = Mount;
+	Reaction.Damage = Damage;
+	Reaction.MaxRange = MaxRange;
+	Reaction.BaseHitChance = BaseHitChance;
+	Reaction.ElevationPenalty = ElevationPenalty;
+	return true;
+}
+
+bool ACombatTurnManager::HasDirectReaction(const ACombatUnit* Shooter) const
+{
+	return Shooter && DirectReactions.ContainsByPredicate([Shooter](const FCombatDirectReaction& Reaction)
+	{
+		return Reaction.Shooter.Get() == Shooter && Reaction.Target.IsValid();
+	});
+}
+
+void ACombatTurnManager::ResolveDirectReactions(ACombatUnit* Mover)
+{
+	for (int32 Index = 0; Index < DirectReactions.Num() && GetActiveUnit() == Mover;)
+	{
+		const FCombatDirectReaction Reaction = DirectReactions[Index];
+		ACombatUnit* Shooter = Reaction.Shooter.Get();
+		if (!Shooter || !Reaction.Target.IsValid())
+		{
+			DirectReactions.RemoveAt(Index);
+			continue;
+		}
+		if (Reaction.Target.Get() != Mover)
+		{
+			++Index;
+			continue;
+		}
+
+		const EDirectAttackResult Eligibility = CheckDirectAttack(Shooter, Mover, Reaction.Mount, Reaction.MaxRange);
+		if (Eligibility == EDirectAttackResult::Blocked || Eligibility == EDirectAttackResult::OutOfRange)
+		{
+			++Index;
+			continue;
+		}
+
+		DirectReactions.RemoveAt(Index);
+		if (Eligibility == EDirectAttackResult::Hit)
+		{
+			const EDirectAttackResult Result = ResolveDirectAttack(Shooter, Mover, Reaction.Mount, Reaction.Damage,
+				Reaction.BaseHitChance, Reaction.ElevationPenalty);
+			OnDirectReactionResolved(Shooter, Mover, Result);
+			Index = 0;
+		}
+	}
 }
 
 ECombatMoveResult ACombatTurnManager::TryMoveUnit(ACombatUnit* Unit, FVector Destination, int32 Cost, float MaxDistance)
@@ -179,6 +267,7 @@ ECombatMoveResult ACombatTurnManager::TryMoveUnit(ACombatUnit* Unit, FVector Des
 		Unit->BeginTurn(PreviousBudget);
 		return ECombatMoveResult::InvalidMove;
 	}
+	ResolveDirectReactions(Unit);
 	return ECombatMoveResult::Moved;
 }
 
@@ -194,6 +283,10 @@ bool ACombatTurnManager::AdvanceTurn()
 		ActiveIndex = (ActiveIndex + 1) % TurnOrder.Num();
 		if (ACombatUnit* Unit = GetActiveUnit())
 		{
+			DirectReactions.RemoveAll([Unit](const FCombatDirectReaction& Reaction)
+			{
+				return !Reaction.Shooter.IsValid() || !Reaction.Target.IsValid() || Reaction.Shooter.Get() == Unit;
+			});
 			Unit->BeginTurn(TurnOrder[ActiveIndex].ActionPointBudget);
 			return true;
 		}
@@ -210,5 +303,6 @@ void ACombatTurnManager::EndCombat()
 		Unit->BeginTurn(0);
 	}
 	TurnOrder.Reset();
+	DirectReactions.Reset();
 	ActiveIndex = INDEX_NONE;
 }
