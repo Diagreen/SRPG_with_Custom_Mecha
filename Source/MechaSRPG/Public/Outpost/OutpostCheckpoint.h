@@ -9,6 +9,7 @@ class AFactoryConstructionSite;
 class AFactoryStation;
 class AOutpostSurveyDock;
 class ACombatTurnTraining;
+class USurveyRegion;
 class UWorld;
 
 UCLASS()
@@ -109,6 +110,12 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Outpost")
 	TSoftObjectPtr<UWorld> SquadLevel;
+
+	UPROPERTY(EditInstanceOnly, Category = "Outpost")
+	TSoftObjectPtr<USurveyRegion> RegionalSortieRegion;
+
+	UPROPERTY(EditInstanceOnly, Category = "Outpost")
+	TSoftObjectPtr<UWorld> RegionalSquadLevel;
 
 	UPROPERTY(EditInstanceOnly, Category = "Outpost")
 	TSoftObjectPtr<UWorld> ReturnLevel;

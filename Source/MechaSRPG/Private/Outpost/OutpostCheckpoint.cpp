@@ -58,15 +58,18 @@ bool AOutpostCheckpoint::TryLaunchSquadSortie()
 	const UAssemblyDefinition* Assembly = IsValid(Training) ? Training->GetDeployableAssembly() : nullptr;
 	UGameInstance* Instance = GetGameInstance();
 	UOutpostSortie* Sortie = Instance ? Instance->GetSubsystem<UOutpostSortie>() : nullptr;
+	const bool bRegionalSortie = IsValid(SurveyDock) && !RegionalSortieRegion.IsNull() && !RegionalSquadLevel.IsNull()
+		&& SurveyDock->HasDevelopedRegion() && SurveyDock->GetSelectedRegionPath() == RegionalSortieRegion.ToSoftObjectPath();
+	const TSoftObjectPtr<UWorld>& Destination = bRegionalSortie ? RegionalSquadLevel : SquadLevel;
 	if (!Assembly || !Sortie || Sortie->IsActive()
-		|| !FPackageName::DoesPackageExist(UWorld::RemovePIEPrefix(SquadLevel.ToSoftObjectPath().GetLongPackageName()))
+		|| !FPackageName::DoesPackageExist(UWorld::RemovePIEPrefix(Destination.ToSoftObjectPath().GetLongPackageName()))
 		|| !FPackageName::DoesPackageExist(UWorld::RemovePIEPrefix(ReturnLevel.ToSoftObjectPath().GetLongPackageName()))
 		|| !TrySaveCheckpoint() || !Sortie->BeginSortie(SaveSlot, ReturnLevel, *Assembly, Training->GetSortiePilot(),
 			Training->GetSortieOpponentCommands()))
 	{
 		return false;
 	}
-	UGameplayStatics::OpenLevelBySoftObjectPtr(this, SquadLevel);
+	UGameplayStatics::OpenLevelBySoftObjectPtr(this, Destination);
 	return true;
 }
 
