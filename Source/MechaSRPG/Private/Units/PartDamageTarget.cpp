@@ -11,6 +11,7 @@
 
 const FName APartDamageTarget::LeftMount(TEXT("Arm_Left"));
 const FName APartDamageTarget::RightMount(TEXT("Arm_Right"));
+const FName APartDamageTarget::BodyMount(TEXT("Body"));
 
 APartDamageTarget::APartDamageTarget()
 {
@@ -27,7 +28,7 @@ APartDamageTarget::APartDamageTarget()
 		Block->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		return Block;
 	};
-	AddBlock(TEXT("Body"), FVector(0, 0, 60), FVector(0.6, 0.8, 1.2));
+	Body = AddBlock(TEXT("Body"), FVector(0, 0, 60), FVector(0.6, 0.8, 1.2));
 	LeftArm = AddBlock(TEXT("LeftArm"), FVector(0, -65, 70), FVector(0.4, 0.35, 0.75));
 	RightArm = AddBlock(TEXT("RightArm"), FVector(0, 65, 70), FVector(0.4, 0.35, 0.75));
 	Readout = CreateDefaultSubobject<UTextRenderComponent>(TEXT("Readout"));
@@ -78,7 +79,13 @@ void APartDamageTarget::FireAt(FName Mount)
 void APartDamageTarget::OnPartHealthChanged(FName PartId, int32 CurrentHP)
 {
 	Super::OnPartHealthChanged(PartId, CurrentHP);
-	if (PartId == LeftMount)
+	if (IsCombatDisabled())
+	{
+		Body->SetVisibility(false);
+		LeftArm->SetVisibility(false);
+		RightArm->SetVisibility(false);
+	}
+	else if (PartId == LeftMount)
 	{
 		LeftArm->SetVisibility(CurrentHP > 0);
 	}
@@ -95,6 +102,11 @@ void APartDamageTarget::UpdateDisplay()
 	int32 Right = 0;
 	GetPartHealth(LeftMount, Left);
 	GetPartHealth(RightMount, Right);
-	const FString Status = FString::Printf(TEXT("[1] L: %d     [2] R: %d"), Left, Right);
+	FString Status = FString::Printf(TEXT("[1] L: %d     [2] R: %d"), Left, Right);
+	int32 BodyHealth = 0;
+	if (GetPartHealth(BodyMount, BodyHealth))
+	{
+		Status += FString::Printf(TEXT("\n[3] Body: %d"), BodyHealth);
+	}
 	Readout->SetText(FText::FromString(Status));
 }

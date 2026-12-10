@@ -16,6 +16,7 @@ public:
 	APartDamageTarget();
 	static const FName LeftMount;
 	static const FName RightMount;
+	static const FName BodyMount;
 
 protected:
 	virtual void BeginPlay() override;
@@ -26,6 +27,9 @@ private:
 	void HitRight();
 	void FireAt(FName Mount);
 	void UpdateDisplay();
+
+	UPROPERTY(VisibleAnywhere, Category = "Training")
+	TObjectPtr<UStaticMeshComponent> Body;
 
 	UPROPERTY(VisibleAnywhere, Category="Training")
 	TObjectPtr<UStaticMeshComponent> LeftArm;

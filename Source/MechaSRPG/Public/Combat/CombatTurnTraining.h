@@ -36,9 +36,13 @@ private:
 	APartDamageTarget* GetOpponent(const ACombatUnit* Unit) const;
 	void AttackLeft();
 	void AttackRight();
+	void AttackBody();
 	void ReserveReaction();
 	void MoveByDirection(FVector2D Direction);
 	void UpdateReadout(const TCHAR* Feedback = TEXT(""));
+
+	UFUNCTION()
+	void HandleTrainingDefeat(ACombatUnit* Unit);
 
 	UPROPERTY(EditInstanceOnly, Category = "Training")
 	TObjectPtr<APartDamageTarget> UnitA;
@@ -69,6 +73,9 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "Training")
 	TObjectPtr<UTextRenderComponent> Readout;
+
+	UPROPERTY(Transient)
+	TObjectPtr<APartDamageTarget> Winner;
 
 	EDirectAttackResult LastReactionResult = EDirectAttackResult::InvalidAttack;
 };

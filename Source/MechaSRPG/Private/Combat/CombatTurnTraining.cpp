@@ -18,6 +18,14 @@ ACombatTurnTraining::ACombatTurnTraining()
 void ACombatTurnTraining::BeginPlay()
 {
 	Super::BeginPlay();
+	if (IsValid(UnitA))
+	{
+		UnitA->OnCombatDisabled.AddDynamic(this, &ACombatTurnTraining::HandleTrainingDefeat);
+	}
+	if (IsValid(UnitB) && UnitB != UnitA)
+	{
+		UnitB->OnCombatDisabled.AddDynamic(this, &ACombatTurnTraining::HandleTrainingDefeat);
+	}
 	UpdateReadout();
 
 	APlayerController* Player = GetWorld()->GetFirstPlayerController();
@@ -31,6 +39,7 @@ void ACombatTurnTraining::BeginPlay()
 	{
 		InputComponent->BindKey(EKeys::One, IE_Pressed, this, &ACombatTurnTraining::AttackLeft);
 		InputComponent->BindKey(EKeys::Two, IE_Pressed, this, &ACombatTurnTraining::AttackRight);
+		InputComponent->BindKey(EKeys::Three, IE_Pressed, this, &ACombatTurnTraining::AttackBody);
 		InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ACombatTurnTraining::FinishTrainingTurn);
 		InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ACombatTurnTraining::ReserveReaction);
 		const auto BindMove = [this](const FKey& Key, FVector2D Direction)
@@ -159,6 +168,23 @@ void ACombatTurnTraining::AttackRight()
 	TryAttackMount(APartDamageTarget::RightMount);
 }
 
+void ACombatTurnTraining::AttackBody()
+{
+	TryAttackMount(APartDamageTarget::BodyMount);
+}
+
+void ACombatTurnTraining::HandleTrainingDefeat(ACombatUnit* Unit)
+{
+	APartDamageTarget* Opponent = GetOpponent(Unit);
+	if (Winner || !IsValid(Opponent) || Opponent->IsCombatDisabled())
+	{
+		return;
+	}
+	Winner = Opponent;
+	EndCombat();
+	UpdateReadout();
+}
+
 void ACombatTurnTraining::ReserveReaction()
 {
 	TryReserveTrainingReaction();
@@ -171,6 +197,11 @@ void ACombatTurnTraining::MoveByDirection(FVector2D Direction)
 
 void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 {
+	if (Winner)
+	{
+		Readout->SetText(FText::FromString(Winner == UnitA ? TEXT("Unit A wins") : TEXT("Unit B wins")));
+		return;
+	}
 	const ACombatUnit* Active = GetActiveUnit();
 	const TCHAR* Label = Active == UnitA ? TEXT("A") : TEXT("B");
 	FString Status = Feedback;
@@ -183,7 +214,7 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 		Status += Status.IsEmpty() ? TEXT("B ready") : TEXT(" | B ready");
 	}
 	const FText Text = Active
-		? FText::FromString(FString::Printf(TEXT("Unit %s  |  AP %d\n[Arrows] Move  [1/2] Attack  [R] React  [Enter] End%s%s"),
+		? FText::FromString(FString::Printf(TEXT("Unit %s  |  AP %d\n[Arrows] Move  [1-3] Attack  [R] React  [Enter] End%s%s"),
 			Label, Active->GetActionPoints(), Status.IsEmpty() ? TEXT("") : TEXT("\n"), *Status))
 		: FText::FromString(TEXT("No active unit"));
 	Readout->SetText(Text);

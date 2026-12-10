@@ -10,12 +10,12 @@ ACombatUnit::ACombatUnit()
 
 void ACombatUnit::BeginTurn(int32 ActionPointBudget)
 {
-	ActionPoints = FMath::Max(0, ActionPointBudget);
+	ActionPoints = IsCombatDisabled() ? 0 : FMath::Max(0, ActionPointBudget);
 }
 
 bool ACombatUnit::TrySpendActionPoints(int32 Cost)
 {
-	if (Cost < 0 || Cost > ActionPoints)
+	if (Cost < 0 || Cost > ActionPoints || IsCombatDisabled())
 	{
 		return false;
 	}
@@ -44,6 +44,12 @@ bool ACombatUnit::GetPartHealth(FName PartId, int32& CurrentHP) const
 	return Health != nullptr;
 }
 
+bool ACombatUnit::IsCombatDisabled() const
+{
+	int32 Health = 0;
+	return !CriticalMount.IsNone() && GetPartHealth(CriticalMount, Health) && Health == 0;
+}
+
 int32 ACombatUnit::ApplyPartDamage(FName PartId, int32 Damage)
 {
 	int32* Health = PartHealth.Find(PartId);
@@ -55,7 +61,16 @@ int32 ACombatUnit::ApplyPartDamage(FName PartId, int32 Damage)
 	const int32 AppliedDamage = FMath::Min(Damage, *Health);
 	*Health -= AppliedDamage;
 	const int32 RemainingHealth = *Health;
+	const bool bCombatDisabled = RemainingHealth == 0 && PartId == CriticalMount;
+	if (bCombatDisabled)
+	{
+		ActionPoints = 0;
+	}
 	OnPartHealthChanged(PartId, RemainingHealth);
+	if (bCombatDisabled)
+	{
+		OnCombatDisabled.Broadcast(this);
+	}
 	if (RemainingHealth == 0)
 	{
 		K2_OnPartDestroyed(PartId);

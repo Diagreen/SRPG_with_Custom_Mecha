@@ -5,6 +5,9 @@
 #include "CombatUnit.generated.h"
 
 class USceneComponent;
+class ACombatUnit;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FCombatUnitDisabledSignature, ACombatUnit*, Unit);
 
 UCLASS(Blueprintable)
 class MECHASRPG_API ACombatUnit : public AActor
@@ -32,6 +35,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Combat|Parts")
 	int32 ApplyPartDamage(FName PartId, int32 Damage);
 
+	UFUNCTION(BlueprintPure, Category = "Combat|Parts")
+	bool IsCombatDisabled() const;
+
+	UPROPERTY(BlueprintAssignable, Category = "Combat|Parts")
+	FCombatUnitDisabledSignature OnCombatDisabled;
+
 protected:
 	virtual void PostInitializeComponents() override;
 
@@ -41,6 +50,10 @@ protected:
 	// Use a distinct mount ID for each part, including left and right arms.
 	UPROPERTY(EditAnywhere, Category = "Combat|Parts", meta = (ClampMin = "1"))
 	TMap<FName, int32> StartingPartHealth;
+
+	// Leave unset for targets that are not removed from combat by mount damage.
+	UPROPERTY(EditAnywhere, Category = "Combat|Parts")
+	FName CriticalMount;
 
 	UFUNCTION(BlueprintImplementableEvent, Category = "Combat|Parts")
 	void K2_OnPartDestroyed(FName PartId);

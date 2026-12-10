@@ -4,6 +4,8 @@
 #include "Misc/AutomationTest.h"
 #include "Misc/ScopeExit.h"
 #include "Units/CombatUnit.h"
+#include "Units/PartDamageTarget.h"
+#include "UObject/UnrealType.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCombatTurnOrderTest, "MechaSRPG.Combat.TurnOrder.ActionPointHandoff",
 	EAutomationTestFlags::ClientContext | EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
@@ -18,7 +20,7 @@ bool FCombatTurnOrderTest::RunTest(const FString& Parameters)
 	ON_SCOPE_EXIT { World->DestroyWorld(false); };
 	World->InitializeActorsForPlay(FURL());
 	ACombatTurnManager* Manager = World->SpawnActor<ACombatTurnManager>();
-	ACombatUnit* First = World->SpawnActor<ACombatUnit>();
+	APartDamageTarget* First = World->SpawnActor<APartDamageTarget>();
 	ACombatUnit* Second = World->SpawnActor<ACombatUnit>();
 	ACombatUnit* Third = World->SpawnActor<ACombatUnit>();
 	if (!Manager || !First || !Second || !Third)
@@ -46,8 +48,21 @@ bool FCombatTurnOrderTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Advance skips removed units and wraps"), Manager->AdvanceTurn());
 	TestTrue(TEXT("The first participant starts again"), Manager->GetActiveUnit() == First);
 	TestEqual(TEXT("Next turn restores the first budget"), First->GetActionPoints(), 4);
+	const FNameProperty* CriticalMount = FindFProperty<FNameProperty>(ACombatUnit::StaticClass(), TEXT("CriticalMount"));
+	if (!TestNotNull(TEXT("Critical mount can be authored on a unit instance"), CriticalMount))
+	{
+		return false;
+	}
+	CriticalMount->SetPropertyValue_InContainer(First, APartDamageTarget::LeftMount);
+	TestEqual(TEXT("Damage can destroy the authored critical mount"), First->ApplyPartDamage(APartDamageTarget::LeftMount, 30), 30);
+	TestTrue(TEXT("Critical mount destruction disables the unit"), First->IsCombatDisabled());
+	TestEqual(TEXT("The disabled unit loses its remaining AP"), First->GetActionPoints(), 0);
+	TestFalse(TEXT("A disabled unit cannot perform even a free action"), First->TrySpendActionPoints(0));
+	TestNull(TEXT("A disabled active unit is never returned"), Manager->GetActiveUnit());
+	TestTrue(TEXT("Turn advance skips the disabled unit"), Manager->AdvanceTurn());
+	TestTrue(TEXT("The remaining combatant can still act"), Manager->GetActiveUnit() == Second);
 	Manager->EndCombat();
-	TestEqual(TEXT("Ending combat clears the active budget"), First->GetActionPoints(), 0);
+	TestEqual(TEXT("Ending combat clears the active budget"), Second->GetActionPoints(), 0);
 	TestNull(TEXT("Ending combat clears the active unit"), Manager->GetActiveUnit());
 	TestTrue(TEXT("A new roster can start after combat ends"), Manager->StartCombat({{Second, 3}}));
 	Second->Destroy();

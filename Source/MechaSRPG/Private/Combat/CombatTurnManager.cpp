@@ -9,6 +9,11 @@ namespace
 	constexpr float MovementHalfHeight = 65.0f;
 	const FVector MovementCenterOffset(0, 0, MovementHalfHeight + 5.0f);
 	const FVector GroundProbeOffset(0, 0, 10.0f);
+
+	bool CanTakeCombatTurn(const ACombatUnit* Unit)
+	{
+		return IsValid(Unit) && !Unit->IsActorBeingDestroyed() && !Unit->IsCombatDisabled();
+	}
 }
 
 ACombatTurnManager::ACombatTurnManager()
@@ -39,7 +44,7 @@ bool ACombatTurnManager::StartCombat(const TArray<FCombatTurnEntry>& Roster)
 	for (const FCombatTurnEntry& Entry : Roster)
 	{
 		ACombatUnit* Unit = Entry.Unit.Get();
-		if (!IsValid(Unit) || Unit->IsActorBeingDestroyed() || Unit->GetWorld() != GetWorld() || AddedUnits.Contains(Unit))
+		if (!CanTakeCombatTurn(Unit) || Unit->GetWorld() != GetWorld() || AddedUnits.Contains(Unit))
 		{
 			continue;
 		}
@@ -60,7 +65,7 @@ ACombatUnit* ACombatTurnManager::GetActiveUnit() const
 	}
 
 	ACombatUnit* Unit = TurnOrder[ActiveIndex].Unit.Get();
-	return IsValid(Unit) && !Unit->IsActorBeingDestroyed() ? Unit : nullptr;
+	return CanTakeCombatTurn(Unit) ? Unit : nullptr;
 }
 
 bool ACombatTurnManager::TrySpendActiveUnitActionPoints(ACombatUnit* Unit, int32 Cost)
@@ -106,8 +111,8 @@ EDirectAttackResult ACombatTurnManager::TryDirectAttack(ACombatUnit* Attacker, A
 
 EDirectAttackResult ACombatTurnManager::CheckDirectAttack(ACombatUnit* Attacker, ACombatUnit* Defender, FName Mount, float MaxRange) const
 {
-	if (!IsValid(Attacker) || Attacker->IsActorBeingDestroyed() || Attacker->GetWorld() != GetWorld()
-		|| !IsValid(Defender) || Defender->IsActorBeingDestroyed() || Defender->GetWorld() != GetWorld()
+	if (!CanTakeCombatTurn(Attacker) || Attacker->GetWorld() != GetWorld()
+		|| !CanTakeCombatTurn(Defender) || Defender->GetWorld() != GetWorld()
 		|| Attacker == Defender || !FMath::IsFinite(MaxRange) || MaxRange <= 0.0f)
 	{
 		return EDirectAttackResult::InvalidAttack;
@@ -177,9 +182,9 @@ bool ACombatTurnManager::ReserveDirectReaction(ACombatUnit* Shooter, ACombatUnit
 
 bool ACombatTurnManager::HasDirectReaction(const ACombatUnit* Shooter) const
 {
-	return Shooter && DirectReactions.ContainsByPredicate([Shooter](const FCombatDirectReaction& Reaction)
+	return CanTakeCombatTurn(Shooter) && DirectReactions.ContainsByPredicate([Shooter](const FCombatDirectReaction& Reaction)
 	{
-		return Reaction.Shooter.Get() == Shooter && Reaction.Target.IsValid();
+		return Reaction.Shooter.Get() == Shooter && CanTakeCombatTurn(Reaction.Target.Get());
 	});
 }
 
@@ -285,7 +290,7 @@ bool ACombatTurnManager::AdvanceTurn()
 		{
 			DirectReactions.RemoveAll([Unit](const FCombatDirectReaction& Reaction)
 			{
-				return !Reaction.Shooter.IsValid() || !Reaction.Target.IsValid() || Reaction.Shooter.Get() == Unit;
+				return !CanTakeCombatTurn(Reaction.Shooter.Get()) || !CanTakeCombatTurn(Reaction.Target.Get()) || Reaction.Shooter.Get() == Unit;
 			});
 			Unit->BeginTurn(TurnOrder[ActiveIndex].ActionPointBudget);
 			return true;
