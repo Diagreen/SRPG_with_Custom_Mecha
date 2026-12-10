@@ -7,6 +7,7 @@
 class APartDamageTarget;
 class UAssemblyDefinition;
 class UCurveFloat;
+class UPartDefinition;
 class UTextRenderComponent;
 
 UENUM(BlueprintType)
@@ -45,6 +46,9 @@ public:
 	bool TrySelectTrainingAssembly(int32 Index);
 
 	UFUNCTION(BlueprintCallable, Category = "Training|Assembly")
+	bool TrySelectTrainingPart(FName MountId, UPartDefinition* Part);
+
+	UFUNCTION(BlueprintCallable, Category = "Training|Assembly")
 	bool TryBeginTrainingCombat();
 
 protected:
@@ -60,6 +64,8 @@ private:
 	bool TryApproachOpponent();
 	void FinishPlayerTurn();
 	void CycleTrainingAssembly(int32 Direction);
+	void CycleTrainingMount(int32 Direction);
+	void CycleTrainingPart(int32 Direction);
 	APartDamageTarget* GetOpponent(const ACombatUnit* Unit) const;
 	void AttackLeft();
 	void AttackRight();
@@ -81,6 +87,12 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")
 	TArray<TObjectPtr<UAssemblyDefinition>> PlayerAssemblies;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")
+	TArray<TObjectPtr<UPartDefinition>> AvailableTrainingParts;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAssemblyDefinition> SelectedAssembly;
 
 	UPROPERTY(EditInstanceOnly, Category = "Training")
 	TObjectPtr<ADestructibleCover> TrainingCover;
@@ -129,4 +141,5 @@ private:
 	FTimerHandle OpponentActionTimer;
 	bool bSelectingAssembly = false;
 	int32 SelectedAssemblyIndex = INDEX_NONE;
+	int32 SelectedMountIndex = INDEX_NONE;
 };

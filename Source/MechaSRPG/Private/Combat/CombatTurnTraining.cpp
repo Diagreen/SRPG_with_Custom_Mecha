@@ -52,6 +52,14 @@ void ACombatTurnTraining::BeginPlay()
 		InputComponent->BindKey(EKeys::Four, IE_Pressed, this, &ACombatTurnTraining::AttackCover);
 		InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ACombatTurnTraining::FinishPlayerTurn);
 		InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ACombatTurnTraining::ReserveReaction);
+		const auto BindPart = [this](const FKey& Key, int32 Direction)
+		{
+			FInputKeyBinding Binding(FInputChord(Key), IE_Pressed);
+			Binding.KeyDelegate.GetDelegateForManualSet().BindUObject(this, &ACombatTurnTraining::CycleTrainingPart, Direction);
+			InputComponent->KeyBindings.Add(MoveTemp(Binding));
+		};
+		BindPart(EKeys::Comma, -1);
+		BindPart(EKeys::Period, 1);
 		const auto BindMove = [this](const FKey& Key, FVector2D Direction)
 		{
 			FInputKeyBinding Binding(FInputChord(Key), IE_Pressed);
@@ -78,6 +86,8 @@ bool ACombatTurnTraining::TrySelectTrainingAssembly(int32 Index)
 		return false;
 	}
 	SelectedAssemblyIndex = Index;
+	SelectedAssembly = PlayerAssemblies[Index];
+	SelectedMountIndex = 0;
 	UpdateReadout();
 	return true;
 }
@@ -97,9 +107,72 @@ void ACombatTurnTraining::CycleTrainingAssembly(int32 Direction)
 	}
 }
 
+bool ACombatTurnTraining::TrySelectTrainingPart(FName MountId, UPartDefinition* Part)
+{
+	if (!bSelectingAssembly || !IsValid(UnitA) || !SelectedAssembly || !IsValid(Part) || !AvailableTrainingParts.Contains(Part))
+	{
+		return false;
+	}
+
+	const int32 MountIndex = SelectedAssembly->Mounts.IndexOfByPredicate([MountId](const FAssemblyMount& Mount)
+	{
+		return Mount.MountId == MountId;
+	});
+	if (MountIndex == INDEX_NONE || SelectedAssembly->Mounts[MountIndex].Slot != Part->Slot)
+	{
+		return false;
+	}
+
+	UAssemblyDefinition* Draft = NewObject<UAssemblyDefinition>(this, NAME_None, RF_Transient);
+	Draft->DisplayName = SelectedAssembly->DisplayName;
+	Draft->Mounts = SelectedAssembly->Mounts;
+	Draft->Mounts[MountIndex].Part = Part;
+	if (!UnitA->TryEquipAssembly(Draft))
+	{
+		return false;
+	}
+
+	SelectedAssembly = Draft;
+	SelectedMountIndex = MountIndex;
+	UpdateReadout();
+	return true;
+}
+
+void ACombatTurnTraining::CycleTrainingMount(int32 Direction)
+{
+	if (!SelectedAssembly || SelectedAssembly->Mounts.IsEmpty())
+	{
+		return;
+	}
+	const int32 Count = SelectedAssembly->Mounts.Num();
+	SelectedMountIndex = (SelectedMountIndex + Direction + Count) % Count;
+	UpdateReadout();
+}
+
+void ACombatTurnTraining::CycleTrainingPart(int32 Direction)
+{
+	if (!bSelectingAssembly || !SelectedAssembly || !SelectedAssembly->Mounts.IsValidIndex(SelectedMountIndex))
+	{
+		return;
+	}
+
+	const FAssemblyMount& Mount = SelectedAssembly->Mounts[SelectedMountIndex];
+	int32 Index = AvailableTrainingParts.IndexOfByKey(Mount.Part);
+	const int32 Count = AvailableTrainingParts.Num();
+	for (int32 Checked = 0; Checked < Count; ++Checked)
+	{
+		Index = Index == INDEX_NONE ? (Direction > 0 ? 0 : Count - 1) : (Index + Direction + Count) % Count;
+		UPartDefinition* Part = AvailableTrainingParts[Index].Get();
+		if (Part != Mount.Part && TrySelectTrainingPart(Mount.MountId, Part))
+		{
+			return;
+		}
+	}
+}
+
 bool ACombatTurnTraining::TryBeginTrainingCombat()
 {
-	if (!bSelectingAssembly || !PlayerAssemblies.IsValidIndex(SelectedAssemblyIndex) || !StartConfiguredCombat())
+	if (!bSelectingAssembly || !SelectedAssembly || !StartConfiguredCombat())
 	{
 		return false;
 	}
@@ -372,6 +445,10 @@ void ACombatTurnTraining::MoveByDirection(FVector2D Direction)
 		{
 			CycleTrainingAssembly(Direction.Y > 0.0 ? -1 : 1);
 		}
+		else if (Direction.X != 0.0)
+		{
+			CycleTrainingMount(Direction.X > 0.0 ? 1 : -1);
+		}
 	}
 	else if (!IsAutomatedOpponentTurn())
 	{
@@ -383,12 +460,25 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 {
 	if (bSelectingAssembly)
 	{
-		const UAssemblyDefinition* Choice = PlayerAssemblies.IsValidIndex(SelectedAssemblyIndex)
-			? PlayerAssemblies[SelectedAssemblyIndex].Get() : nullptr;
+		const UAssemblyDefinition* Choice = SelectedAssembly.Get();
 		const FString Name = Choice
 			? (Choice->DisplayName.IsEmpty() ? Choice->GetName() : Choice->DisplayName.ToString())
 			: TEXT("No valid loadout");
-		Readout->SetText(FText::FromString(FString::Printf(TEXT("Loadout: %s\n[Left/Right] Select  [Enter] Deploy"), *Name)));
+		FString MountText;
+		if (Choice && Choice->Mounts.IsValidIndex(SelectedMountIndex))
+		{
+			const FAssemblyMount& Mount = Choice->Mounts[SelectedMountIndex];
+			if (IsValid(Mount.Part))
+			{
+				MountText = FString::Printf(TEXT("\n%s: %s (%d HP)"),
+					*Mount.MountId.ToString(), *Mount.Part->PartId.ToString(), Mount.Part->MaxHealth);
+			}
+		}
+		const bool bCustomized = Choice && PlayerAssemblies.IsValidIndex(SelectedAssemblyIndex)
+			&& Choice != PlayerAssemblies[SelectedAssemblyIndex].Get();
+		Readout->SetText(FText::FromString(FString::Printf(
+			TEXT("Loadout: %s%s%s\n[Left/Right] Preset  [Up/Down] Slot\n[, / .] Part  [Enter] Deploy"),
+			*Name, bCustomized ? TEXT(" (custom)") : TEXT(""), *MountText)));
 		return;
 	}
 	if (Winner)
