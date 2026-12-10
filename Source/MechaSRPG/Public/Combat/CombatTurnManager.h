@@ -5,6 +5,7 @@
 #include "CombatTurnManager.generated.h"
 
 class ACombatUnit;
+class UCurveFloat;
 
 UENUM(BlueprintType)
 enum class EDirectAttackResult : uint8
@@ -14,7 +15,8 @@ enum class EDirectAttackResult : uint8
 	InvalidMount,
 	OutOfRange,
 	Blocked,
-	InsufficientActionPoints
+	InsufficientActionPoints,
+	Miss
 };
 
 UENUM(BlueprintType)
@@ -66,7 +68,12 @@ public:
 
 	// Range is measured between actor origins in world units. Visibility-blocking geometry stops the attack.
 	UFUNCTION(BlueprintCallable, Category = "Combat|Attacks")
-	EDirectAttackResult TryDirectAttack(ACombatUnit* Attacker, ACombatUnit* Defender, FName Mount, int32 Cost, int32 Damage, float MaxRange);
+	EDirectAttackResult TryDirectAttack(ACombatUnit* Attacker, ACombatUnit* Defender, FName Mount, int32 Cost, int32 Damage,
+		float MaxRange, float BaseHitChance = 1.0f, const UCurveFloat* ElevationPenalty = nullptr);
+
+	// The curve maps positive defender height above the attacker (cm) to an absolute penalty in [0, 1].
+	UFUNCTION(BlueprintPure, Category = "Combat|Attacks")
+	static float CalculateDirectHitChance(float BaseHitChance, float TargetHeightDelta, const UCurveFloat* ElevationPenalty);
 
 	// Moves along a straight, level path. The destination must have supporting ground.
 	UFUNCTION(BlueprintCallable, Category = "Combat|Movement")

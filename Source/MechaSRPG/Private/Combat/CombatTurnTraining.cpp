@@ -1,6 +1,7 @@
 #include "Combat/CombatTurnTraining.h"
 #include "Components/InputComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "Curves/CurveFloat.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
@@ -53,11 +54,14 @@ bool ACombatTurnTraining::TryAttackMount(FName Mount)
 	}
 
 	APartDamageTarget* Defender = Attacker == UnitA ? UnitB.Get() : UnitA.Get();
-	const EDirectAttackResult Result = TryDirectAttack(Attacker, Defender, Mount, AttackCost, DamagePerHit, AttackRange);
+	const EDirectAttackResult Result = TryDirectAttack(Attacker, Defender, Mount, AttackCost, DamagePerHit, AttackRange, BaseHitChance, ElevationHitPenalty);
 	switch (Result)
 	{
 	case EDirectAttackResult::Hit:
 		UpdateReadout();
+		return true;
+	case EDirectAttackResult::Miss:
+		UpdateReadout(TEXT("Attack missed"));
 		return true;
 	case EDirectAttackResult::InvalidMount:
 		UpdateReadout(TEXT("Part unavailable"));

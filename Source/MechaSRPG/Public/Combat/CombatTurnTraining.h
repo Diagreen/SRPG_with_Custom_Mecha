@@ -4,6 +4,7 @@
 #include "CombatTurnTraining.generated.h"
 
 class APartDamageTarget;
+class UCurveFloat;
 class UTextRenderComponent;
 
 UCLASS()
@@ -14,6 +15,7 @@ class MECHASRPG_API ACombatTurnTraining : public ACombatTurnManager
 public:
 	ACombatTurnTraining();
 
+	// Returns true when an attack was attempted, even if the shot missed.
 	UFUNCTION(BlueprintCallable, Category = "Training")
 	bool TryAttackMount(FName Mount);
 
@@ -46,6 +48,12 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Training", meta = (ClampMin = "1", Units = "cm"))
 	float AttackRange = 600.0f;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training", meta = (ClampMin = "0", ClampMax = "1"))
+	float BaseHitChance = 1.0f;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training")
+	TObjectPtr<UCurveFloat> ElevationHitPenalty;
 
 	UPROPERTY(EditInstanceOnly, Category = "Training", meta = (ClampMin = "1"))
 	int32 MoveCost = 1;

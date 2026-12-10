@@ -1,4 +1,5 @@
 #include "Combat/CombatTurnManager.h"
+#include "Curves/CurveFloat.h"
 #include "Engine/World.h"
 #include "Units/CombatUnit.h"
 
@@ -67,11 +68,29 @@ bool ACombatTurnManager::TrySpendActiveUnitActionPoints(ACombatUnit* Unit, int32
 	return Unit && Unit == GetActiveUnit() && Unit->TrySpendActionPoints(Cost);
 }
 
-EDirectAttackResult ACombatTurnManager::TryDirectAttack(ACombatUnit* Attacker, ACombatUnit* Defender, FName Mount, int32 Cost, int32 Damage, float MaxRange)
+float ACombatTurnManager::CalculateDirectHitChance(float BaseHitChance, float TargetHeightDelta, const UCurveFloat* ElevationPenalty)
+{
+	if (!FMath::IsFinite(BaseHitChance) || !FMath::IsFinite(TargetHeightDelta))
+	{
+		return 0.0f;
+	}
+
+	const float BaseChance = FMath::Clamp(BaseHitChance, 0.0f, 1.0f);
+	if (!ElevationPenalty || TargetHeightDelta <= 0.0f)
+	{
+		return BaseChance;
+	}
+
+	const float Penalty = ElevationPenalty->GetFloatValue(TargetHeightDelta);
+	return FMath::IsFinite(Penalty) ? FMath::Max(0.0f, BaseChance - FMath::Clamp(Penalty, 0.0f, 1.0f)) : 0.0f;
+}
+
+EDirectAttackResult ACombatTurnManager::TryDirectAttack(ACombatUnit* Attacker, ACombatUnit* Defender, FName Mount, int32 Cost, int32 Damage,
+	float MaxRange, float BaseHitChance, const UCurveFloat* ElevationPenalty)
 {
 	if (!Attacker || Attacker != GetActiveUnit() || !IsValid(Defender) || Defender->IsActorBeingDestroyed()
 		|| Attacker == Defender || Defender->GetWorld() != GetWorld() || Cost < 0 || Damage <= 0
-		|| !FMath::IsFinite(MaxRange) || MaxRange <= 0.0f)
+		|| !FMath::IsFinite(MaxRange) || MaxRange <= 0.0f || !FMath::IsFinite(BaseHitChance))
 	{
 		return EDirectAttackResult::InvalidAttack;
 	}
@@ -98,6 +117,13 @@ EDirectAttackResult ACombatTurnManager::TryDirectAttack(ACombatUnit* Attacker, A
 	if (!TrySpendActiveUnitActionPoints(Attacker, Cost))
 	{
 		return EDirectAttackResult::InsufficientActionPoints;
+	}
+
+	const float TargetHeightDelta = static_cast<float>(Defender->GetActorLocation().Z - Attacker->GetActorLocation().Z);
+	const float Chance = CalculateDirectHitChance(BaseHitChance, TargetHeightDelta, ElevationPenalty);
+	if (Chance <= 0.0f || (Chance < 1.0f && FMath::FRand() >= Chance))
+	{
+		return EDirectAttackResult::Miss;
 	}
 
 	Defender->ApplyPartDamage(Mount, Damage);
