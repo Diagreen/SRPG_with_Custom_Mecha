@@ -272,12 +272,28 @@ void ASquadBattle::ExecuteEnemyTurn()
 				return;
 			}
 		}
-		const FCombatTurnEntry* Target = Allies.FindByPredicate(IsAvailable);
-		if (Target)
+		const FVector Start = Active->GetActorLocation();
+		FVector Approach = FVector::ZeroVector;
+		double NearestDistanceSquared = TNumericLimits<double>::Max();
+		for (const FCombatTurnEntry& Ally : Allies)
 		{
-			FVector Offset = Target->Unit->GetActorLocation() - Active->GetActorLocation();
-			Offset.Z = 0.0f;
-			const FVector Destination = Active->GetActorLocation() + Offset.GetClampedToMaxSize(MoveDistance);
+			if (IsAvailable(Ally))
+			{
+				FVector Offset = Ally.Unit->GetActorLocation() - Start;
+				Offset.Z = 0.0;
+				if (Offset.SizeSquared() < NearestDistanceSquared)
+				{
+					NearestDistanceSquared = Offset.SizeSquared();
+					Approach = Offset.GetClampedToMaxSize(MoveDistance);
+				}
+			}
+		}
+
+		// Try forward and then shallower and wider routes around the obstruction.
+		constexpr float ApproachAngles[] = {0.0f, 45.0f, -45.0f, 75.0f, -75.0f};
+		for (const float Angle : ApproachAngles)
+		{
+			const FVector Destination = Start + Approach.RotateAngleAxis(Angle, FVector::UpVector);
 			if (TryMoveUnit(Active, Destination, 1, MoveDistance) == ECombatMoveResult::Moved)
 			{
 				EnterActiveTurn();
