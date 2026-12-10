@@ -1,0 +1,131 @@
+#include "Production/ConveyorLine.h"
+
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/TextRenderComponent.h"
+#include "MechaSRPG.h"
+#include "Production/ResourceInventoryComponent.h"
+
+namespace
+{
+	constexpr double CellSize = 120.0;
+	constexpr double ItemHeight = 27.0;
+}
+
+AConveyorLine::AConveyorLine()
+{
+	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("ConveyorOrigin")));
+	BeltMesh = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("BeltMesh"));
+	BeltMesh->SetupAttachment(RootComponent);
+	BeltMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	BeltMesh->SetCanEverAffectNavigation(false);
+	ItemMesh = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("ItemMesh"));
+	ItemMesh->SetupAttachment(RootComponent);
+	ItemMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	ItemMesh->SetCanEverAffectNavigation(false);
+	Readout = CreateDefaultSubobject<UTextRenderComponent>(TEXT("Readout"));
+	Readout->SetupAttachment(RootComponent);
+	Readout->SetRelativeLocation(FVector(0, 0, 165));
+	Readout->SetHorizontalAlignment(EHTA_Center);
+	Readout->SetWorldSize(18.0f);
+}
+
+void AConveyorLine::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+	BeltMesh->ClearInstances();
+	for (const FConveyorCellPlacement& Tile : Layout)
+	{
+		BeltMesh->AddInstance(FTransform(FQuat::Identity, CellCenter(Tile.Cell) + FVector(0, 0, 8),
+			FVector(1.16, 1.16, 0.16)));
+	}
+}
+
+void AConveyorLine::BeginPlay()
+{
+	Super::BeginPlay();
+	for (const FConveyorCellPlacement& Tile : Layout)
+	{
+		if (!Network.AddCell(Tile.Cell, Tile.Incoming, Tile.Outgoing))
+		{
+			Readout->SetText(FText::FromString(TEXT("Invalid belt layout")));
+			return;
+		}
+	}
+	GetWorldTimerManager().SetTimer(ConveyorTimer, this, &AConveyorLine::AdvanceLine, FMath::Max(0.02f, StepSeconds), true);
+}
+
+void AConveyorLine::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	GetWorldTimerManager().ClearTimer(ConveyorTimer);
+	Super::EndPlay(EndPlayReason);
+}
+
+void AConveyorLine::AdvanceLine()
+{
+	UResourceInventoryComponent* Supply = FindPortInventory(SupplyPort, EntryCell, true);
+	UResourceInventoryComponent* Delivery = FindPortInventory(DeliveryPort, ExitCell, false);
+
+	const bool bDelivered = Delivery && Network.TryUnloadInto(ExitCell, *Delivery);
+	Network.Advance();
+	if (Supply)
+	{
+		Network.TryLoadFrom(EntryCell, Resource, *Supply);
+	}
+	UpdateItems();
+
+	const int32 InputStock = Supply ? Supply->GetStock(Resource) : 0;
+	const int32 OutputStock = Delivery ? Delivery->GetStock(Resource) : 0;
+	const FString Status = Supply && Delivery ? FString::Printf(TEXT("Supply %d | Delivered %d"), InputStock, OutputStock)
+		: TEXT("Disconnected facility port");
+	Readout->SetText(FText::FromString(Status));
+	if (bDelivered)
+	{
+		UE_LOG(LogMechaSRPG, Display, TEXT("Conveyor delivered resource=%s stock=%d"), *Resource.ToString(), OutputStock);
+	}
+}
+
+UResourceInventoryComponent* AConveyorLine::FindPortInventory(AActor* Facility, FIntPoint Cell, bool bSupply) const
+{
+	if (!IsValid(Facility))
+	{
+		return nullptr;
+	}
+	const FConveyorCellPlacement* Tile = Layout.FindByPredicate([&](const FConveyorCellPlacement& Candidate)
+	{
+		return Candidate.Cell == Cell;
+	});
+	if (!Tile)
+	{
+		return nullptr;
+	}
+	const FIntPoint PortCell = Cell + (bSupply ? Tile->Incoming * -1 : Tile->Outgoing);
+	const FVector PortLocation = GetActorTransform().TransformPosition(CellCenter(PortCell));
+	return FVector::DistSquared2D(PortLocation, Facility->GetActorLocation()) <= 1.0
+		? Facility->FindComponentByClass<UResourceInventoryComponent>() : nullptr;
+}
+
+FVector AConveyorLine::CellCenter(FIntPoint Cell) const
+{
+	return FVector(Cell.X * CellSize, Cell.Y * CellSize, 0.0);
+}
+
+void AConveyorLine::UpdateItems()
+{
+	TArray<FTransform> Transforms;
+	for (const FConveyorCellPlacement& Tile : Layout)
+	{
+		for (int32 Slot = 0; Slot < FConveyorNetwork::SlotsPerCell; ++Slot)
+		{
+			if (Network.GetItem(Tile.Cell, Slot).IsNone())
+			{
+				continue;
+			}
+			const double Along = ((Slot + 0.5) / FConveyorNetwork::SlotsPerCell - 0.5) * CellSize;
+			const FIntPoint Direction = Along < 0 ? Tile.Incoming : Tile.Outgoing;
+			const FVector Position = CellCenter(Tile.Cell) + FVector(Direction.X * Along, Direction.Y * Along, ItemHeight);
+			Transforms.Emplace(FQuat::Identity, Position, FVector(0.22));
+		}
+	}
+	ItemMesh->ClearInstances();
+	ItemMesh->AddInstances(Transforms, false, false, false);
+}
