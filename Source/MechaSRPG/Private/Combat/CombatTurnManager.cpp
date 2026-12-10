@@ -1,4 +1,5 @@
 #include "Combat/CombatTurnManager.h"
+#include "Combat/DestructibleCover.h"
 #include "Curves/CurveFloat.h"
 #include "Engine/World.h"
 #include "Units/CombatUnit.h"
@@ -122,16 +123,25 @@ EDirectAttackResult ACombatTurnManager::CheckDirectAttack(ACombatUnit* Attacker,
 	{
 		return EDirectAttackResult::InvalidMount;
 	}
-	if (FVector::DistSquared(Attacker->GetActorLocation(), Defender->GetActorLocation()) > FMath::Square(static_cast<double>(MaxRange)))
+	return CheckDirectAttackSpace(Attacker, Defender, MaxRange);
+}
+
+EDirectAttackResult ACombatTurnManager::CheckDirectAttackSpace(const AActor* Attacker, const AActor* Target, float MaxRange) const
+{
+	if (!FMath::IsFinite(MaxRange) || MaxRange <= 0.0f)
+	{
+		return EDirectAttackResult::InvalidAttack;
+	}
+	if (FVector::DistSquared(Attacker->GetActorLocation(), Target->GetActorLocation()) > FMath::Square(static_cast<double>(MaxRange)))
 	{
 		return EDirectAttackResult::OutOfRange;
 	}
 
 	FVector TraceStart, TraceEnd, BoundsExtent;
 	Attacker->GetActorBounds(false, TraceStart, BoundsExtent);
-	Defender->GetActorBounds(false, TraceEnd, BoundsExtent);
+	Target->GetActorBounds(false, TraceEnd, BoundsExtent);
 	FCollisionQueryParams Query(SCENE_QUERY_STAT(CombatDirectAttack), false, Attacker);
-	Query.AddIgnoredActor(Defender);
+	Query.AddIgnoredActor(Target);
 	if (GetWorld()->LineTraceTestByChannel(TraceStart, TraceEnd, ECC_Visibility, Query))
 	{
 		return EDirectAttackResult::Blocked;
@@ -139,17 +149,48 @@ EDirectAttackResult ACombatTurnManager::CheckDirectAttack(ACombatUnit* Attacker,
 	return EDirectAttackResult::Hit;
 }
 
+bool ACombatTurnManager::DoesDirectAttackHit(const AActor* Attacker, const AActor* Target, float BaseHitChance,
+	const UCurveFloat* ElevationPenalty) const
+{
+	const float TargetHeightDelta = static_cast<float>(Target->GetActorLocation().Z - Attacker->GetActorLocation().Z);
+	const float Chance = CalculateDirectHitChance(BaseHitChance, TargetHeightDelta, ElevationPenalty);
+	return Chance >= 1.0f || (Chance > 0.0f && FMath::FRand() < Chance);
+}
+
 EDirectAttackResult ACombatTurnManager::ResolveDirectAttack(ACombatUnit* Attacker, ACombatUnit* Defender, FName Mount, int32 Damage,
 	float BaseHitChance, const UCurveFloat* ElevationPenalty)
 {
-	const float TargetHeightDelta = static_cast<float>(Defender->GetActorLocation().Z - Attacker->GetActorLocation().Z);
-	const float Chance = CalculateDirectHitChance(BaseHitChance, TargetHeightDelta, ElevationPenalty);
-	if (Chance <= 0.0f || (Chance < 1.0f && FMath::FRand() >= Chance))
+	if (!DoesDirectAttackHit(Attacker, Defender, BaseHitChance, ElevationPenalty))
 	{
 		return EDirectAttackResult::Miss;
 	}
 
 	Defender->ApplyPartDamage(Mount, Damage);
+	return EDirectAttackResult::Hit;
+}
+
+EDirectAttackResult ACombatTurnManager::TryDirectAttackCover(ACombatUnit* Attacker, ADestructibleCover* Cover, int32 Cost, int32 Damage,
+	float MaxRange, float BaseHitChance, const UCurveFloat* ElevationPenalty)
+{
+	if (!Attacker || Attacker != GetActiveUnit() || !IsValid(Cover) || Cover->IsActorBeingDestroyed() || Cover->GetWorld() != GetWorld()
+		|| Cover->GetCoverHealth() == 0 || Cost < 0 || Damage <= 0 || !FMath::IsFinite(BaseHitChance))
+	{
+		return EDirectAttackResult::InvalidAttack;
+	}
+	const EDirectAttackResult Eligibility = CheckDirectAttackSpace(Attacker, Cover, MaxRange);
+	if (Eligibility != EDirectAttackResult::Hit)
+	{
+		return Eligibility;
+	}
+	if (!TrySpendActiveUnitActionPoints(Attacker, Cost))
+	{
+		return EDirectAttackResult::InsufficientActionPoints;
+	}
+	if (!DoesDirectAttackHit(Attacker, Cover, BaseHitChance, ElevationPenalty))
+	{
+		return EDirectAttackResult::Miss;
+	}
+	Cover->ApplyCoverDamage(Damage);
 	return EDirectAttackResult::Hit;
 }
 

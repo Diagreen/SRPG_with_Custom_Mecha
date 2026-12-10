@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Combat/CombatTurnManager.h"
+#include "Combat/DestructibleCover.h"
 #include "Components/BoxComponent.h"
 #include "Curves/CurveFloat.h"
 #include "Engine/World.h"
@@ -80,6 +81,19 @@ bool FCombatDirectAttackTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("An uphill miss spends AP"), Attacker->GetActionPoints(), 1);
 	TestTrue(TEXT("Uphill target remains queryable"), Defender->GetPartHealth(Mount, HP));
 	TestEqual(TEXT("An uphill miss leaves HP unchanged"), HP, 20);
+	TestTrue(TEXT("Defender returns to level ground"), Defender->SetActorLocation(FVector(300, 0, 0)));
+	ADestructibleCover* Destructible = World->SpawnActor<ADestructibleCover>(FVector(150, 0, 65), FRotator::ZeroRotator);
+	if (!TestNotNull(TEXT("Destructible cover spawned"), Destructible))
+	{
+		return false;
+	}
+	TestEqual(TEXT("Intact destructible cover blocks the target"), Manager->TryDirectAttack(Attacker, Defender, Mount, 1, 10, 400), EDirectAttackResult::Blocked);
+	TestEqual(TEXT("An attack can target the cover itself"), Manager->TryDirectAttackCover(Attacker, Destructible, 0, 10, 400), EDirectAttackResult::Hit);
+	TestEqual(TEXT("Damaged cover retains health"), Destructible->GetCoverHealth(), 10);
+	TestEqual(TEXT("A final shot destroys the cover"), Manager->TryDirectAttackCover(Attacker, Destructible, 0, 10, 400), EDirectAttackResult::Hit);
+	TestEqual(TEXT("Destroyed cover stays at zero HP"), Destructible->GetCoverHealth(), 0);
+	TestEqual(TEXT("Cleared line of sight allows a shot"), Manager->TryDirectAttack(Attacker, Defender, Mount, 1, 10, 400), EDirectAttackResult::Hit);
+	TestEqual(TEXT("Destroyed cover is no longer targetable"), Manager->TryDirectAttackCover(Attacker, Destructible, 0, 10, 400), EDirectAttackResult::InvalidAttack);
 	return true;
 }
 #endif

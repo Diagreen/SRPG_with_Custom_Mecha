@@ -29,6 +29,9 @@ public:
 	bool TryAttackMount(FName Mount);
 
 	UFUNCTION(BlueprintCallable, Category = "Training")
+	bool TryAttackTrainingCover();
+
+	UFUNCTION(BlueprintCallable, Category = "Training")
 	bool TryMoveDirection(FVector2D Direction);
 
 	UFUNCTION(BlueprintCallable, Category = "Training")
@@ -52,9 +55,11 @@ private:
 	void AttackLeft();
 	void AttackRight();
 	void AttackBody();
+	void AttackCover();
 	void ReserveReaction();
 	void MoveByDirection(FVector2D Direction);
 	void UpdateReadout(const TCHAR* Feedback = TEXT(""));
+	bool ShowAttackResult(EDirectAttackResult Result, const TCHAR* HitFeedback = TEXT(""));
 
 	UFUNCTION()
 	void HandleTrainingDefeat(ACombatUnit* Unit);
@@ -64,6 +69,9 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Training")
 	TObjectPtr<APartDamageTarget> UnitB;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training")
+	TObjectPtr<ADestructibleCover> TrainingCover;
 
 	UPROPERTY(EditInstanceOnly, Category = "Training|Opponent")
 	bool bAutomateUnitB = false;

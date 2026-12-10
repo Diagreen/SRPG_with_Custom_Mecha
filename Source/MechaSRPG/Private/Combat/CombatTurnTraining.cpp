@@ -1,4 +1,5 @@
 #include "Combat/CombatTurnTraining.h"
+#include "Combat/DestructibleCover.h"
 #include "Components/InputComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Curves/CurveFloat.h"
@@ -42,6 +43,7 @@ void ACombatTurnTraining::BeginPlay()
 		InputComponent->BindKey(EKeys::One, IE_Pressed, this, &ACombatTurnTraining::AttackLeft);
 		InputComponent->BindKey(EKeys::Two, IE_Pressed, this, &ACombatTurnTraining::AttackRight);
 		InputComponent->BindKey(EKeys::Three, IE_Pressed, this, &ACombatTurnTraining::AttackBody);
+		InputComponent->BindKey(EKeys::Four, IE_Pressed, this, &ACombatTurnTraining::AttackCover);
 		InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ACombatTurnTraining::FinishPlayerTurn);
 		InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ACombatTurnTraining::ReserveReaction);
 		const auto BindMove = [this](const FKey& Key, FVector2D Direction)
@@ -136,10 +138,27 @@ bool ACombatTurnTraining::TryAttackMount(FName Mount)
 	}
 
 	const EDirectAttackResult Result = TryDirectAttack(Attacker, Defender, Mount, AttackCost, DamagePerHit, AttackRange, BaseHitChance, ElevationHitPenalty);
+	return ShowAttackResult(Result);
+}
+
+bool ACombatTurnTraining::TryAttackTrainingCover()
+{
+	if (!IsValid(TrainingCover) || TrainingCover->GetCoverHealth() == 0 || AttackCost <= 0)
+	{
+		UpdateReadout(TEXT("Cover unavailable"));
+		return false;
+	}
+	const EDirectAttackResult Result = TryDirectAttackCover(GetActiveUnit(), TrainingCover, AttackCost, DamagePerHit,
+		AttackRange, BaseHitChance, ElevationHitPenalty);
+	return ShowAttackResult(Result, TrainingCover->GetCoverHealth() == 0 ? TEXT("Cover destroyed") : TEXT(""));
+}
+
+bool ACombatTurnTraining::ShowAttackResult(EDirectAttackResult Result, const TCHAR* HitFeedback)
+{
 	switch (Result)
 	{
 	case EDirectAttackResult::Hit:
-		UpdateReadout();
+		UpdateReadout(HitFeedback);
 		return true;
 	case EDirectAttackResult::Miss:
 		UpdateReadout(TEXT("Attack missed"));
@@ -262,6 +281,14 @@ void ACombatTurnTraining::AttackBody()
 	}
 }
 
+void ACombatTurnTraining::AttackCover()
+{
+	if (!IsAutomatedOpponentTurn())
+	{
+		TryAttackTrainingCover();
+	}
+}
+
 void ACombatTurnTraining::HandleTrainingDefeat(ACombatUnit* Unit)
 {
 	APartDamageTarget* Opponent = GetOpponent(Unit);
@@ -301,8 +328,16 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 	const ACombatUnit* Active = GetActiveUnit();
 	const TCHAR* Label = Active == UnitA ? TEXT("A") : TEXT("B");
 	const TCHAR* Controls = IsAutomatedOpponentTurn() ? TEXT("Opponent turn")
-		: TEXT("[Arrows] Move  [1-3] Attack  [R] React  [Enter] End");
+		: TEXT("[Arrows] Move  [1-3] Attack  [4] Cover  [R] React  [Enter] End");
 	FString Status = Feedback;
+	if (IsValid(TrainingCover))
+	{
+		if (!Status.IsEmpty())
+		{
+			Status += TEXT(" | ");
+		}
+		Status += FString::Printf(TEXT("Cover HP %d"), TrainingCover->GetCoverHealth());
+	}
 	if (HasDirectReaction(UnitA))
 	{
 		Status += Status.IsEmpty() ? TEXT("A ready") : TEXT(" | A ready");

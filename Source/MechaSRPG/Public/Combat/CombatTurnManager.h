@@ -5,6 +5,7 @@
 #include "CombatTurnManager.generated.h"
 
 class ACombatUnit;
+class ADestructibleCover;
 class UCurveFloat;
 
 UENUM(BlueprintType)
@@ -87,6 +88,10 @@ public:
 	EDirectAttackResult TryDirectAttack(ACombatUnit* Attacker, ACombatUnit* Defender, FName Mount, int32 Cost, int32 Damage,
 		float MaxRange, float BaseHitChance = 1.0f, const UCurveFloat* ElevationPenalty = nullptr);
 
+	UFUNCTION(BlueprintCallable, Category = "Combat|Attacks")
+	EDirectAttackResult TryDirectAttackCover(ACombatUnit* Attacker, ADestructibleCover* Cover, int32 Cost, int32 Damage,
+		float MaxRange, float BaseHitChance = 1.0f, const UCurveFloat* ElevationPenalty = nullptr);
+
 	// The curve maps positive defender height above the attacker (cm) to an absolute penalty in [0, 1].
 	UFUNCTION(BlueprintPure, Category = "Combat|Attacks")
 	static float CalculateDirectHitChance(float BaseHitChance, float TargetHeightDelta, const UCurveFloat* ElevationPenalty);
@@ -114,6 +119,8 @@ protected:
 
 private:
 	EDirectAttackResult CheckDirectAttack(ACombatUnit* Attacker, ACombatUnit* Defender, FName Mount, float MaxRange) const;
+	EDirectAttackResult CheckDirectAttackSpace(const AActor* Attacker, const AActor* Target, float MaxRange) const;
+	bool DoesDirectAttackHit(const AActor* Attacker, const AActor* Target, float BaseHitChance, const UCurveFloat* ElevationPenalty) const;
 	EDirectAttackResult ResolveDirectAttack(ACombatUnit* Attacker, ACombatUnit* Defender, FName Mount, int32 Damage,
 		float BaseHitChance, const UCurveFloat* ElevationPenalty);
 	void ResolveDirectReactions(ACombatUnit* Mover);
