@@ -69,12 +69,13 @@ def spawn(cls, label, location, rotation=None):
     return actor
 
 
-def apply_body_preview(unit, mesh, height, yaw):
+def apply_body_preview(unit, mesh, height, yaw, max_footprint):
     components = {comp.get_name(): comp for comp in unit.get_components_by_class(unreal.StaticMeshComponent)}
     body = components["Body"]
     body.set_static_mesh(mesh)
     bounds = mesh.get_bounds()
-    scale = height / (2 * bounds.box_extent.z)
+    extent = bounds.box_extent
+    scale = min(height / (2 * extent.z), max_footprint / (2 * max(extent.x, extent.y)))
     body.set_editor_property("relative_scale3d", unreal.Vector(scale, scale, scale))
     body.set_editor_property("relative_rotation", unreal.Rotator(yaw=yaw))
     body.set_editor_property("relative_location", unreal.Vector(0, 0, -(bounds.origin.z - bounds.box_extent.z) * scale))
@@ -92,9 +93,9 @@ def create_playable_previews(exports):
             raise RuntimeError(f"Cannot load {preview}")
         by_label = {actor.get_actor_label(): actor for actor in actors.get_all_level_actors()}
         by_label["SquadBattle"].set_editor_property("mission_title", f"Blender squad preview {family}")
-        for side, label, height, yaw in (("Allied", "Ally", 125, 0), ("Native", "Enemy", 113, 180)):
+        for side, label, height, yaw in (("Allied", "Ally", 125, 0), ("Native", "Enemy", 113, 0)):
             for i in (1, 2):
-                apply_body_preview(by_label[f"{label} {i}"], exports[(side, family)], height, yaw)
+                apply_body_preview(by_label[f"{label} {i}"], exports[(side, family)], height, yaw, 185)
         if not levels.save_current_level():
             raise RuntimeError(f"Cannot save {preview}")
         unreal.log(f"BLENDER_PLAYABLE_PREVIEW_SAVED {family}")
