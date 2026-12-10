@@ -84,6 +84,252 @@
       "fbx": "NativeFrame_A_Runner/SM_NativeFrame_A_Runner.fbx"
     },
     {
+      "frame_id": "NativeFrame_A_Crawler",
+      "family": "A",
+      "build": "Crawler",
+      "mounts": [
+        {
+          "mount_id": "Locomotion",
+          "interface": "NativeFrame_A_Crawler.Locomotion",
+          "location_m": [
+            0,
+            0,
+            0.52476
+          ],
+          "default_part": "NativeFrame_A_Crawler_Locomotion_Standard",
+          "compatible_parts": [
+            "NativeFrame_A_Crawler_Locomotion_Standard"
+          ],
+          "parts": {
+            "NativeFrame_A_Crawler_Locomotion_Standard": "NativeFrame_A_Crawler/SM_NativeFrame_A_Crawler_Locomotion_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "Carapace",
+          "interface": "NativeFrame_A_Crawler.Carapace",
+          "location_m": [
+            0,
+            0,
+            0.95476
+          ],
+          "default_part": "NativeFrame_A_Crawler_Carapace_Standard",
+          "compatible_parts": [
+            "NativeFrame_A_Crawler_Carapace_Standard"
+          ],
+          "parts": {
+            "NativeFrame_A_Crawler_Carapace_Standard": "NativeFrame_A_Crawler/SM_NativeFrame_A_Crawler_Carapace_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "SensoryHead",
+          "interface": "NativeFrame_A_Crawler.SensoryHead",
+          "location_m": [
+            0,
+            -1.04504,
+            0.45548
+          ],
+          "default_part": "NativeFrame_A_Crawler_SensoryHead_Standard",
+          "compatible_parts": [
+            "NativeFrame_A_Crawler_SensoryHead_Standard"
+          ],
+          "parts": {
+            "NativeFrame_A_Crawler_SensoryHead_Standard": "NativeFrame_A_Crawler/SM_NativeFrame_A_Crawler_SensoryHead_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "Organ",
+          "interface": "NativeFrame_A_Crawler.Organ",
+          "location_m": [
+            0,
+            0,
+            0.52476
+          ],
+          "default_part": "NativeFrame_A_Crawler_Organ_ThroatSac",
+          "compatible_parts": [
+            "NativeFrame_A_Crawler_Organ_ThroatSac",
+            "NativeFrame_A_Crawler_Organ_DorsalCluster",
+            "NativeFrame_A_Crawler_Organ_ShearCrest",
+            "NativeFrame_A_Crawler_Organ_Probe",
+            "NativeFrame_A_Crawler_Organ_Hook",
+            "NativeFrame_A_Crawler_Organ_MaceTail"
+          ],
+          "parts": {
+            "NativeFrame_A_Crawler_Organ_ThroatSac": "NativeFrame_A_Crawler/SM_NativeFrame_A_Crawler_Organ_ThroatSac.fbx",
+            "NativeFrame_A_Crawler_Organ_DorsalCluster": "NativeFrame_A_Crawler/SM_NativeFrame_A_Crawler_Organ_DorsalCluster.fbx",
+            "NativeFrame_A_Crawler_Organ_ShearCrest": "NativeFrame_A_Crawler/SM_NativeFrame_A_Crawler_Organ_ShearCrest.fbx",
+            "NativeFrame_A_Crawler_Organ_Probe": "NativeFrame_A_Crawler/SM_NativeFrame_A_Crawler_Organ_Probe.fbx",
+            "NativeFrame_A_Crawler_Organ_Hook": "NativeFrame_A_Crawler/SM_NativeFrame_A_Crawler_Organ_Hook.fbx",
+            "NativeFrame_A_Crawler_Organ_MaceTail": "NativeFrame_A_Crawler/SM_NativeFrame_A_Crawler_Organ_MaceTail.fbx"
+          }
+        }
+      ],
+      "fbx": "NativeFrame_A_Crawler/SM_NativeFrame_A_Crawler.fbx"
+    },
+    {
+      "frame_id": "NativeFrame_A_Burrower",
+      "family": "A",
+      "build": "Burrower",
+      "mounts": [
+        {
+          "mount_id": "Locomotion",
+          "interface": "NativeFrame_A_Burrower.Locomotion",
+          "location_m": [
+            0,
+            0,
+            0.59776
+          ],
+          "default_part": "NativeFrame_A_Burrower_Locomotion_Standard",
+          "compatible_parts": [
+            "NativeFrame_A_Burrower_Locomotion_Standard"
+          ],
+          "parts": {
+            "NativeFrame_A_Burrower_Locomotion_Standard": "NativeFrame_A_Burrower/SM_NativeFrame_A_Burrower_Locomotion_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "Carapace",
+          "interface": "NativeFrame_A_Burrower.Carapace",
+          "location_m": [
+            0,
+            0,
+            1.02776
+          ],
+          "default_part": "NativeFrame_A_Burrower_Carapace_Standard",
+          "compatible_parts": [
+            "NativeFrame_A_Burrower_Carapace_Standard"
+          ],
+          "parts": {
+            "NativeFrame_A_Burrower_Carapace_Standard": "NativeFrame_A_Burrower/SM_NativeFrame_A_Burrower_Carapace_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "SensoryHead",
+          "interface": "NativeFrame_A_Burrower.SensoryHead",
+          "location_m": [
+            0,
+            -1.20737,
+            0.51899
+          ],
+          "default_part": "NativeFrame_A_Burrower_SensoryHead_Standard",
+          "compatible_parts": [
+            "NativeFrame_A_Burrower_SensoryHead_Standard"
+          ],
+          "parts": {
+            "NativeFrame_A_Burrower_SensoryHead_Standard": "NativeFrame_A_Burrower/SM_NativeFrame_A_Burrower_SensoryHead_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "Organ",
+          "interface": "NativeFrame_A_Burrower.Organ",
+          "location_m": [
+            0,
+            0,
+            0.59776
+          ],
+          "default_part": "NativeFrame_A_Burrower_Organ_ThroatSac",
+          "compatible_parts": [
+            "NativeFrame_A_Burrower_Organ_ThroatSac",
+            "NativeFrame_A_Burrower_Organ_DorsalCluster",
+            "NativeFrame_A_Burrower_Organ_ShearCrest",
+            "NativeFrame_A_Burrower_Organ_Probe",
+            "NativeFrame_A_Burrower_Organ_Hook",
+            "NativeFrame_A_Burrower_Organ_MaceTail"
+          ],
+          "parts": {
+            "NativeFrame_A_Burrower_Organ_ThroatSac": "NativeFrame_A_Burrower/SM_NativeFrame_A_Burrower_Organ_ThroatSac.fbx",
+            "NativeFrame_A_Burrower_Organ_DorsalCluster": "NativeFrame_A_Burrower/SM_NativeFrame_A_Burrower_Organ_DorsalCluster.fbx",
+            "NativeFrame_A_Burrower_Organ_ShearCrest": "NativeFrame_A_Burrower/SM_NativeFrame_A_Burrower_Organ_ShearCrest.fbx",
+            "NativeFrame_A_Burrower_Organ_Probe": "NativeFrame_A_Burrower/SM_NativeFrame_A_Burrower_Organ_Probe.fbx",
+            "NativeFrame_A_Burrower_Organ_Hook": "NativeFrame_A_Burrower/SM_NativeFrame_A_Burrower_Organ_Hook.fbx",
+            "NativeFrame_A_Burrower_Organ_MaceTail": "NativeFrame_A_Burrower/SM_NativeFrame_A_Burrower_Organ_MaceTail.fbx"
+          }
+        }
+      ],
+      "fbx": "NativeFrame_A_Burrower/SM_NativeFrame_A_Burrower.fbx"
+    },
+    {
+      "frame_id": "NativeFrame_A_Pouncer",
+      "family": "A",
+      "build": "Pouncer",
+      "mounts": [
+        {
+          "mount_id": "Locomotion",
+          "interface": "NativeFrame_A_Pouncer.Locomotion",
+          "location_m": [
+            0,
+            0,
+            0.99926
+          ],
+          "default_part": "NativeFrame_A_Pouncer_Locomotion_Standard",
+          "compatible_parts": [
+            "NativeFrame_A_Pouncer_Locomotion_Standard"
+          ],
+          "parts": {
+            "NativeFrame_A_Pouncer_Locomotion_Standard": "NativeFrame_A_Pouncer/SM_NativeFrame_A_Pouncer_Locomotion_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "Carapace",
+          "interface": "NativeFrame_A_Pouncer.Carapace",
+          "location_m": [
+            0,
+            0,
+            1.42926
+          ],
+          "default_part": "NativeFrame_A_Pouncer_Carapace_Standard",
+          "compatible_parts": [
+            "NativeFrame_A_Pouncer_Carapace_Standard"
+          ],
+          "parts": {
+            "NativeFrame_A_Pouncer_Carapace_Standard": "NativeFrame_A_Pouncer/SM_NativeFrame_A_Pouncer_Carapace_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "SensoryHead",
+          "interface": "NativeFrame_A_Pouncer.SensoryHead",
+          "location_m": [
+            0,
+            -0.93343,
+            0.8683
+          ],
+          "default_part": "NativeFrame_A_Pouncer_SensoryHead_Standard",
+          "compatible_parts": [
+            "NativeFrame_A_Pouncer_SensoryHead_Standard"
+          ],
+          "parts": {
+            "NativeFrame_A_Pouncer_SensoryHead_Standard": "NativeFrame_A_Pouncer/SM_NativeFrame_A_Pouncer_SensoryHead_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "Organ",
+          "interface": "NativeFrame_A_Pouncer.Organ",
+          "location_m": [
+            0,
+            0,
+            0.99926
+          ],
+          "default_part": "NativeFrame_A_Pouncer_Organ_ThroatSac",
+          "compatible_parts": [
+            "NativeFrame_A_Pouncer_Organ_ThroatSac",
+            "NativeFrame_A_Pouncer_Organ_DorsalCluster",
+            "NativeFrame_A_Pouncer_Organ_ShearCrest",
+            "NativeFrame_A_Pouncer_Organ_Probe",
+            "NativeFrame_A_Pouncer_Organ_Hook",
+            "NativeFrame_A_Pouncer_Organ_MaceTail"
+          ],
+          "parts": {
+            "NativeFrame_A_Pouncer_Organ_ThroatSac": "NativeFrame_A_Pouncer/SM_NativeFrame_A_Pouncer_Organ_ThroatSac.fbx",
+            "NativeFrame_A_Pouncer_Organ_DorsalCluster": "NativeFrame_A_Pouncer/SM_NativeFrame_A_Pouncer_Organ_DorsalCluster.fbx",
+            "NativeFrame_A_Pouncer_Organ_ShearCrest": "NativeFrame_A_Pouncer/SM_NativeFrame_A_Pouncer_Organ_ShearCrest.fbx",
+            "NativeFrame_A_Pouncer_Organ_Probe": "NativeFrame_A_Pouncer/SM_NativeFrame_A_Pouncer_Organ_Probe.fbx",
+            "NativeFrame_A_Pouncer_Organ_Hook": "NativeFrame_A_Pouncer/SM_NativeFrame_A_Pouncer_Organ_Hook.fbx",
+            "NativeFrame_A_Pouncer_Organ_MaceTail": "NativeFrame_A_Pouncer/SM_NativeFrame_A_Pouncer_Organ_MaceTail.fbx"
+          }
+        }
+      ],
+      "fbx": "NativeFrame_A_Pouncer/SM_NativeFrame_A_Pouncer.fbx"
+    },
+    {
       "frame_id": "NativeFrame_A_Sentinel",
       "family": "A",
       "build": "Sentinel",
@@ -164,6 +410,88 @@
         }
       ],
       "fbx": "NativeFrame_A_Sentinel/SM_NativeFrame_A_Sentinel.fbx"
+    },
+    {
+      "frame_id": "NativeFrame_A_Elder",
+      "family": "A",
+      "build": "Elder",
+      "mounts": [
+        {
+          "mount_id": "Locomotion",
+          "interface": "NativeFrame_A_Elder.Locomotion",
+          "location_m": [
+            0,
+            0,
+            0.85326
+          ],
+          "default_part": "NativeFrame_A_Elder_Locomotion_Standard",
+          "compatible_parts": [
+            "NativeFrame_A_Elder_Locomotion_Standard"
+          ],
+          "parts": {
+            "NativeFrame_A_Elder_Locomotion_Standard": "NativeFrame_A_Elder/SM_NativeFrame_A_Elder_Locomotion_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "Carapace",
+          "interface": "NativeFrame_A_Elder.Carapace",
+          "location_m": [
+            0,
+            0,
+            1.28326
+          ],
+          "default_part": "NativeFrame_A_Elder_Carapace_Standard",
+          "compatible_parts": [
+            "NativeFrame_A_Elder_Carapace_Standard"
+          ],
+          "parts": {
+            "NativeFrame_A_Elder_Carapace_Standard": "NativeFrame_A_Elder/SM_NativeFrame_A_Elder_Carapace_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "SensoryHead",
+          "interface": "NativeFrame_A_Elder.SensoryHead",
+          "location_m": [
+            0,
+            -1.26825,
+            0.74128
+          ],
+          "default_part": "NativeFrame_A_Elder_SensoryHead_Standard",
+          "compatible_parts": [
+            "NativeFrame_A_Elder_SensoryHead_Standard"
+          ],
+          "parts": {
+            "NativeFrame_A_Elder_SensoryHead_Standard": "NativeFrame_A_Elder/SM_NativeFrame_A_Elder_SensoryHead_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "Organ",
+          "interface": "NativeFrame_A_Elder.Organ",
+          "location_m": [
+            0,
+            0,
+            0.85326
+          ],
+          "default_part": "NativeFrame_A_Elder_Organ_ThroatSac",
+          "compatible_parts": [
+            "NativeFrame_A_Elder_Organ_ThroatSac",
+            "NativeFrame_A_Elder_Organ_DorsalCluster",
+            "NativeFrame_A_Elder_Organ_ShearCrest",
+            "NativeFrame_A_Elder_Organ_Probe",
+            "NativeFrame_A_Elder_Organ_Hook",
+            "NativeFrame_A_Elder_Organ_MaceTail"
+          ],
+          "parts": {
+            "NativeFrame_A_Elder_Organ_ThroatSac": "NativeFrame_A_Elder/SM_NativeFrame_A_Elder_Organ_ThroatSac.fbx",
+            "NativeFrame_A_Elder_Organ_DorsalCluster": "NativeFrame_A_Elder/SM_NativeFrame_A_Elder_Organ_DorsalCluster.fbx",
+            "NativeFrame_A_Elder_Organ_ShearCrest": "NativeFrame_A_Elder/SM_NativeFrame_A_Elder_Organ_ShearCrest.fbx",
+            "NativeFrame_A_Elder_Organ_Probe": "NativeFrame_A_Elder/SM_NativeFrame_A_Elder_Organ_Probe.fbx",
+            "NativeFrame_A_Elder_Organ_Hook": "NativeFrame_A_Elder/SM_NativeFrame_A_Elder_Organ_Hook.fbx",
+            "NativeFrame_A_Elder_Organ_MaceTail": "NativeFrame_A_Elder/SM_NativeFrame_A_Elder_Organ_MaceTail.fbx"
+          }
+        }
+      ],
+      "fbx": "NativeFrame_A_Elder/SM_NativeFrame_A_Elder.fbx"
     },
     {
       "frame_id": "NativeFrame_B_Runner",
@@ -248,6 +576,252 @@
       "fbx": "NativeFrame_B_Runner/SM_NativeFrame_B_Runner.fbx"
     },
     {
+      "frame_id": "NativeFrame_B_Crawler",
+      "family": "B",
+      "build": "Crawler",
+      "mounts": [
+        {
+          "mount_id": "Locomotion",
+          "interface": "NativeFrame_B_Crawler.Locomotion",
+          "location_m": [
+            0,
+            0,
+            0.32677
+          ],
+          "default_part": "NativeFrame_B_Crawler_Locomotion_Standard",
+          "compatible_parts": [
+            "NativeFrame_B_Crawler_Locomotion_Standard"
+          ],
+          "parts": {
+            "NativeFrame_B_Crawler_Locomotion_Standard": "NativeFrame_B_Crawler/SM_NativeFrame_B_Crawler_Locomotion_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "Carapace",
+          "interface": "NativeFrame_B_Crawler.Carapace",
+          "location_m": [
+            0,
+            0,
+            0.64677
+          ],
+          "default_part": "NativeFrame_B_Crawler_Carapace_Standard",
+          "compatible_parts": [
+            "NativeFrame_B_Crawler_Carapace_Standard"
+          ],
+          "parts": {
+            "NativeFrame_B_Crawler_Carapace_Standard": "NativeFrame_B_Crawler/SM_NativeFrame_B_Crawler_Carapace_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "SensoryHead",
+          "interface": "NativeFrame_B_Crawler.SensoryHead",
+          "location_m": [
+            0,
+            -0.72182,
+            0.24618
+          ],
+          "default_part": "NativeFrame_B_Crawler_SensoryHead_Standard",
+          "compatible_parts": [
+            "NativeFrame_B_Crawler_SensoryHead_Standard"
+          ],
+          "parts": {
+            "NativeFrame_B_Crawler_SensoryHead_Standard": "NativeFrame_B_Crawler/SM_NativeFrame_B_Crawler_SensoryHead_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "Organ",
+          "interface": "NativeFrame_B_Crawler.Organ",
+          "location_m": [
+            0,
+            0,
+            0.32677
+          ],
+          "default_part": "NativeFrame_B_Crawler_Organ_ThroatSac",
+          "compatible_parts": [
+            "NativeFrame_B_Crawler_Organ_ThroatSac",
+            "NativeFrame_B_Crawler_Organ_DorsalCluster",
+            "NativeFrame_B_Crawler_Organ_ShearCrest",
+            "NativeFrame_B_Crawler_Organ_Probe",
+            "NativeFrame_B_Crawler_Organ_Hook",
+            "NativeFrame_B_Crawler_Organ_MaceTail"
+          ],
+          "parts": {
+            "NativeFrame_B_Crawler_Organ_ThroatSac": "NativeFrame_B_Crawler/SM_NativeFrame_B_Crawler_Organ_ThroatSac.fbx",
+            "NativeFrame_B_Crawler_Organ_DorsalCluster": "NativeFrame_B_Crawler/SM_NativeFrame_B_Crawler_Organ_DorsalCluster.fbx",
+            "NativeFrame_B_Crawler_Organ_ShearCrest": "NativeFrame_B_Crawler/SM_NativeFrame_B_Crawler_Organ_ShearCrest.fbx",
+            "NativeFrame_B_Crawler_Organ_Probe": "NativeFrame_B_Crawler/SM_NativeFrame_B_Crawler_Organ_Probe.fbx",
+            "NativeFrame_B_Crawler_Organ_Hook": "NativeFrame_B_Crawler/SM_NativeFrame_B_Crawler_Organ_Hook.fbx",
+            "NativeFrame_B_Crawler_Organ_MaceTail": "NativeFrame_B_Crawler/SM_NativeFrame_B_Crawler_Organ_MaceTail.fbx"
+          }
+        }
+      ],
+      "fbx": "NativeFrame_B_Crawler/SM_NativeFrame_B_Crawler.fbx"
+    },
+    {
+      "frame_id": "NativeFrame_B_Burrower",
+      "family": "B",
+      "build": "Burrower",
+      "mounts": [
+        {
+          "mount_id": "Locomotion",
+          "interface": "NativeFrame_B_Burrower.Locomotion",
+          "location_m": [
+            0,
+            0,
+            0.37277
+          ],
+          "default_part": "NativeFrame_B_Burrower_Locomotion_Standard",
+          "compatible_parts": [
+            "NativeFrame_B_Burrower_Locomotion_Standard"
+          ],
+          "parts": {
+            "NativeFrame_B_Burrower_Locomotion_Standard": "NativeFrame_B_Burrower/SM_NativeFrame_B_Burrower_Locomotion_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "Carapace",
+          "interface": "NativeFrame_B_Burrower.Carapace",
+          "location_m": [
+            0,
+            0,
+            0.69277
+          ],
+          "default_part": "NativeFrame_B_Burrower_Carapace_Standard",
+          "compatible_parts": [
+            "NativeFrame_B_Burrower_Carapace_Standard"
+          ],
+          "parts": {
+            "NativeFrame_B_Burrower_Carapace_Standard": "NativeFrame_B_Burrower/SM_NativeFrame_B_Burrower_Carapace_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "SensoryHead",
+          "interface": "NativeFrame_B_Burrower.SensoryHead",
+          "location_m": [
+            0,
+            -0.83395,
+            0.28114
+          ],
+          "default_part": "NativeFrame_B_Burrower_SensoryHead_Standard",
+          "compatible_parts": [
+            "NativeFrame_B_Burrower_SensoryHead_Standard"
+          ],
+          "parts": {
+            "NativeFrame_B_Burrower_SensoryHead_Standard": "NativeFrame_B_Burrower/SM_NativeFrame_B_Burrower_SensoryHead_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "Organ",
+          "interface": "NativeFrame_B_Burrower.Organ",
+          "location_m": [
+            0,
+            0,
+            0.37277
+          ],
+          "default_part": "NativeFrame_B_Burrower_Organ_ThroatSac",
+          "compatible_parts": [
+            "NativeFrame_B_Burrower_Organ_ThroatSac",
+            "NativeFrame_B_Burrower_Organ_DorsalCluster",
+            "NativeFrame_B_Burrower_Organ_ShearCrest",
+            "NativeFrame_B_Burrower_Organ_Probe",
+            "NativeFrame_B_Burrower_Organ_Hook",
+            "NativeFrame_B_Burrower_Organ_MaceTail"
+          ],
+          "parts": {
+            "NativeFrame_B_Burrower_Organ_ThroatSac": "NativeFrame_B_Burrower/SM_NativeFrame_B_Burrower_Organ_ThroatSac.fbx",
+            "NativeFrame_B_Burrower_Organ_DorsalCluster": "NativeFrame_B_Burrower/SM_NativeFrame_B_Burrower_Organ_DorsalCluster.fbx",
+            "NativeFrame_B_Burrower_Organ_ShearCrest": "NativeFrame_B_Burrower/SM_NativeFrame_B_Burrower_Organ_ShearCrest.fbx",
+            "NativeFrame_B_Burrower_Organ_Probe": "NativeFrame_B_Burrower/SM_NativeFrame_B_Burrower_Organ_Probe.fbx",
+            "NativeFrame_B_Burrower_Organ_Hook": "NativeFrame_B_Burrower/SM_NativeFrame_B_Burrower_Organ_Hook.fbx",
+            "NativeFrame_B_Burrower_Organ_MaceTail": "NativeFrame_B_Burrower/SM_NativeFrame_B_Burrower_Organ_MaceTail.fbx"
+          }
+        }
+      ],
+      "fbx": "NativeFrame_B_Burrower/SM_NativeFrame_B_Burrower.fbx"
+    },
+    {
+      "frame_id": "NativeFrame_B_Pouncer",
+      "family": "B",
+      "build": "Pouncer",
+      "mounts": [
+        {
+          "mount_id": "Locomotion",
+          "interface": "NativeFrame_B_Pouncer.Locomotion",
+          "location_m": [
+            0,
+            0,
+            0.62577
+          ],
+          "default_part": "NativeFrame_B_Pouncer_Locomotion_Standard",
+          "compatible_parts": [
+            "NativeFrame_B_Pouncer_Locomotion_Standard"
+          ],
+          "parts": {
+            "NativeFrame_B_Pouncer_Locomotion_Standard": "NativeFrame_B_Pouncer/SM_NativeFrame_B_Pouncer_Locomotion_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "Carapace",
+          "interface": "NativeFrame_B_Pouncer.Carapace",
+          "location_m": [
+            0,
+            0,
+            0.94577
+          ],
+          "default_part": "NativeFrame_B_Pouncer_Carapace_Standard",
+          "compatible_parts": [
+            "NativeFrame_B_Pouncer_Carapace_Standard"
+          ],
+          "parts": {
+            "NativeFrame_B_Pouncer_Carapace_Standard": "NativeFrame_B_Pouncer/SM_NativeFrame_B_Pouncer_Carapace_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "SensoryHead",
+          "interface": "NativeFrame_B_Pouncer.SensoryHead",
+          "location_m": [
+            0,
+            -0.64474,
+            0.47342
+          ],
+          "default_part": "NativeFrame_B_Pouncer_SensoryHead_Standard",
+          "compatible_parts": [
+            "NativeFrame_B_Pouncer_SensoryHead_Standard"
+          ],
+          "parts": {
+            "NativeFrame_B_Pouncer_SensoryHead_Standard": "NativeFrame_B_Pouncer/SM_NativeFrame_B_Pouncer_SensoryHead_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "Organ",
+          "interface": "NativeFrame_B_Pouncer.Organ",
+          "location_m": [
+            0,
+            0,
+            0.62577
+          ],
+          "default_part": "NativeFrame_B_Pouncer_Organ_ThroatSac",
+          "compatible_parts": [
+            "NativeFrame_B_Pouncer_Organ_ThroatSac",
+            "NativeFrame_B_Pouncer_Organ_DorsalCluster",
+            "NativeFrame_B_Pouncer_Organ_ShearCrest",
+            "NativeFrame_B_Pouncer_Organ_Probe",
+            "NativeFrame_B_Pouncer_Organ_Hook",
+            "NativeFrame_B_Pouncer_Organ_MaceTail"
+          ],
+          "parts": {
+            "NativeFrame_B_Pouncer_Organ_ThroatSac": "NativeFrame_B_Pouncer/SM_NativeFrame_B_Pouncer_Organ_ThroatSac.fbx",
+            "NativeFrame_B_Pouncer_Organ_DorsalCluster": "NativeFrame_B_Pouncer/SM_NativeFrame_B_Pouncer_Organ_DorsalCluster.fbx",
+            "NativeFrame_B_Pouncer_Organ_ShearCrest": "NativeFrame_B_Pouncer/SM_NativeFrame_B_Pouncer_Organ_ShearCrest.fbx",
+            "NativeFrame_B_Pouncer_Organ_Probe": "NativeFrame_B_Pouncer/SM_NativeFrame_B_Pouncer_Organ_Probe.fbx",
+            "NativeFrame_B_Pouncer_Organ_Hook": "NativeFrame_B_Pouncer/SM_NativeFrame_B_Pouncer_Organ_Hook.fbx",
+            "NativeFrame_B_Pouncer_Organ_MaceTail": "NativeFrame_B_Pouncer/SM_NativeFrame_B_Pouncer_Organ_MaceTail.fbx"
+          }
+        }
+      ],
+      "fbx": "NativeFrame_B_Pouncer/SM_NativeFrame_B_Pouncer.fbx"
+    },
+    {
       "frame_id": "NativeFrame_B_Sentinel",
       "family": "B",
       "build": "Sentinel",
@@ -328,6 +902,88 @@
         }
       ],
       "fbx": "NativeFrame_B_Sentinel/SM_NativeFrame_B_Sentinel.fbx"
+    },
+    {
+      "frame_id": "NativeFrame_B_Elder",
+      "family": "B",
+      "build": "Elder",
+      "mounts": [
+        {
+          "mount_id": "Locomotion",
+          "interface": "NativeFrame_B_Elder.Locomotion",
+          "location_m": [
+            0,
+            0,
+            0.53377
+          ],
+          "default_part": "NativeFrame_B_Elder_Locomotion_Standard",
+          "compatible_parts": [
+            "NativeFrame_B_Elder_Locomotion_Standard"
+          ],
+          "parts": {
+            "NativeFrame_B_Elder_Locomotion_Standard": "NativeFrame_B_Elder/SM_NativeFrame_B_Elder_Locomotion_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "Carapace",
+          "interface": "NativeFrame_B_Elder.Carapace",
+          "location_m": [
+            0,
+            0,
+            0.85377
+          ],
+          "default_part": "NativeFrame_B_Elder_Carapace_Standard",
+          "compatible_parts": [
+            "NativeFrame_B_Elder_Carapace_Standard"
+          ],
+          "parts": {
+            "NativeFrame_B_Elder_Carapace_Standard": "NativeFrame_B_Elder/SM_NativeFrame_B_Elder_Carapace_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "SensoryHead",
+          "interface": "NativeFrame_B_Elder.SensoryHead",
+          "location_m": [
+            0,
+            -0.876,
+            0.4035
+          ],
+          "default_part": "NativeFrame_B_Elder_SensoryHead_Standard",
+          "compatible_parts": [
+            "NativeFrame_B_Elder_SensoryHead_Standard"
+          ],
+          "parts": {
+            "NativeFrame_B_Elder_SensoryHead_Standard": "NativeFrame_B_Elder/SM_NativeFrame_B_Elder_SensoryHead_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "Organ",
+          "interface": "NativeFrame_B_Elder.Organ",
+          "location_m": [
+            0,
+            0,
+            0.53377
+          ],
+          "default_part": "NativeFrame_B_Elder_Organ_ThroatSac",
+          "compatible_parts": [
+            "NativeFrame_B_Elder_Organ_ThroatSac",
+            "NativeFrame_B_Elder_Organ_DorsalCluster",
+            "NativeFrame_B_Elder_Organ_ShearCrest",
+            "NativeFrame_B_Elder_Organ_Probe",
+            "NativeFrame_B_Elder_Organ_Hook",
+            "NativeFrame_B_Elder_Organ_MaceTail"
+          ],
+          "parts": {
+            "NativeFrame_B_Elder_Organ_ThroatSac": "NativeFrame_B_Elder/SM_NativeFrame_B_Elder_Organ_ThroatSac.fbx",
+            "NativeFrame_B_Elder_Organ_DorsalCluster": "NativeFrame_B_Elder/SM_NativeFrame_B_Elder_Organ_DorsalCluster.fbx",
+            "NativeFrame_B_Elder_Organ_ShearCrest": "NativeFrame_B_Elder/SM_NativeFrame_B_Elder_Organ_ShearCrest.fbx",
+            "NativeFrame_B_Elder_Organ_Probe": "NativeFrame_B_Elder/SM_NativeFrame_B_Elder_Organ_Probe.fbx",
+            "NativeFrame_B_Elder_Organ_Hook": "NativeFrame_B_Elder/SM_NativeFrame_B_Elder_Organ_Hook.fbx",
+            "NativeFrame_B_Elder_Organ_MaceTail": "NativeFrame_B_Elder/SM_NativeFrame_B_Elder_Organ_MaceTail.fbx"
+          }
+        }
+      ],
+      "fbx": "NativeFrame_B_Elder/SM_NativeFrame_B_Elder.fbx"
     },
     {
       "frame_id": "NativeFrame_C_Runner",
@@ -412,6 +1068,252 @@
       "fbx": "NativeFrame_C_Runner/SM_NativeFrame_C_Runner.fbx"
     },
     {
+      "frame_id": "NativeFrame_C_Crawler",
+      "family": "C",
+      "build": "Crawler",
+      "mounts": [
+        {
+          "mount_id": "Locomotion",
+          "interface": "NativeFrame_C_Crawler.Locomotion",
+          "location_m": [
+            0,
+            0,
+            0.38449
+          ],
+          "default_part": "NativeFrame_C_Crawler_Locomotion_Standard",
+          "compatible_parts": [
+            "NativeFrame_C_Crawler_Locomotion_Standard"
+          ],
+          "parts": {
+            "NativeFrame_C_Crawler_Locomotion_Standard": "NativeFrame_C_Crawler/SM_NativeFrame_C_Crawler_Locomotion_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "Carapace",
+          "interface": "NativeFrame_C_Crawler.Carapace",
+          "location_m": [
+            0,
+            0,
+            0.83449
+          ],
+          "default_part": "NativeFrame_C_Crawler_Carapace_Standard",
+          "compatible_parts": [
+            "NativeFrame_C_Crawler_Carapace_Standard"
+          ],
+          "parts": {
+            "NativeFrame_C_Crawler_Carapace_Standard": "NativeFrame_C_Crawler/SM_NativeFrame_C_Crawler_Carapace_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "SensoryHead",
+          "interface": "NativeFrame_C_Crawler.SensoryHead",
+          "location_m": [
+            0,
+            -1.06852,
+            0.33704
+          ],
+          "default_part": "NativeFrame_C_Crawler_SensoryHead_Standard",
+          "compatible_parts": [
+            "NativeFrame_C_Crawler_SensoryHead_Standard"
+          ],
+          "parts": {
+            "NativeFrame_C_Crawler_SensoryHead_Standard": "NativeFrame_C_Crawler/SM_NativeFrame_C_Crawler_SensoryHead_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "Organ",
+          "interface": "NativeFrame_C_Crawler.Organ",
+          "location_m": [
+            0,
+            0,
+            0.38449
+          ],
+          "default_part": "NativeFrame_C_Crawler_Organ_ThroatSac",
+          "compatible_parts": [
+            "NativeFrame_C_Crawler_Organ_ThroatSac",
+            "NativeFrame_C_Crawler_Organ_DorsalCluster",
+            "NativeFrame_C_Crawler_Organ_ShearCrest",
+            "NativeFrame_C_Crawler_Organ_Probe",
+            "NativeFrame_C_Crawler_Organ_Hook",
+            "NativeFrame_C_Crawler_Organ_MaceTail"
+          ],
+          "parts": {
+            "NativeFrame_C_Crawler_Organ_ThroatSac": "NativeFrame_C_Crawler/SM_NativeFrame_C_Crawler_Organ_ThroatSac.fbx",
+            "NativeFrame_C_Crawler_Organ_DorsalCluster": "NativeFrame_C_Crawler/SM_NativeFrame_C_Crawler_Organ_DorsalCluster.fbx",
+            "NativeFrame_C_Crawler_Organ_ShearCrest": "NativeFrame_C_Crawler/SM_NativeFrame_C_Crawler_Organ_ShearCrest.fbx",
+            "NativeFrame_C_Crawler_Organ_Probe": "NativeFrame_C_Crawler/SM_NativeFrame_C_Crawler_Organ_Probe.fbx",
+            "NativeFrame_C_Crawler_Organ_Hook": "NativeFrame_C_Crawler/SM_NativeFrame_C_Crawler_Organ_Hook.fbx",
+            "NativeFrame_C_Crawler_Organ_MaceTail": "NativeFrame_C_Crawler/SM_NativeFrame_C_Crawler_Organ_MaceTail.fbx"
+          }
+        }
+      ],
+      "fbx": "NativeFrame_C_Crawler/SM_NativeFrame_C_Crawler.fbx"
+    },
+    {
+      "frame_id": "NativeFrame_C_Burrower",
+      "family": "C",
+      "build": "Burrower",
+      "mounts": [
+        {
+          "mount_id": "Locomotion",
+          "interface": "NativeFrame_C_Burrower.Locomotion",
+          "location_m": [
+            0,
+            0,
+            0.43449
+          ],
+          "default_part": "NativeFrame_C_Burrower_Locomotion_Standard",
+          "compatible_parts": [
+            "NativeFrame_C_Burrower_Locomotion_Standard"
+          ],
+          "parts": {
+            "NativeFrame_C_Burrower_Locomotion_Standard": "NativeFrame_C_Burrower/SM_NativeFrame_C_Burrower_Locomotion_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "Carapace",
+          "interface": "NativeFrame_C_Burrower.Carapace",
+          "location_m": [
+            0,
+            0,
+            0.88449
+          ],
+          "default_part": "NativeFrame_C_Burrower_Carapace_Standard",
+          "compatible_parts": [
+            "NativeFrame_C_Burrower_Carapace_Standard"
+          ],
+          "parts": {
+            "NativeFrame_C_Burrower_Carapace_Standard": "NativeFrame_C_Burrower/SM_NativeFrame_C_Burrower_Carapace_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "SensoryHead",
+          "interface": "NativeFrame_C_Burrower.SensoryHead",
+          "location_m": [
+            0,
+            -1.23451,
+            0.38054
+          ],
+          "default_part": "NativeFrame_C_Burrower_SensoryHead_Standard",
+          "compatible_parts": [
+            "NativeFrame_C_Burrower_SensoryHead_Standard"
+          ],
+          "parts": {
+            "NativeFrame_C_Burrower_SensoryHead_Standard": "NativeFrame_C_Burrower/SM_NativeFrame_C_Burrower_SensoryHead_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "Organ",
+          "interface": "NativeFrame_C_Burrower.Organ",
+          "location_m": [
+            0,
+            0,
+            0.43449
+          ],
+          "default_part": "NativeFrame_C_Burrower_Organ_ThroatSac",
+          "compatible_parts": [
+            "NativeFrame_C_Burrower_Organ_ThroatSac",
+            "NativeFrame_C_Burrower_Organ_DorsalCluster",
+            "NativeFrame_C_Burrower_Organ_ShearCrest",
+            "NativeFrame_C_Burrower_Organ_Probe",
+            "NativeFrame_C_Burrower_Organ_Hook",
+            "NativeFrame_C_Burrower_Organ_MaceTail"
+          ],
+          "parts": {
+            "NativeFrame_C_Burrower_Organ_ThroatSac": "NativeFrame_C_Burrower/SM_NativeFrame_C_Burrower_Organ_ThroatSac.fbx",
+            "NativeFrame_C_Burrower_Organ_DorsalCluster": "NativeFrame_C_Burrower/SM_NativeFrame_C_Burrower_Organ_DorsalCluster.fbx",
+            "NativeFrame_C_Burrower_Organ_ShearCrest": "NativeFrame_C_Burrower/SM_NativeFrame_C_Burrower_Organ_ShearCrest.fbx",
+            "NativeFrame_C_Burrower_Organ_Probe": "NativeFrame_C_Burrower/SM_NativeFrame_C_Burrower_Organ_Probe.fbx",
+            "NativeFrame_C_Burrower_Organ_Hook": "NativeFrame_C_Burrower/SM_NativeFrame_C_Burrower_Organ_Hook.fbx",
+            "NativeFrame_C_Burrower_Organ_MaceTail": "NativeFrame_C_Burrower/SM_NativeFrame_C_Burrower_Organ_MaceTail.fbx"
+          }
+        }
+      ],
+      "fbx": "NativeFrame_C_Burrower/SM_NativeFrame_C_Burrower.fbx"
+    },
+    {
+      "frame_id": "NativeFrame_C_Pouncer",
+      "family": "C",
+      "build": "Pouncer",
+      "mounts": [
+        {
+          "mount_id": "Locomotion",
+          "interface": "NativeFrame_C_Pouncer.Locomotion",
+          "location_m": [
+            0,
+            0,
+            0.70949
+          ],
+          "default_part": "NativeFrame_C_Pouncer_Locomotion_Standard",
+          "compatible_parts": [
+            "NativeFrame_C_Pouncer_Locomotion_Standard"
+          ],
+          "parts": {
+            "NativeFrame_C_Pouncer_Locomotion_Standard": "NativeFrame_C_Pouncer/SM_NativeFrame_C_Pouncer_Locomotion_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "Carapace",
+          "interface": "NativeFrame_C_Pouncer.Carapace",
+          "location_m": [
+            0,
+            0,
+            1.15949
+          ],
+          "default_part": "NativeFrame_C_Pouncer_Carapace_Standard",
+          "compatible_parts": [
+            "NativeFrame_C_Pouncer_Carapace_Standard"
+          ],
+          "parts": {
+            "NativeFrame_C_Pouncer_Carapace_Standard": "NativeFrame_C_Pouncer/SM_NativeFrame_C_Pouncer_Carapace_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "SensoryHead",
+          "interface": "NativeFrame_C_Pouncer.SensoryHead",
+          "location_m": [
+            0,
+            -0.95441,
+            0.61979
+          ],
+          "default_part": "NativeFrame_C_Pouncer_SensoryHead_Standard",
+          "compatible_parts": [
+            "NativeFrame_C_Pouncer_SensoryHead_Standard"
+          ],
+          "parts": {
+            "NativeFrame_C_Pouncer_SensoryHead_Standard": "NativeFrame_C_Pouncer/SM_NativeFrame_C_Pouncer_SensoryHead_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "Organ",
+          "interface": "NativeFrame_C_Pouncer.Organ",
+          "location_m": [
+            0,
+            0,
+            0.70949
+          ],
+          "default_part": "NativeFrame_C_Pouncer_Organ_ThroatSac",
+          "compatible_parts": [
+            "NativeFrame_C_Pouncer_Organ_ThroatSac",
+            "NativeFrame_C_Pouncer_Organ_DorsalCluster",
+            "NativeFrame_C_Pouncer_Organ_ShearCrest",
+            "NativeFrame_C_Pouncer_Organ_Probe",
+            "NativeFrame_C_Pouncer_Organ_Hook",
+            "NativeFrame_C_Pouncer_Organ_MaceTail"
+          ],
+          "parts": {
+            "NativeFrame_C_Pouncer_Organ_ThroatSac": "NativeFrame_C_Pouncer/SM_NativeFrame_C_Pouncer_Organ_ThroatSac.fbx",
+            "NativeFrame_C_Pouncer_Organ_DorsalCluster": "NativeFrame_C_Pouncer/SM_NativeFrame_C_Pouncer_Organ_DorsalCluster.fbx",
+            "NativeFrame_C_Pouncer_Organ_ShearCrest": "NativeFrame_C_Pouncer/SM_NativeFrame_C_Pouncer_Organ_ShearCrest.fbx",
+            "NativeFrame_C_Pouncer_Organ_Probe": "NativeFrame_C_Pouncer/SM_NativeFrame_C_Pouncer_Organ_Probe.fbx",
+            "NativeFrame_C_Pouncer_Organ_Hook": "NativeFrame_C_Pouncer/SM_NativeFrame_C_Pouncer_Organ_Hook.fbx",
+            "NativeFrame_C_Pouncer_Organ_MaceTail": "NativeFrame_C_Pouncer/SM_NativeFrame_C_Pouncer_Organ_MaceTail.fbx"
+          }
+        }
+      ],
+      "fbx": "NativeFrame_C_Pouncer/SM_NativeFrame_C_Pouncer.fbx"
+    },
+    {
       "frame_id": "NativeFrame_C_Sentinel",
       "family": "C",
       "build": "Sentinel",
@@ -492,7 +1394,89 @@
         }
       ],
       "fbx": "NativeFrame_C_Sentinel/SM_NativeFrame_C_Sentinel.fbx"
+    },
+    {
+      "frame_id": "NativeFrame_C_Elder",
+      "family": "C",
+      "build": "Elder",
+      "mounts": [
+        {
+          "mount_id": "Locomotion",
+          "interface": "NativeFrame_C_Elder.Locomotion",
+          "location_m": [
+            0,
+            0,
+            0.60949
+          ],
+          "default_part": "NativeFrame_C_Elder_Locomotion_Standard",
+          "compatible_parts": [
+            "NativeFrame_C_Elder_Locomotion_Standard"
+          ],
+          "parts": {
+            "NativeFrame_C_Elder_Locomotion_Standard": "NativeFrame_C_Elder/SM_NativeFrame_C_Elder_Locomotion_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "Carapace",
+          "interface": "NativeFrame_C_Elder.Carapace",
+          "location_m": [
+            0,
+            0,
+            1.05949
+          ],
+          "default_part": "NativeFrame_C_Elder_Carapace_Standard",
+          "compatible_parts": [
+            "NativeFrame_C_Elder_Carapace_Standard"
+          ],
+          "parts": {
+            "NativeFrame_C_Elder_Carapace_Standard": "NativeFrame_C_Elder/SM_NativeFrame_C_Elder_Carapace_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "SensoryHead",
+          "interface": "NativeFrame_C_Elder.SensoryHead",
+          "location_m": [
+            0,
+            -1.29675,
+            0.53279
+          ],
+          "default_part": "NativeFrame_C_Elder_SensoryHead_Standard",
+          "compatible_parts": [
+            "NativeFrame_C_Elder_SensoryHead_Standard"
+          ],
+          "parts": {
+            "NativeFrame_C_Elder_SensoryHead_Standard": "NativeFrame_C_Elder/SM_NativeFrame_C_Elder_SensoryHead_Standard.fbx"
+          }
+        },
+        {
+          "mount_id": "Organ",
+          "interface": "NativeFrame_C_Elder.Organ",
+          "location_m": [
+            0,
+            0,
+            0.60949
+          ],
+          "default_part": "NativeFrame_C_Elder_Organ_ThroatSac",
+          "compatible_parts": [
+            "NativeFrame_C_Elder_Organ_ThroatSac",
+            "NativeFrame_C_Elder_Organ_DorsalCluster",
+            "NativeFrame_C_Elder_Organ_ShearCrest",
+            "NativeFrame_C_Elder_Organ_Probe",
+            "NativeFrame_C_Elder_Organ_Hook",
+            "NativeFrame_C_Elder_Organ_MaceTail"
+          ],
+          "parts": {
+            "NativeFrame_C_Elder_Organ_ThroatSac": "NativeFrame_C_Elder/SM_NativeFrame_C_Elder_Organ_ThroatSac.fbx",
+            "NativeFrame_C_Elder_Organ_DorsalCluster": "NativeFrame_C_Elder/SM_NativeFrame_C_Elder_Organ_DorsalCluster.fbx",
+            "NativeFrame_C_Elder_Organ_ShearCrest": "NativeFrame_C_Elder/SM_NativeFrame_C_Elder_Organ_ShearCrest.fbx",
+            "NativeFrame_C_Elder_Organ_Probe": "NativeFrame_C_Elder/SM_NativeFrame_C_Elder_Organ_Probe.fbx",
+            "NativeFrame_C_Elder_Organ_Hook": "NativeFrame_C_Elder/SM_NativeFrame_C_Elder_Organ_Hook.fbx",
+            "NativeFrame_C_Elder_Organ_MaceTail": "NativeFrame_C_Elder/SM_NativeFrame_C_Elder_Organ_MaceTail.fbx"
+          }
+        }
+      ],
+      "fbx": "NativeFrame_C_Elder/SM_NativeFrame_C_Elder.fbx"
     }
   ],
-  "mesh_count": 60
+  "mesh_count": 180
 }
