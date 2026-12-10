@@ -58,6 +58,7 @@ void ASquadBattle::BeginPlay()
 			InputComponent->BindKey(EKeys::Two, IE_Pressed, this, &ASquadBattle::AttackRight);
 			InputComponent->BindKey(EKeys::Three, IE_Pressed, this, &ASquadBattle::AttackBody);
 			InputComponent->BindKey(EKeys::Four, IE_Pressed, this, &ASquadBattle::AttackCover);
+			InputComponent->BindKey(EKeys::Five, IE_Pressed, this, &ASquadBattle::AttackWeapon);
 			const auto BindMove = [this](FKey Key, FVector2D Direction)
 			{
 				FInputKeyBinding Binding(FInputChord(Key), IE_Pressed);
@@ -376,10 +377,16 @@ void ASquadBattle::UpdateReadout(const TCHAR* Status)
 	if (Active && Result == ESquadBattleResult::InProgress)
 	{
 		const ACombatUnit* Target = GetSelectedTarget();
+		FString TargetName = Target ? Target->GetActorNameOrLabel() : FString();
+		int32 WeaponHealth = 0;
+		if (Target && Target->GetPartHealth(WeaponMount, WeaponHealth))
+		{
+			TargetName += WeaponHealth > 0 ? FString::Printf(TEXT("  Weapon: %d HP"), WeaponHealth) : TEXT("  Weapon disabled");
+		}
 		const FString Text = FString::Printf(TEXT("%s | AP %d\n%s\n%s"),
 			*Active->GetActorNameOrLabel(), Active->GetActionPoints(),
-			IsPlayerTurn() ? TEXT("[T] Ally  [Tab] Target  [1-3] Attack  [4] Cover\n[Arrows] Move  [Enter] End") : TEXT("Enemy turn"),
-			*FString::Printf(TEXT("%s%s%s"), Target ? *Target->GetActorNameOrLabel() : TEXT(""),
+			IsPlayerTurn() ? TEXT("[T] Ally  [Tab] Target  [1-3] Attack  [4] Cover\n[5] Weapon  [Arrows] Move  [Enter] End") : TEXT("Enemy turn"),
+			*FString::Printf(TEXT("%s%s%s"), *TargetName,
 				*Status ? TEXT("  ") : TEXT(""), Status));
 		Readout->SetText(FText::FromString(Text));
 	}
@@ -402,4 +409,5 @@ void ASquadBattle::AttackLeft() { TryPlayerAttack(APartDamageTarget::LeftMount);
 void ASquadBattle::AttackRight() { TryPlayerAttack(APartDamageTarget::RightMount); }
 void ASquadBattle::AttackBody() { TryPlayerAttack(APartDamageTarget::BodyMount); }
 void ASquadBattle::AttackCover() { TryPlayerAttackCover(); }
+void ASquadBattle::AttackWeapon() { TryPlayerAttack(WeaponMount); }
 void ASquadBattle::MoveFromInput(FVector2D Direction) { TryPlayerMove(Direction); }

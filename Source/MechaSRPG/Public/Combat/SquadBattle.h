@@ -76,6 +76,7 @@ private:
 	void AttackRight();
 	void AttackBody();
 	void AttackCover();
+	void AttackWeapon();
 	void MoveFromInput(FVector2D Direction);
 
 	UPROPERTY(EditInstanceOnly, Category = "Squad Combat")
