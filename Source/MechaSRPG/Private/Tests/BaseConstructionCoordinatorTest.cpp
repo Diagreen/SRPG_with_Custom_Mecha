@@ -1,12 +1,14 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/ScopeExit.h"
 #include "Outpost/BaseConstructionCoordinator.h"
 #include "Outpost/BaseConstructionSave.h"
 #include "Outpost/BaseFacilityDefinition.h"
+#include "Outpost/BasePlacedFacility.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBaseConstructionCoordinatorTest, "MechaSRPG.Base.ConstructionClock",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
@@ -169,6 +171,123 @@ bool FBaseConstructionSaveTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Construction continues at the restored tick boundary"), Construction->GetElapsedDays(), int64{1});
 	Construction->TryGetFacility(Workshop, Work, Operation);
 	TestEqual(TEXT("Restored worker allocation resumes progress"), Work, 3);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBasePlacedFacilitySaveTest, "MechaSRPG.Base.PlacementSave",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FBasePlacedFacilitySaveTest::RunTest(const FString& Parameters)
+{
+	const TCHAR* WorkshopPath = TEXT("/Game/MechaSRPG/Outpost/Facilities/DA_BaseFacility_Workshop.DA_BaseFacility_Workshop");
+	UBaseFacilityDefinition* Definition = LoadObject<UBaseFacilityDefinition>(nullptr, WorkshopPath);
+	UWorld* OriginalWorld = UWorld::CreateWorld(EWorldType::Game, false, TEXT("BasePlacementOriginal"));
+	UWorld* ReopenedWorld = UWorld::CreateWorld(EWorldType::Game, false, TEXT("BasePlacementReopened"));
+	const FString Slot = FString::Printf(TEXT("BasePlacementTest_%s"), *FGuid::NewGuid().ToString(EGuidFormats::Digits));
+	ON_SCOPE_EXIT
+	{
+		if (OriginalWorld)
+		{
+			OriginalWorld->DestroyWorld(false);
+		}
+		if (ReopenedWorld)
+		{
+			ReopenedWorld->DestroyWorld(false);
+		}
+		UGameplayStatics::DeleteGameInSlot(Slot, 0);
+	};
+	if (!TestNotNull(TEXT("Workshop asset"), Definition)
+		|| !TestNotNull(TEXT("Original world"), OriginalWorld)
+		|| !TestNotNull(TEXT("Reopened world"), ReopenedWorld))
+	{
+		return false;
+	}
+	OriginalWorld->InitializeActorsForPlay(FURL());
+	ReopenedWorld->InitializeActorsForPlay(FURL());
+	ABaseConstructionCoordinator* Original = OriginalWorld->SpawnActor<ABaseConstructionCoordinator>();
+	ABaseConstructionCoordinator* Reopened = ReopenedWorld->SpawnActor<ABaseConstructionCoordinator>();
+	const FTransform Placement(FRotator(0, 35, 0), FVector(1000, 400, 40), FVector(1, 1.2, 1));
+	ABasePlacedFacility* Workshop = OriginalWorld->SpawnActor<ABasePlacedFacility>(
+		ABasePlacedFacility::StaticClass(), Placement);
+	if (!TestNotNull(TEXT("Original coordinator"), Original)
+		|| !TestNotNull(TEXT("Reopened coordinator"), Reopened)
+		|| !TestNotNull(TEXT("Workshop actor"), Workshop)
+		|| !TestTrue(TEXT("Configure workshop"), Workshop->SetDefinition(Definition)))
+	{
+		return false;
+	}
+
+	const FGuid WorkshopId = FGuid::NewGuid();
+	UBaseConstructionSave* Save = NewObject<UBaseConstructionSave>();
+	if (!TestTrue(TEXT("Register a placed workshop"), Original->RegisterPlacedFacility(WorkshopId, Workshop))
+		|| !TestTrue(TEXT("Capture the placement"), Original->CaptureConstruction(*Save))
+		|| !TestTrue(TEXT("Write the save slot"), UGameplayStatics::SaveGameToSlot(Save, Slot, 0)))
+	{
+		return false;
+	}
+	UBaseConstructionSave* Loaded = Cast<UBaseConstructionSave>(UGameplayStatics::LoadGameFromSlot(Slot, 0));
+	if (!TestNotNull(TEXT("Read the save slot"), Loaded)
+		|| !TestTrue(TEXT("Spawn from the saved placement"), Reopened->RestoreConstruction(*Loaded)))
+	{
+		return false;
+	}
+	TActorIterator<ABasePlacedFacility> Placed(ReopenedWorld);
+	if (!TestTrue(TEXT("The reopened world contains a workshop"), bool(Placed)))
+	{
+		return false;
+	}
+	TestTrue(TEXT("The saved position, rotation and scale are preserved"), Placed->GetActorTransform().Equals(Placement));
+	const FVector Start(800, 400, 100);
+	const FVector End(1200, 400, 100);
+	TestTrue(TEXT("The restored workshop blocks sight"), ReopenedWorld->LineTraceTestByChannel(Start, End, ECC_Visibility));
+	TestFalse(TEXT("A registered actor cannot change its definition"), Placed->SetDefinition(Definition));
+
+	Loaded->Facilities[0].Placement.SetScale3D(FVector::ZeroVector);
+	TestFalse(TEXT("Invalid scale rejects restoration"), Reopened->RestoreConstruction(*Loaded));
+	TestTrue(TEXT("Failed restoration leaves the old workshop"), ReopenedWorld->LineTraceTestByChannel(Start, End, ECC_Visibility));
+
+	const TCHAR* GeneratorPath = TEXT("/Game/MechaSRPG/Outpost/Facilities/DA_BaseFacility_Generator.DA_BaseFacility_Generator");
+	UBaseFacilityDefinition* InvalidGenerator = LoadObject<UBaseFacilityDefinition>(nullptr, GeneratorPath);
+	if (!TestNotNull(TEXT("Second placement asset"), InvalidGenerator))
+	{
+		return false;
+	}
+	const FVector CandidateOffset(0, 600, 0);
+	Loaded->Facilities[0].Placement = Placement;
+	Loaded->Facilities[0].Placement.AddToTranslation(CandidateOffset);
+	FBaseConstructionEntry& Second = Loaded->Facilities.AddDefaulted_GetRef();
+	Second.FacilityId = FGuid::NewGuid();
+	Second.Definition = InvalidGenerator;
+	Second.bPlaced = true;
+	Second.Placement = Placement;
+	{
+		TGuardValue<FVector> InvalidFootprint(InvalidGenerator->HalfExtent, FVector::ZeroVector);
+		TestFalse(TEXT("Failure to configure the second actor rolls back the whole restore"), Reopened->RestoreConstruction(*Loaded));
+	}
+	TestFalse(TEXT("Rollback removes the first staged actor's collision"),
+		ReopenedWorld->LineTraceTestByChannel(Start + CandidateOffset, End + CandidateOffset, ECC_Visibility));
+	TestTrue(TEXT("Rollback preserves the original restored workshop"),
+		ReopenedWorld->LineTraceTestByChannel(Start, End, ECC_Visibility));
+	Loaded->Facilities.RemoveAt(1);
+	TestTrue(TEXT("Demolition removes the restored workshop"), Reopened->RemoveFacility(WorkshopId));
+	TestFalse(TEXT("Demolition clears sight in the reopened world"), ReopenedWorld->LineTraceTestByChannel(Start, End, ECC_Visibility));
+	TestTrue(TEXT("The original layout is unaffected"), OriginalWorld->LineTraceTestByChannel(Start, End, ECC_Visibility));
+	Loaded->Facilities[0].Placement = Placement;
+	Loaded->Facilities[0].WorkerTicks = Definition->RequiredWorkerTicks;
+	if (!TestTrue(TEXT("Restore a completed workshop"), Reopened->RestoreConstruction(*Loaded)))
+	{
+		return false;
+	}
+	TActorIterator<ABasePlacedFacility> CompletedWorkshop(ReopenedWorld);
+	if (!TestTrue(TEXT("A completed workshop was spawned"), bool(CompletedWorkshop)))
+	{
+		return false;
+	}
+	TestEqual(TEXT("A completed workshop draws power"), Reopened->GetPowerBalance().Demand, int64{5});
+	TestTrue(TEXT("Destroy the workshop outside the construction UI"), CompletedWorkshop->Destroy());
+	TestEqual(TEXT("Destroyed facilities stop drawing power"), Reopened->GetPowerBalance().Demand, int64{0});
+	TestTrue(TEXT("Capture after outside destruction"), Reopened->CaptureConstruction(*Save));
+	TestEqual(TEXT("Destroyed actors do not leave phantom facilities in the save"), Save->Facilities.Num(), 0);
 	return true;
 }
 

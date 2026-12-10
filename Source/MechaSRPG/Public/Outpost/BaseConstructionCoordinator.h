@@ -7,6 +7,7 @@
 
 class UBaseFacilityDefinition;
 class UBaseConstructionSave;
+class ABasePlacedFacility;
 
 USTRUCT()
 struct FBaseConstructionJob
@@ -18,6 +19,9 @@ struct FBaseConstructionJob
 
 	UPROPERTY()
 	TObjectPtr<const UBaseFacilityDefinition> Definition;
+
+	UPROPERTY()
+	TObjectPtr<ABasePlacedFacility> PlacedActor;
 };
 
 DECLARE_MULTICAST_DELEGATE(FBaseConstructionChanged);
@@ -33,6 +37,7 @@ public:
 
 	// The placement owner supplies the ID after validating the footprint and materials.
 	bool RegisterFacility(const FGuid& FacilityId, const UBaseFacilityDefinition* Definition);
+	bool RegisterPlacedFacility(const FGuid& FacilityId, ABasePlacedFacility* Facility);
 	bool RemoveFacility(const FGuid& FacilityId);
 	bool TryGetFacility(const FGuid& FacilityId, int32& WorkerTicks, EBaseFacilityOperation& Operation) const;
 	const FBasePowerBalance& GetPowerBalance() const { return Power; }
@@ -51,6 +56,9 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
+	bool RegisterJob(const FGuid& FacilityId, const UBaseFacilityDefinition* Definition, ABasePlacedFacility* PlacedActor);
+	UFUNCTION()
+	void HandlePlacedFacilityDestroyed(AActor* DestroyedActor);
 	void AdvanceTick();
 	void RefreshPower();
 	void StartClock();
