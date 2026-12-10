@@ -42,6 +42,9 @@ public:
 	int64 ElapsedTicks = 0;
 
 	UPROPERTY()
+	int32 BaseLevel = 1;
+
+	UPROPERTY()
 	int32 ConstructionWorkers = 0;
 
 	UPROPERTY()
