@@ -1,0 +1,58 @@
+#if WITH_DEV_AUTOMATION_TESTS
+#include "Combat/CombatTurnManager.h"
+#include "Engine/World.h"
+#include "Misc/AutomationTest.h"
+#include "Misc/ScopeExit.h"
+#include "Units/CombatUnit.h"
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCombatTurnOrderTest, "MechaSRPG.Combat.TurnOrder.ActionPointHandoff",
+	EAutomationTestFlags::ClientContext | EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FCombatTurnOrderTest::RunTest(const FString& Parameters)
+{
+	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+	if (!TestNotNull(TEXT("Combat test world created"), World))
+	{
+		return false;
+	}
+	ON_SCOPE_EXIT { World->DestroyWorld(false); };
+	World->InitializeActorsForPlay(FURL());
+	ACombatTurnManager* Manager = World->SpawnActor<ACombatTurnManager>();
+	ACombatUnit* First = World->SpawnActor<ACombatUnit>();
+	ACombatUnit* Second = World->SpawnActor<ACombatUnit>();
+	ACombatUnit* Third = World->SpawnActor<ACombatUnit>();
+	if (!Manager || !First || !Second || !Third)
+	{
+		AddError(TEXT("Could not spawn the turn manager and three combat units"));
+		return false;
+	}
+
+	TestFalse(TEXT("An empty roster does not start combat"), Manager->StartCombat({}));
+	TestFalse(TEXT("Turns cannot advance before combat starts"), Manager->AdvanceTurn());
+	const TArray<FCombatTurnEntry> Roster{{First, 4}, {nullptr, 50}, {First, 99}, {Second, 2}, {Third, 5}};
+	TestTrue(TEXT("The roster starts combat"), Manager->StartCombat(Roster));
+	TestTrue(TEXT("First valid participant starts"), Manager->GetActiveUnit() == First);
+	TestEqual(TEXT("First unit receives its budget"), First->GetActionPoints(), 4);
+	TestEqual(TEXT("Waiting unit has no AP"), Second->GetActionPoints(), 0);
+	TestFalse(TEXT("A waiting unit cannot spend through the manager"), Manager->TrySpendActiveUnitActionPoints(Second, 0));
+	TestTrue(TEXT("Active unit can spend AP"), Manager->TrySpendActiveUnitActionPoints(First, 1));
+	TestFalse(TEXT("Restart does not refill AP mid-turn"), Manager->StartCombat(Roster));
+	TestEqual(TEXT("First unit has three AP left"), First->GetActionPoints(), 3);
+	TestTrue(TEXT("Advance skips missing and duplicate roster slots"), Manager->AdvanceTurn());
+	TestTrue(TEXT("Second unit is now active"), Manager->GetActiveUnit() == Second);
+	TestEqual(TEXT("Previous unit forfeits remaining AP"), First->GetActionPoints(), 0);
+	TestEqual(TEXT("Second unit receives its own budget"), Second->GetActionPoints(), 2);
+	Third->Destroy();
+	TestTrue(TEXT("Advance skips removed units and wraps"), Manager->AdvanceTurn());
+	TestTrue(TEXT("The first participant starts again"), Manager->GetActiveUnit() == First);
+	TestEqual(TEXT("Next turn restores the first budget"), First->GetActionPoints(), 4);
+	Manager->EndCombat();
+	TestEqual(TEXT("Ending combat clears the active budget"), First->GetActionPoints(), 0);
+	TestNull(TEXT("Ending combat clears the active unit"), Manager->GetActiveUnit());
+	TestTrue(TEXT("A new roster can start after combat ends"), Manager->StartCombat({{Second, 3}}));
+	Second->Destroy();
+	TestFalse(TEXT("A roster without remaining units stops"), Manager->AdvanceTurn());
+	TestNull(TEXT("Removed active unit is never returned"), Manager->GetActiveUnit());
+	return true;
+}
+#endif
