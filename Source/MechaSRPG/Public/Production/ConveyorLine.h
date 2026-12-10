@@ -99,4 +99,5 @@ private:
 	TSet<FIntPoint> PreviouslyBlocked;
 	bool bInputEmptyLastStep = false;
 	bool bAdvancingLine = false;
+	bool bFacilityPortsExpected = true;
 };

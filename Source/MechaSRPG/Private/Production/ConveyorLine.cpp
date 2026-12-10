@@ -85,6 +85,11 @@ void AConveyorLine::BeginPlay()
 			return;
 		}
 	}
+	bFacilityPortsExpected = SupplyPort || DeliveryPort || Layout.IsEmpty()
+		|| Layout.ContainsByPredicate([this](const FConveyorCellPlacement& Tile)
+		{
+			return Network.IsExternalPort(Tile.Cell, true) || Network.IsExternalPort(Tile.Cell, false);
+		});
 	if (!InitialFillResource.IsNone())
 	{
 		TArray<FConveyorSavedCell> InitialCells;
@@ -180,14 +185,14 @@ void AConveyorLine::UpdateDiagnostics(const UResourceInventoryComponent* Supply,
 	const FVector MarkerHeight(0, 0, 95);
 
 	const bool bInputEmpty = Supply && Supply->GetStock(Resource) <= 0 && !bHasItems;
-	const TCHAR* InputIssue = !Supply ? TEXT("Input port disconnected")
+	const TCHAR* InputIssue = !Supply && bFacilityPortsExpected ? TEXT("Input port disconnected")
 		: bInputEmpty && bInputEmptyLastStep ? TEXT("Waiting for material") : nullptr;
 	bInputEmptyLastStep = bInputEmpty;
 	ShowWarning(*InputWarning, InputIssue, CellCenter(EntryCell) + MarkerHeight, Supply ? Waiting : Disconnected);
 
 	const FName ExitItem = Network.GetItem(ExitCell, FConveyorNetwork::SlotsPerCell - 1);
-	const TCHAR* OutputIssue = !Delivery ? TEXT("Output port disconnected")
-		: !ExitItem.IsNone() && !Delivery->CanExchange({}, {{ExitItem, 1}}) ? TEXT("Output full") : nullptr;
+	const TCHAR* OutputIssue = !Delivery && bFacilityPortsExpected ? TEXT("Output port disconnected")
+		: Delivery && !ExitItem.IsNone() && !Delivery->CanExchange({}, {{ExitItem, 1}}) ? TEXT("Output full") : nullptr;
 	const FVector OutputHeight = EntryCell == ExitCell ? FVector(0, 0, 135) : MarkerHeight;
 	ShowWarning(*OutputWarning, OutputIssue, CellCenter(ExitCell) + OutputHeight, Delivery ? Waiting : Disconnected);
 
@@ -198,7 +203,7 @@ void AConveyorLine::UpdateDiagnostics(const UResourceInventoryComponent* Supply,
 	for (int32 Index = Layout.Num() - 1; Index >= 0; --Index)
 	{
 		const FIntPoint Cell = Layout[Index].Cell;
-		if (Cell == ExitCell)
+		if (bFacilityPortsExpected && Cell == ExitCell)
 		{
 			continue;
 		}
