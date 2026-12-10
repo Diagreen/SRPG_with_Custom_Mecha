@@ -47,6 +47,7 @@ void AOutpostSurveyDock::BeginPlay()
 		{
 			InputComponent->BindKey(EKeys::H, IE_Pressed, this, &AOutpostSurveyDock::BuildFromInput);
 			InputComponent->BindKey(EKeys::J, IE_Pressed, this, &AOutpostSurveyDock::DispatchFromInput);
+			InputComponent->BindKey(EKeys::K, IE_Pressed, this, &AOutpostSurveyDock::DevelopFromInput);
 		}
 	}
 }
@@ -98,17 +99,58 @@ bool AOutpostSurveyDock::TryDispatchSurvey()
 		return TryUnloadCargo();
 	}
 	UResourceInventoryComponent* Inventory = GetInventory();
-	if (!Inventory || !IsValid(Region) || Region->SurveyYield.IsEmpty() || !FMath::IsFinite(Region->SurveySeconds)
-		|| Region->SurveySeconds < 0.05f || !Inventory->CanExchange({}, Region->SurveyYield))
+	if (!Inventory || !IsValid(Region) || GetSurveyYield().IsEmpty() || !FMath::IsFinite(Region->SurveySeconds)
+		|| Region->SurveySeconds < 0.05f || !Inventory->CanExchange({}, GetSurveyYield()))
 	{
 		UpdateReadout(TEXT("Survey unavailable"));
 		return false;
 	}
 
-	PendingCargo = Region->SurveyYield;
+	PendingCargo = GetSurveyYield();
 	GetWorldTimerManager().SetTimer(SurveyTimer, this, &AOutpostSurveyDock::CompleteSurvey, Region->SurveySeconds, false);
 	VesselMesh->SetVisibility(false);
 	UpdateReadout(TEXT("Survey in progress"));
+	return true;
+}
+
+const TMap<FName, int32>& AOutpostSurveyDock::GetSurveyYield() const
+{
+	return bRegionDeveloped ? Region->DevelopedSurveyYield : Region->SurveyYield;
+}
+
+bool AOutpostSurveyDock::TryDevelopRegion()
+{
+	if (bRegionDeveloped || IsSurveying() || bUnloadingCargo || !PendingCargo.IsEmpty())
+	{
+		return false;
+	}
+	if (!bRegionSurveyed)
+	{
+		UpdateReadout(TEXT("Deliver survey cargo first"));
+		return false;
+	}
+	UResourceInventoryComponent* Inventory = GetInventory();
+	if (!Inventory || !IsValid(Region) || Region->DevelopmentCost.IsEmpty() || Region->DevelopedSurveyYield.IsEmpty())
+	{
+		UpdateReadout(TEXT("Development unavailable"));
+		return false;
+	}
+	for (const TPair<FName, int32>& Cargo : Region->DevelopedSurveyYield)
+	{
+		if (Cargo.Key.IsNone() || Cargo.Value <= 0)
+		{
+			UpdateReadout(TEXT("Development unavailable"));
+			return false;
+		}
+	}
+	bRegionDeveloped = true;
+	if (!Inventory->TryExchange(Region->DevelopmentCost, {}))
+	{
+		bRegionDeveloped = false;
+		UpdateReadout(TEXT("Not enough development materials"));
+		return false;
+	}
+	UpdateReadout(TEXT("Region developed"));
 	return true;
 }
 
@@ -133,6 +175,7 @@ bool AOutpostSurveyDock::TryUnloadCargo()
 		return false;
 	}
 	PendingCargo.Reset();
+	bRegionSurveyed = true;
 	UpdateReadout(TEXT("Survey cargo delivered"));
 	return true;
 }
@@ -147,22 +190,44 @@ void AOutpostSurveyDock::DispatchFromInput()
 	TryDispatchSurvey();
 }
 
+void AOutpostSurveyDock::DevelopFromInput()
+{
+	TryDevelopRegion();
+}
+
 void AOutpostSurveyDock::UpdateReadout(const TCHAR* Status)
 {
 	const FString VesselName = Plan ? Plan->DisplayName.ToString() : TEXT("Survey dock");
 	const FString RegionName = Region ? Region->DisplayName.ToString() : TEXT("No region");
-	const TCHAR* Controls = bVesselBuilt ? TEXT("[J] Survey") : TEXT("[H] Build");
+	const bool bOfferDevelopment = bRegionSurveyed && !bRegionDeveloped && Region && !Region->DevelopmentCost.IsEmpty();
+	const TCHAR* Controls = !bVesselBuilt ? TEXT("[H] Build") : bOfferDevelopment ? TEXT("[J] Survey  [K] Develop") : TEXT("[J] Survey");
 	FString Text = FString::Printf(TEXT("%s\n%s | %s\n%s"), *VesselName, Status, Controls, *RegionName);
-	const TMap<FName, int32>* Resources = !bVesselBuilt && Plan ? &Plan->ConstructionCost : Region ? &Region->SurveyYield : nullptr;
-	if (Resources)
+	if (bRegionDeveloped)
+	{
+		Text += TEXT(" (Developed)");
+	}
+	const auto AppendResources = [&Text](const TMap<FName, int32>& Resources)
 	{
 		TArray<FName> Names;
-		Resources->GetKeys(Names);
+		Resources.GetKeys(Names);
 		Names.Sort(FNameLexicalLess());
 		for (FName Resource : Names)
 		{
-			Text += FString::Printf(TEXT("  %s: %d"), *Resource.ToString(), Resources->FindRef(Resource));
+			Text += FString::Printf(TEXT("  %s: %d"), *Resource.ToString(), Resources.FindRef(Resource));
 		}
+	};
+	if (!bVesselBuilt && Plan)
+	{
+		AppendResources(Plan->ConstructionCost);
+	}
+	else if (Region)
+	{
+		AppendResources(GetSurveyYield());
+	}
+	if (bOfferDevelopment)
+	{
+		Text += TEXT("\nDevelopment cost:");
+		AppendResources(Region->DevelopmentCost);
 	}
 	Readout->SetText(FText::FromString(Text));
 }

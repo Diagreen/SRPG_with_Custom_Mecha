@@ -25,6 +25,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Survey")
 	bool TryDispatchSurvey();
 
+	UFUNCTION(BlueprintCallable, Category = "Survey")
+	bool TryDevelopRegion();
+
+	UFUNCTION(BlueprintPure, Category = "Survey")
+	bool HasDevelopedRegion() const { return bRegionDeveloped; }
+
 	UFUNCTION(BlueprintPure, Category = "Survey")
 	bool HasBuiltVessel() const { return bVesselBuilt; }
 
@@ -39,6 +45,8 @@ private:
 	UResourceInventoryComponent* GetInventory() const;
 	void BuildFromInput();
 	void DispatchFromInput();
+	void DevelopFromInput();
+	const TMap<FName, int32>& GetSurveyYield() const;
 	void CompleteSurvey();
 	bool TryUnloadCargo();
 	void UpdateReadout(const TCHAR* Status);
@@ -64,4 +72,6 @@ private:
 	FTimerHandle SurveyTimer;
 	bool bVesselBuilt = false;
 	bool bUnloadingCargo = false;
+	bool bRegionSurveyed = false;
+	bool bRegionDeveloped = false;
 };
