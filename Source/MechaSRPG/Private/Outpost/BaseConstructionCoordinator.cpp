@@ -7,15 +7,25 @@
 #include "Outpost/BasePlacedFacility.h"
 #include "Components/InputComponent.h"
 #include "Engine/World.h"
+#include "Engine/GameViewportClient.h"
+#include "Widgets/Input/SSlider.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/Text/STextBlock.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 
 void ABaseConstructionCoordinator::BeginPlay()
 {
 	Super::BeginPlay();
+	if (bEnableWorkforce)
+	{
+		ManagerCount = FMath::Max(0, WorkforceRules.StartingManagers);
+		ResearchPercent = FMath::Clamp(WorkforceRules.ResearchPercent, 0, 100);
+	}
 	StartClock();
 	if (APlayerController* Player = GetWorld()->GetFirstPlayerController();
-		(bEnableClockControls || IsValid(UpgradeStockOwner)) && IsValid(Player) && Player->IsLocalController())
+		(bEnableClockControls || bEnableWorkforce || IsValid(UpgradeStockOwner)) && IsValid(Player) && Player->IsLocalController())
 	{
 		EnableInput(Player);
 		if (InputComponent)
@@ -27,6 +37,10 @@ void ABaseConstructionCoordinator::BeginPlay()
 				{
 					InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ABaseConstructionCoordinator::RequestResearch);
 				}
+			}
+			if (bEnableWorkforce)
+			{
+				InputComponent->BindKey(EKeys::F2, IE_Pressed, this, &ABaseConstructionCoordinator::ToggleWorkforcePanel);
 			}
 			if (bEnableClockControls)
 			{
@@ -104,6 +118,10 @@ void ABaseConstructionCoordinator::CycleClockRate()
 
 void ABaseConstructionCoordinator::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (WorkforcePanel.IsValid())
+	{
+		ToggleWorkforcePanel();
+	}
 	GetWorldTimerManager().ClearTimer(ClockTimer);
 	for (const FBaseConstructionJob& Job : Facilities)
 	{
@@ -147,6 +165,99 @@ void ABaseConstructionCoordinator::RequestUpgrade()
 		&& TryUpgrade(UpgradeStockOwner->FindComponentByClass<UResourceInventoryComponent>());
 	UE_LOG(LogMechaSRPG, Display, TEXT("Base upgrade: %s | Level %d | Infrastructure cap %d"),
 		bUpgraded ? TEXT("applied") : TEXT("unavailable"), GetBaseLevel(), GetInfrastructureGradeCap());
+}
+
+int32 ABaseConstructionCoordinator::GetAssignedResearchWorkers() const
+{
+	return bEnableWorkforce ? int64(ManagerCount) * ResearchPercent / 100 : ResearchWorkers;
+}
+
+int32 ABaseConstructionCoordinator::GetAssignedConstructionWorkers() const
+{
+	return bEnableWorkforce ? ManagerCount - GetAssignedResearchWorkers() : ConstructionWorkers;
+}
+
+void ABaseConstructionCoordinator::SetResearchAllocation(int32 Percent)
+{
+	ResearchPercent = FMath::Clamp(Percent, 0, 100);
+	OnConstructionChanged.Broadcast();
+}
+
+void ABaseConstructionCoordinator::AdvanceWorkforce()
+{
+	const int32 Interval = WorkforceRules.ArrivalIntervalTicks;
+	if (bEnableWorkforce && Interval > 0 && ElapsedTicks % Interval == 0
+		&& int64(ManagerCount) + FMath::Max(0, WorkforceRules.PilotResidents) < WorkforceRules.HousingCapacity)
+	{
+		++ManagerCount;
+		UE_LOG(LogMechaSRPG, Display, TEXT("Base workforce arrival | Managers %d | Construction %d | Research %d"),
+			ManagerCount, GetAssignedConstructionWorkers(), GetAssignedResearchWorkers());
+	}
+}
+
+void ABaseConstructionCoordinator::ToggleWorkforcePanel()
+{
+	APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	UGameViewportClient* Viewport = GetWorld()->GetGameViewport();
+	if (WorkforcePanel.IsValid())
+	{
+		if (Viewport)
+		{
+			Viewport->RemoveViewportWidgetContent(WorkforcePanel.ToSharedRef());
+		}
+		WorkforcePanel.Reset();
+		if (IsValid(Player))
+		{
+			Player->SetShowMouseCursor(false);
+			Player->SetInputMode(FInputModeGameOnly());
+		}
+		return;
+	}
+	if (!Viewport || !IsValid(Player) || IsActorBeingDestroyed())
+	{
+		return;
+	}
+
+	const TWeakObjectPtr<ABaseConstructionCoordinator> Base(this);
+	WorkforcePanel = SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(16)
+		[
+			SNew(SBorder).Padding(12)
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight()
+				[
+					SNew(STextBlock).Text_Lambda([Base]
+					{
+						if (!Base.IsValid())
+						{
+							return FText::GetEmpty();
+						}
+						return FText::FromString(FString::Printf(
+							TEXT("Managers %d | Construction %d | Research %d\nResearch allocation %d%% [F2 to close]"),
+							Base->ManagerCount, Base->GetAssignedConstructionWorkers(),
+							Base->GetAssignedResearchWorkers(), Base->ResearchPercent));
+					})
+				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
+				[
+					SNew(SSlider).StepSize(0.01f).MouseUsesStep(true)
+					.Value_Lambda([Base] { return Base.IsValid() ? Base->ResearchPercent / 100.0f : 0.0f; })
+					.OnValueChanged_Lambda([Base](float Value)
+					{
+						if (Base.IsValid())
+						{
+							Base->SetResearchAllocation(FMath::RoundToInt(Value * 100.0f));
+						}
+					})
+				]
+			]
+		];
+	Viewport->AddViewportWidgetContent(WorkforcePanel.ToSharedRef(), 10);
+	Player->SetShowMouseCursor(true);
+	FInputModeGameAndUI PanelInput;
+	PanelInput.SetHideCursorDuringCapture(false);
+	Player->SetInputMode(PanelInput);
 }
 
 void ABaseConstructionCoordinator::SetResearchWorkers(int32 Workers)
@@ -304,6 +415,8 @@ bool ABaseConstructionCoordinator::CaptureConstruction(UBaseConstructionSave& Sa
 	Save.Version = UBaseConstructionSave::CurrentVersion;
 	Save.ElapsedTicks = ElapsedTicks;
 	Save.BaseLevel = BaseLevel;
+	Save.SavedManagerCount = bEnableWorkforce ? ManagerCount : INDEX_NONE;
+	Save.SavedResearchPercent = bEnableWorkforce ? ResearchPercent : INDEX_NONE;
 	Save.ConstructionWorkers = ConstructionWorkers;
 	Save.SecondsUntilNextTick = GetRemainingClockSeconds();
 	Save.Facilities = MoveTemp(Entries);
@@ -314,6 +427,9 @@ bool ABaseConstructionCoordinator::RestoreConstruction(const UBaseConstructionSa
 {
 	if (bAdvancingTick || bApplyingUpgrade || Save.Version != UBaseConstructionSave::CurrentVersion
 		|| Save.BaseLevel < 1 || Save.BaseLevel > FMath::Max(1, UpgradeLevels.Num())
+		|| Save.SavedManagerCount < INDEX_NONE || Save.SavedResearchPercent < INDEX_NONE
+		|| Save.SavedResearchPercent > 100
+		|| ((Save.SavedManagerCount == INDEX_NONE) != (Save.SavedResearchPercent == INDEX_NONE))
 		|| Save.ElapsedTicks < 0 || Save.ConstructionWorkers < 0
 		|| !FMath::IsFinite(Save.SecondsUntilNextTick) || Save.SecondsUntilNextTick < 0.0f
 		|| Save.SecondsUntilNextTick > TickSeconds)
@@ -375,6 +491,12 @@ bool ABaseConstructionCoordinator::RestoreConstruction(const UBaseConstructionSa
 	Facilities = MoveTemp(Restored);
 	ElapsedTicks = Save.ElapsedTicks;
 	BaseLevel = Save.BaseLevel;
+	if (bEnableWorkforce)
+	{
+		ManagerCount = Save.SavedManagerCount == INDEX_NONE ? FMath::Max(0, WorkforceRules.StartingManagers) : Save.SavedManagerCount;
+		ResearchPercent = Save.SavedResearchPercent == INDEX_NONE
+			? FMath::Clamp(WorkforceRules.ResearchPercent, 0, 100) : Save.SavedResearchPercent;
+	}
 	ConstructionWorkers = Save.ConstructionWorkers;
 	NextTickDelay = Save.SecondsUntilNextTick;
 	if (HasActorBegunPlay())
@@ -409,7 +531,8 @@ void ABaseConstructionCoordinator::AdvanceTick()
 	{
 		++ElapsedTicks;
 	}
-	int32 AvailableWorkers = ConstructionWorkers;
+	AdvanceWorkforce();
+	int32 AvailableWorkers = GetAssignedConstructionWorkers();
 	for (FBaseConstructionJob& Job : Facilities)
 	{
 		if (AvailableWorkers == 0)
@@ -420,11 +543,12 @@ void ABaseConstructionCoordinator::AdvanceTick()
 		Job.Progress.Advance(AvailableWorkers, Job.Definition->RequiredWorkerTicks);
 		AvailableWorkers -= Job.Progress.WorkerTicks - Previous;
 	}
-	if (ResearchWorkers > 0)
+	const int32 AssignedResearchWorkers = GetAssignedResearchWorkers();
+	if (AssignedResearchWorkers > 0)
 	{
 		if (UPlanetResearchSubsystem* Research = GetWorld()->GetSubsystem<UPlanetResearchSubsystem>())
 		{
-			Research->ApplyWorkerTicks(ResearchWorkers);
+			Research->ApplyWorkerTicks(AssignedResearchWorkers);
 		}
 	}
 	RefreshPower();

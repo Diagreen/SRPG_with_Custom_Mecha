@@ -10,6 +10,28 @@ class UBaseFacilityDefinition;
 class UBaseConstructionSave;
 class ABasePlacedFacility;
 class UResourceInventoryComponent;
+class SWidget;
+
+USTRUCT(BlueprintType)
+struct FBaseWorkforceRules
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Workforce", meta = (ClampMin = "0"))
+	int32 StartingManagers = 0;
+
+	UPROPERTY(EditAnywhere, Category = "Workforce", meta = (ClampMin = "0"))
+	int32 HousingCapacity = 0;
+
+	UPROPERTY(EditAnywhere, Category = "Workforce", meta = (ClampMin = "0"))
+	int32 PilotResidents = 0;
+
+	UPROPERTY(EditAnywhere, Category = "Workforce", meta = (ClampMin = "0"))
+	int32 ArrivalIntervalTicks = 0;
+
+	UPROPERTY(EditAnywhere, Category = "Workforce", meta = (ClampMin = "0", ClampMax = "100"))
+	int32 ResearchPercent = 0;
+};
 
 USTRUCT(BlueprintType)
 struct FBaseUpgradeLevel
@@ -91,6 +113,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Research")
 	void SetResearchWorkers(int32 Workers);
 
+	UFUNCTION(BlueprintCallable, Category = "Workforce")
+	void SetResearchAllocation(int32 Percent);
+
+	int32 GetManagerCount() const { return ManagerCount; }
+	int32 GetAssignedResearchWorkers() const;
+	int32 GetAssignedConstructionWorkers() const;
+
 	FBaseConstructionChanged OnConstructionChanged;
 
 protected:
@@ -109,6 +138,18 @@ private:
 	void CycleClockRate();
 	void RequestUpgrade();
 	void RequestResearch();
+	void AdvanceWorkforce();
+	void ToggleWorkforcePanel();
+
+	UPROPERTY(EditInstanceOnly, Category = "Workforce")
+	bool bEnableWorkforce = false;
+
+	UPROPERTY(EditInstanceOnly, Category = "Workforce")
+	FBaseWorkforceRules WorkforceRules;
+
+	int32 ManagerCount = 0;
+	int32 ResearchPercent = 0;
+	TSharedPtr<SWidget> WorkforcePanel;
 
 	UPROPERTY(EditInstanceOnly, Category = "Research")
 	FPlanetResearchProject ResearchProject;
