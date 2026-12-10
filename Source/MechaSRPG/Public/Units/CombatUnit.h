@@ -5,6 +5,7 @@
 #include "CombatUnit.generated.h"
 
 class USceneComponent;
+class UAssemblyDefinition;
 class ACombatUnit;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FCombatUnitDisabledSignature, ACombatUnit*, Unit);
@@ -50,6 +51,9 @@ protected:
 	// Use a distinct mount ID for each part, including left and right arms.
 	UPROPERTY(EditAnywhere, Category = "Combat|Parts", meta = (ClampMin = "1"))
 	TMap<FName, int32> StartingPartHealth;
+
+	UPROPERTY(EditAnywhere, Category = "Combat|Parts")
+	TObjectPtr<UAssemblyDefinition> StartingAssembly;
 
 	// Leave unset for targets that are not removed from combat by mount damage.
 	UPROPERTY(EditAnywhere, Category = "Combat|Parts")

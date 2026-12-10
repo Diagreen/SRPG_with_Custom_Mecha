@@ -1,0 +1,33 @@
+#pragma once
+
+#include "Assembly/PartDefinition.h"
+#include "AssemblyDefinition.generated.h"
+
+USTRUCT(BlueprintType)
+struct FAssemblyMount
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly")
+	FName MountId;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly")
+	EPartSlot Slot = EPartSlot::Body;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly")
+	TObjectPtr<UPartDefinition> Part;
+};
+
+UCLASS(BlueprintType)
+class MECHASRPG_API UAssemblyDefinition : public UPrimaryDataAsset
+{
+	GENERATED_BODY()
+
+public:
+	// The output is replaced only if the complete assembly is valid.
+	UFUNCTION(BlueprintPure, Category = "Assembly")
+	bool TryBuildStartingHealth(TMap<FName, int32>& OutHealth) const;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly")
+	TArray<FAssemblyMount> Mounts;
+};

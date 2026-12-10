@@ -1,5 +1,7 @@
 #include "Units/CombatUnit.h"
+#include "Assembly/AssemblyDefinition.h"
 #include "Components/SceneComponent.h"
+#include "MechaSRPG.h"
 
 ACombatUnit::ACombatUnit()
 {
@@ -28,6 +30,16 @@ void ACombatUnit::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
 	PartHealth.Reset();
+	if (StartingAssembly)
+	{
+		if (StartingAssembly->TryBuildStartingHealth(PartHealth))
+		{
+			return;
+		}
+
+		UE_LOG(LogMechaSRPG, Warning, TEXT("Invalid starting assembly '%s' on '%s'. Using instance part health."),
+			*GetNameSafe(StartingAssembly), *GetName());
+	}
 	for (const TPair<FName, int32>& Part : StartingPartHealth)
 	{
 		if (!Part.Key.IsNone() && Part.Value > 0)
