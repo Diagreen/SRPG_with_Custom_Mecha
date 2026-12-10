@@ -1,0 +1,3084 @@
+{
+  "frames": [
+    {
+      "frame_id": "Allied_A_Body_Standard",
+      "family": "A",
+      "body": "SM_Allied_A_Body_Standard",
+      "body_location_m": [
+        0.0,
+        0.0,
+        0.87
+      ],
+      "mounts": [
+        {
+          "mount_id": "Head",
+          "location_m": [
+            0.0,
+            0.0,
+            1.5150000000000001
+          ],
+          "default_part": "SM_Allied_A_Head_Cyclops",
+          "compatible_parts": [
+            "SM_Allied_A_Head_Cyclops",
+            "SM_Allied_A_Head_Binocular",
+            "SM_Allied_A_Head_Panoramic",
+            "SM_Allied_A_Head_Periscope",
+            "SM_Allied_A_Head_Armored",
+            "SM_Allied_A_Head_SurveyMast"
+          ]
+        },
+        {
+          "mount_id": "LeftArm",
+          "location_m": [
+            0.64,
+            0.0,
+            1.365
+          ],
+          "default_part": "SM_Allied_A_LeftArm_Utility",
+          "compatible_parts": [
+            "SM_Allied_A_LeftArm_Utility",
+            "SM_Allied_A_LeftArm_Gripper",
+            "SM_Allied_A_LeftArm_Armored",
+            "SM_Allied_A_LeftArm_Piston",
+            "SM_Allied_A_LeftArm_LongReach",
+            "SM_Allied_A_LeftArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "RightArm",
+          "location_m": [
+            -0.64,
+            0.0,
+            1.365
+          ],
+          "default_part": "SM_Allied_A_RightArm_Gripper",
+          "compatible_parts": [
+            "SM_Allied_A_RightArm_Utility",
+            "SM_Allied_A_RightArm_Gripper",
+            "SM_Allied_A_RightArm_Armored",
+            "SM_Allied_A_RightArm_Piston",
+            "SM_Allied_A_RightArm_LongReach",
+            "SM_Allied_A_RightArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "LeftLeg",
+          "location_m": [
+            0.34,
+            0.0,
+            0.87
+          ],
+          "default_part": "SM_Allied_A_LeftLeg_Standard",
+          "compatible_parts": [
+            "SM_Allied_A_LeftLeg_Standard",
+            "SM_Allied_A_LeftLeg_Stabilizer",
+            "SM_Allied_A_LeftLeg_Armored",
+            "SM_Allied_A_LeftLeg_Spring",
+            "SM_Allied_A_LeftLeg_WideFoot",
+            "SM_Allied_A_LeftLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "RightLeg",
+          "location_m": [
+            -0.34,
+            0.0,
+            0.87
+          ],
+          "default_part": "SM_Allied_A_RightLeg_Standard",
+          "compatible_parts": [
+            "SM_Allied_A_RightLeg_Standard",
+            "SM_Allied_A_RightLeg_Stabilizer",
+            "SM_Allied_A_RightLeg_Armored",
+            "SM_Allied_A_RightLeg_Spring",
+            "SM_Allied_A_RightLeg_WideFoot",
+            "SM_Allied_A_RightLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "Thruster",
+          "location_m": [
+            0.0,
+            0.3417,
+            1.4175
+          ],
+          "default_part": "SM_Allied_A_Thruster_TwinPod",
+          "compatible_parts": [
+            "SM_Allied_A_Thruster_TwinPod",
+            "SM_Allied_A_Thruster_RingPair",
+            "SM_Allied_A_Thruster_Stack",
+            "SM_Allied_A_Thruster_WideVane",
+            "SM_Allied_A_Thruster_QuadJet",
+            "SM_Allied_A_Thruster_SurveyPack"
+          ]
+        },
+        {
+          "mount_id": "Weapon",
+          "location_m": [
+            -0.7232000000000001,
+            -0.26,
+            0.7258
+          ],
+          "default_part": "SM_Allied_A_Weapon_Compact",
+          "compatible_parts": [
+            "SM_Allied_A_Weapon_Compact",
+            "SM_Allied_A_Weapon_LongRail",
+            "SM_Allied_A_Weapon_HeavyBlock",
+            "SM_Allied_A_Weapon_TwinBarrel",
+            "SM_Allied_A_Weapon_TriPort",
+            "SM_Allied_A_Weapon_WideCoil"
+          ]
+        }
+      ]
+    },
+    {
+      "frame_id": "Allied_A_Body_Wedge",
+      "family": "A",
+      "body": "SM_Allied_A_Body_Wedge",
+      "body_location_m": [
+        0.0,
+        0.0,
+        0.87
+      ],
+      "mounts": [
+        {
+          "mount_id": "Head",
+          "location_m": [
+            0.0,
+            0.0,
+            1.5150000000000001
+          ],
+          "default_part": "SM_Allied_A_Head_Cyclops",
+          "compatible_parts": [
+            "SM_Allied_A_Head_Cyclops",
+            "SM_Allied_A_Head_Binocular",
+            "SM_Allied_A_Head_Panoramic",
+            "SM_Allied_A_Head_Periscope",
+            "SM_Allied_A_Head_Armored",
+            "SM_Allied_A_Head_SurveyMast"
+          ]
+        },
+        {
+          "mount_id": "LeftArm",
+          "location_m": [
+            0.64,
+            0.0,
+            1.365
+          ],
+          "default_part": "SM_Allied_A_LeftArm_Utility",
+          "compatible_parts": [
+            "SM_Allied_A_LeftArm_Utility",
+            "SM_Allied_A_LeftArm_Gripper",
+            "SM_Allied_A_LeftArm_Armored",
+            "SM_Allied_A_LeftArm_Piston",
+            "SM_Allied_A_LeftArm_LongReach",
+            "SM_Allied_A_LeftArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "RightArm",
+          "location_m": [
+            -0.64,
+            0.0,
+            1.365
+          ],
+          "default_part": "SM_Allied_A_RightArm_Gripper",
+          "compatible_parts": [
+            "SM_Allied_A_RightArm_Utility",
+            "SM_Allied_A_RightArm_Gripper",
+            "SM_Allied_A_RightArm_Armored",
+            "SM_Allied_A_RightArm_Piston",
+            "SM_Allied_A_RightArm_LongReach",
+            "SM_Allied_A_RightArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "LeftLeg",
+          "location_m": [
+            0.34,
+            0.0,
+            0.87
+          ],
+          "default_part": "SM_Allied_A_LeftLeg_Standard",
+          "compatible_parts": [
+            "SM_Allied_A_LeftLeg_Standard",
+            "SM_Allied_A_LeftLeg_Stabilizer",
+            "SM_Allied_A_LeftLeg_Armored",
+            "SM_Allied_A_LeftLeg_Spring",
+            "SM_Allied_A_LeftLeg_WideFoot",
+            "SM_Allied_A_LeftLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "RightLeg",
+          "location_m": [
+            -0.34,
+            0.0,
+            0.87
+          ],
+          "default_part": "SM_Allied_A_RightLeg_Standard",
+          "compatible_parts": [
+            "SM_Allied_A_RightLeg_Standard",
+            "SM_Allied_A_RightLeg_Stabilizer",
+            "SM_Allied_A_RightLeg_Armored",
+            "SM_Allied_A_RightLeg_Spring",
+            "SM_Allied_A_RightLeg_WideFoot",
+            "SM_Allied_A_RightLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "Thruster",
+          "location_m": [
+            0.0,
+            0.3417,
+            1.4175
+          ],
+          "default_part": "SM_Allied_A_Thruster_TwinPod",
+          "compatible_parts": [
+            "SM_Allied_A_Thruster_TwinPod",
+            "SM_Allied_A_Thruster_RingPair",
+            "SM_Allied_A_Thruster_Stack",
+            "SM_Allied_A_Thruster_WideVane",
+            "SM_Allied_A_Thruster_QuadJet",
+            "SM_Allied_A_Thruster_SurveyPack"
+          ]
+        },
+        {
+          "mount_id": "Weapon",
+          "location_m": [
+            -0.7232000000000001,
+            -0.26,
+            0.7258
+          ],
+          "default_part": "SM_Allied_A_Weapon_Compact",
+          "compatible_parts": [
+            "SM_Allied_A_Weapon_Compact",
+            "SM_Allied_A_Weapon_LongRail",
+            "SM_Allied_A_Weapon_HeavyBlock",
+            "SM_Allied_A_Weapon_TwinBarrel",
+            "SM_Allied_A_Weapon_TriPort",
+            "SM_Allied_A_Weapon_WideCoil"
+          ]
+        }
+      ]
+    },
+    {
+      "frame_id": "Allied_A_Body_RollCage",
+      "family": "A",
+      "body": "SM_Allied_A_Body_RollCage",
+      "body_location_m": [
+        0.0,
+        0.0,
+        0.87
+      ],
+      "mounts": [
+        {
+          "mount_id": "Head",
+          "location_m": [
+            0.0,
+            0.0,
+            1.5150000000000001
+          ],
+          "default_part": "SM_Allied_A_Head_Cyclops",
+          "compatible_parts": [
+            "SM_Allied_A_Head_Cyclops",
+            "SM_Allied_A_Head_Binocular",
+            "SM_Allied_A_Head_Panoramic",
+            "SM_Allied_A_Head_Periscope",
+            "SM_Allied_A_Head_Armored",
+            "SM_Allied_A_Head_SurveyMast"
+          ]
+        },
+        {
+          "mount_id": "LeftArm",
+          "location_m": [
+            0.64,
+            0.0,
+            1.365
+          ],
+          "default_part": "SM_Allied_A_LeftArm_Utility",
+          "compatible_parts": [
+            "SM_Allied_A_LeftArm_Utility",
+            "SM_Allied_A_LeftArm_Gripper",
+            "SM_Allied_A_LeftArm_Armored",
+            "SM_Allied_A_LeftArm_Piston",
+            "SM_Allied_A_LeftArm_LongReach",
+            "SM_Allied_A_LeftArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "RightArm",
+          "location_m": [
+            -0.64,
+            0.0,
+            1.365
+          ],
+          "default_part": "SM_Allied_A_RightArm_Gripper",
+          "compatible_parts": [
+            "SM_Allied_A_RightArm_Utility",
+            "SM_Allied_A_RightArm_Gripper",
+            "SM_Allied_A_RightArm_Armored",
+            "SM_Allied_A_RightArm_Piston",
+            "SM_Allied_A_RightArm_LongReach",
+            "SM_Allied_A_RightArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "LeftLeg",
+          "location_m": [
+            0.34,
+            0.0,
+            0.87
+          ],
+          "default_part": "SM_Allied_A_LeftLeg_Standard",
+          "compatible_parts": [
+            "SM_Allied_A_LeftLeg_Standard",
+            "SM_Allied_A_LeftLeg_Stabilizer",
+            "SM_Allied_A_LeftLeg_Armored",
+            "SM_Allied_A_LeftLeg_Spring",
+            "SM_Allied_A_LeftLeg_WideFoot",
+            "SM_Allied_A_LeftLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "RightLeg",
+          "location_m": [
+            -0.34,
+            0.0,
+            0.87
+          ],
+          "default_part": "SM_Allied_A_RightLeg_Standard",
+          "compatible_parts": [
+            "SM_Allied_A_RightLeg_Standard",
+            "SM_Allied_A_RightLeg_Stabilizer",
+            "SM_Allied_A_RightLeg_Armored",
+            "SM_Allied_A_RightLeg_Spring",
+            "SM_Allied_A_RightLeg_WideFoot",
+            "SM_Allied_A_RightLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "Thruster",
+          "location_m": [
+            0.0,
+            0.3417,
+            1.4175
+          ],
+          "default_part": "SM_Allied_A_Thruster_TwinPod",
+          "compatible_parts": [
+            "SM_Allied_A_Thruster_TwinPod",
+            "SM_Allied_A_Thruster_RingPair",
+            "SM_Allied_A_Thruster_Stack",
+            "SM_Allied_A_Thruster_WideVane",
+            "SM_Allied_A_Thruster_QuadJet",
+            "SM_Allied_A_Thruster_SurveyPack"
+          ]
+        },
+        {
+          "mount_id": "Weapon",
+          "location_m": [
+            -0.7232000000000001,
+            -0.26,
+            0.7258
+          ],
+          "default_part": "SM_Allied_A_Weapon_Compact",
+          "compatible_parts": [
+            "SM_Allied_A_Weapon_Compact",
+            "SM_Allied_A_Weapon_LongRail",
+            "SM_Allied_A_Weapon_HeavyBlock",
+            "SM_Allied_A_Weapon_TwinBarrel",
+            "SM_Allied_A_Weapon_TriPort",
+            "SM_Allied_A_Weapon_WideCoil"
+          ]
+        }
+      ]
+    },
+    {
+      "frame_id": "Allied_A_Body_HeavyPlate",
+      "family": "A",
+      "body": "SM_Allied_A_Body_HeavyPlate",
+      "body_location_m": [
+        0.0,
+        0.0,
+        0.87
+      ],
+      "mounts": [
+        {
+          "mount_id": "Head",
+          "location_m": [
+            0.0,
+            0.0,
+            1.5150000000000001
+          ],
+          "default_part": "SM_Allied_A_Head_Cyclops",
+          "compatible_parts": [
+            "SM_Allied_A_Head_Cyclops",
+            "SM_Allied_A_Head_Binocular",
+            "SM_Allied_A_Head_Panoramic",
+            "SM_Allied_A_Head_Periscope",
+            "SM_Allied_A_Head_Armored",
+            "SM_Allied_A_Head_SurveyMast"
+          ]
+        },
+        {
+          "mount_id": "LeftArm",
+          "location_m": [
+            0.64,
+            0.0,
+            1.365
+          ],
+          "default_part": "SM_Allied_A_LeftArm_Utility",
+          "compatible_parts": [
+            "SM_Allied_A_LeftArm_Utility",
+            "SM_Allied_A_LeftArm_Gripper",
+            "SM_Allied_A_LeftArm_Armored",
+            "SM_Allied_A_LeftArm_Piston",
+            "SM_Allied_A_LeftArm_LongReach",
+            "SM_Allied_A_LeftArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "RightArm",
+          "location_m": [
+            -0.64,
+            0.0,
+            1.365
+          ],
+          "default_part": "SM_Allied_A_RightArm_Gripper",
+          "compatible_parts": [
+            "SM_Allied_A_RightArm_Utility",
+            "SM_Allied_A_RightArm_Gripper",
+            "SM_Allied_A_RightArm_Armored",
+            "SM_Allied_A_RightArm_Piston",
+            "SM_Allied_A_RightArm_LongReach",
+            "SM_Allied_A_RightArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "LeftLeg",
+          "location_m": [
+            0.34,
+            0.0,
+            0.87
+          ],
+          "default_part": "SM_Allied_A_LeftLeg_Standard",
+          "compatible_parts": [
+            "SM_Allied_A_LeftLeg_Standard",
+            "SM_Allied_A_LeftLeg_Stabilizer",
+            "SM_Allied_A_LeftLeg_Armored",
+            "SM_Allied_A_LeftLeg_Spring",
+            "SM_Allied_A_LeftLeg_WideFoot",
+            "SM_Allied_A_LeftLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "RightLeg",
+          "location_m": [
+            -0.34,
+            0.0,
+            0.87
+          ],
+          "default_part": "SM_Allied_A_RightLeg_Standard",
+          "compatible_parts": [
+            "SM_Allied_A_RightLeg_Standard",
+            "SM_Allied_A_RightLeg_Stabilizer",
+            "SM_Allied_A_RightLeg_Armored",
+            "SM_Allied_A_RightLeg_Spring",
+            "SM_Allied_A_RightLeg_WideFoot",
+            "SM_Allied_A_RightLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "Thruster",
+          "location_m": [
+            0.0,
+            0.3417,
+            1.4175
+          ],
+          "default_part": "SM_Allied_A_Thruster_TwinPod",
+          "compatible_parts": [
+            "SM_Allied_A_Thruster_TwinPod",
+            "SM_Allied_A_Thruster_RingPair",
+            "SM_Allied_A_Thruster_Stack",
+            "SM_Allied_A_Thruster_WideVane",
+            "SM_Allied_A_Thruster_QuadJet",
+            "SM_Allied_A_Thruster_SurveyPack"
+          ]
+        },
+        {
+          "mount_id": "Weapon",
+          "location_m": [
+            -0.7232000000000001,
+            -0.26,
+            0.7258
+          ],
+          "default_part": "SM_Allied_A_Weapon_Compact",
+          "compatible_parts": [
+            "SM_Allied_A_Weapon_Compact",
+            "SM_Allied_A_Weapon_LongRail",
+            "SM_Allied_A_Weapon_HeavyBlock",
+            "SM_Allied_A_Weapon_TwinBarrel",
+            "SM_Allied_A_Weapon_TriPort",
+            "SM_Allied_A_Weapon_WideCoil"
+          ]
+        }
+      ]
+    },
+    {
+      "frame_id": "Allied_A_Body_HeatBank",
+      "family": "A",
+      "body": "SM_Allied_A_Body_HeatBank",
+      "body_location_m": [
+        0.0,
+        0.0,
+        0.87
+      ],
+      "mounts": [
+        {
+          "mount_id": "Head",
+          "location_m": [
+            0.0,
+            0.0,
+            1.5150000000000001
+          ],
+          "default_part": "SM_Allied_A_Head_Cyclops",
+          "compatible_parts": [
+            "SM_Allied_A_Head_Cyclops",
+            "SM_Allied_A_Head_Binocular",
+            "SM_Allied_A_Head_Panoramic",
+            "SM_Allied_A_Head_Periscope",
+            "SM_Allied_A_Head_Armored",
+            "SM_Allied_A_Head_SurveyMast"
+          ]
+        },
+        {
+          "mount_id": "LeftArm",
+          "location_m": [
+            0.64,
+            0.0,
+            1.365
+          ],
+          "default_part": "SM_Allied_A_LeftArm_Utility",
+          "compatible_parts": [
+            "SM_Allied_A_LeftArm_Utility",
+            "SM_Allied_A_LeftArm_Gripper",
+            "SM_Allied_A_LeftArm_Armored",
+            "SM_Allied_A_LeftArm_Piston",
+            "SM_Allied_A_LeftArm_LongReach",
+            "SM_Allied_A_LeftArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "RightArm",
+          "location_m": [
+            -0.64,
+            0.0,
+            1.365
+          ],
+          "default_part": "SM_Allied_A_RightArm_Gripper",
+          "compatible_parts": [
+            "SM_Allied_A_RightArm_Utility",
+            "SM_Allied_A_RightArm_Gripper",
+            "SM_Allied_A_RightArm_Armored",
+            "SM_Allied_A_RightArm_Piston",
+            "SM_Allied_A_RightArm_LongReach",
+            "SM_Allied_A_RightArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "LeftLeg",
+          "location_m": [
+            0.34,
+            0.0,
+            0.87
+          ],
+          "default_part": "SM_Allied_A_LeftLeg_Standard",
+          "compatible_parts": [
+            "SM_Allied_A_LeftLeg_Standard",
+            "SM_Allied_A_LeftLeg_Stabilizer",
+            "SM_Allied_A_LeftLeg_Armored",
+            "SM_Allied_A_LeftLeg_Spring",
+            "SM_Allied_A_LeftLeg_WideFoot",
+            "SM_Allied_A_LeftLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "RightLeg",
+          "location_m": [
+            -0.34,
+            0.0,
+            0.87
+          ],
+          "default_part": "SM_Allied_A_RightLeg_Standard",
+          "compatible_parts": [
+            "SM_Allied_A_RightLeg_Standard",
+            "SM_Allied_A_RightLeg_Stabilizer",
+            "SM_Allied_A_RightLeg_Armored",
+            "SM_Allied_A_RightLeg_Spring",
+            "SM_Allied_A_RightLeg_WideFoot",
+            "SM_Allied_A_RightLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "Thruster",
+          "location_m": [
+            0.0,
+            0.3417,
+            1.4175
+          ],
+          "default_part": "SM_Allied_A_Thruster_TwinPod",
+          "compatible_parts": [
+            "SM_Allied_A_Thruster_TwinPod",
+            "SM_Allied_A_Thruster_RingPair",
+            "SM_Allied_A_Thruster_Stack",
+            "SM_Allied_A_Thruster_WideVane",
+            "SM_Allied_A_Thruster_QuadJet",
+            "SM_Allied_A_Thruster_SurveyPack"
+          ]
+        },
+        {
+          "mount_id": "Weapon",
+          "location_m": [
+            -0.7232000000000001,
+            -0.26,
+            0.7258
+          ],
+          "default_part": "SM_Allied_A_Weapon_Compact",
+          "compatible_parts": [
+            "SM_Allied_A_Weapon_Compact",
+            "SM_Allied_A_Weapon_LongRail",
+            "SM_Allied_A_Weapon_HeavyBlock",
+            "SM_Allied_A_Weapon_TwinBarrel",
+            "SM_Allied_A_Weapon_TriPort",
+            "SM_Allied_A_Weapon_WideCoil"
+          ]
+        }
+      ]
+    },
+    {
+      "frame_id": "Allied_A_Body_FieldPack",
+      "family": "A",
+      "body": "SM_Allied_A_Body_FieldPack",
+      "body_location_m": [
+        0.0,
+        0.0,
+        0.87
+      ],
+      "mounts": [
+        {
+          "mount_id": "Head",
+          "location_m": [
+            0.0,
+            0.0,
+            1.5150000000000001
+          ],
+          "default_part": "SM_Allied_A_Head_Cyclops",
+          "compatible_parts": [
+            "SM_Allied_A_Head_Cyclops",
+            "SM_Allied_A_Head_Binocular",
+            "SM_Allied_A_Head_Panoramic",
+            "SM_Allied_A_Head_Periscope",
+            "SM_Allied_A_Head_Armored",
+            "SM_Allied_A_Head_SurveyMast"
+          ]
+        },
+        {
+          "mount_id": "LeftArm",
+          "location_m": [
+            0.64,
+            0.0,
+            1.365
+          ],
+          "default_part": "SM_Allied_A_LeftArm_Utility",
+          "compatible_parts": [
+            "SM_Allied_A_LeftArm_Utility",
+            "SM_Allied_A_LeftArm_Gripper",
+            "SM_Allied_A_LeftArm_Armored",
+            "SM_Allied_A_LeftArm_Piston",
+            "SM_Allied_A_LeftArm_LongReach",
+            "SM_Allied_A_LeftArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "RightArm",
+          "location_m": [
+            -0.64,
+            0.0,
+            1.365
+          ],
+          "default_part": "SM_Allied_A_RightArm_Gripper",
+          "compatible_parts": [
+            "SM_Allied_A_RightArm_Utility",
+            "SM_Allied_A_RightArm_Gripper",
+            "SM_Allied_A_RightArm_Armored",
+            "SM_Allied_A_RightArm_Piston",
+            "SM_Allied_A_RightArm_LongReach",
+            "SM_Allied_A_RightArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "LeftLeg",
+          "location_m": [
+            0.34,
+            0.0,
+            0.87
+          ],
+          "default_part": "SM_Allied_A_LeftLeg_Standard",
+          "compatible_parts": [
+            "SM_Allied_A_LeftLeg_Standard",
+            "SM_Allied_A_LeftLeg_Stabilizer",
+            "SM_Allied_A_LeftLeg_Armored",
+            "SM_Allied_A_LeftLeg_Spring",
+            "SM_Allied_A_LeftLeg_WideFoot",
+            "SM_Allied_A_LeftLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "RightLeg",
+          "location_m": [
+            -0.34,
+            0.0,
+            0.87
+          ],
+          "default_part": "SM_Allied_A_RightLeg_Standard",
+          "compatible_parts": [
+            "SM_Allied_A_RightLeg_Standard",
+            "SM_Allied_A_RightLeg_Stabilizer",
+            "SM_Allied_A_RightLeg_Armored",
+            "SM_Allied_A_RightLeg_Spring",
+            "SM_Allied_A_RightLeg_WideFoot",
+            "SM_Allied_A_RightLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "Thruster",
+          "location_m": [
+            0.0,
+            0.3417,
+            1.4175
+          ],
+          "default_part": "SM_Allied_A_Thruster_TwinPod",
+          "compatible_parts": [
+            "SM_Allied_A_Thruster_TwinPod",
+            "SM_Allied_A_Thruster_RingPair",
+            "SM_Allied_A_Thruster_Stack",
+            "SM_Allied_A_Thruster_WideVane",
+            "SM_Allied_A_Thruster_QuadJet",
+            "SM_Allied_A_Thruster_SurveyPack"
+          ]
+        },
+        {
+          "mount_id": "Weapon",
+          "location_m": [
+            -0.7232000000000001,
+            -0.26,
+            0.7258
+          ],
+          "default_part": "SM_Allied_A_Weapon_Compact",
+          "compatible_parts": [
+            "SM_Allied_A_Weapon_Compact",
+            "SM_Allied_A_Weapon_LongRail",
+            "SM_Allied_A_Weapon_HeavyBlock",
+            "SM_Allied_A_Weapon_TwinBarrel",
+            "SM_Allied_A_Weapon_TriPort",
+            "SM_Allied_A_Weapon_WideCoil"
+          ]
+        }
+      ]
+    },
+    {
+      "frame_id": "Allied_B_Body_Standard",
+      "family": "B",
+      "body": "SM_Allied_B_Body_Standard",
+      "body_location_m": [
+        0.0,
+        0.0,
+        1.2
+      ],
+      "mounts": [
+        {
+          "mount_id": "Head",
+          "location_m": [
+            0.0,
+            0.0,
+            1.716
+          ],
+          "default_part": "SM_Allied_B_Head_Panoramic",
+          "compatible_parts": [
+            "SM_Allied_B_Head_Cyclops",
+            "SM_Allied_B_Head_Binocular",
+            "SM_Allied_B_Head_Panoramic",
+            "SM_Allied_B_Head_Periscope",
+            "SM_Allied_B_Head_Armored",
+            "SM_Allied_B_Head_SurveyMast"
+          ]
+        },
+        {
+          "mount_id": "LeftArm",
+          "location_m": [
+            0.51,
+            0.0,
+            1.596
+          ],
+          "default_part": "SM_Allied_B_LeftArm_LongReach",
+          "compatible_parts": [
+            "SM_Allied_B_LeftArm_Utility",
+            "SM_Allied_B_LeftArm_Gripper",
+            "SM_Allied_B_LeftArm_Armored",
+            "SM_Allied_B_LeftArm_Piston",
+            "SM_Allied_B_LeftArm_LongReach",
+            "SM_Allied_B_LeftArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "RightArm",
+          "location_m": [
+            -0.51,
+            0.0,
+            1.596
+          ],
+          "default_part": "SM_Allied_B_RightArm_LongReach",
+          "compatible_parts": [
+            "SM_Allied_B_RightArm_Utility",
+            "SM_Allied_B_RightArm_Gripper",
+            "SM_Allied_B_RightArm_Armored",
+            "SM_Allied_B_RightArm_Piston",
+            "SM_Allied_B_RightArm_LongReach",
+            "SM_Allied_B_RightArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "LeftLeg",
+          "location_m": [
+            0.29,
+            0.0,
+            1.2
+          ],
+          "default_part": "SM_Allied_B_LeftLeg_Strider",
+          "compatible_parts": [
+            "SM_Allied_B_LeftLeg_Standard",
+            "SM_Allied_B_LeftLeg_Stabilizer",
+            "SM_Allied_B_LeftLeg_Armored",
+            "SM_Allied_B_LeftLeg_Spring",
+            "SM_Allied_B_LeftLeg_WideFoot",
+            "SM_Allied_B_LeftLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "RightLeg",
+          "location_m": [
+            -0.29,
+            0.0,
+            1.2
+          ],
+          "default_part": "SM_Allied_B_RightLeg_Strider",
+          "compatible_parts": [
+            "SM_Allied_B_RightLeg_Standard",
+            "SM_Allied_B_RightLeg_Stabilizer",
+            "SM_Allied_B_RightLeg_Armored",
+            "SM_Allied_B_RightLeg_Spring",
+            "SM_Allied_B_RightLeg_WideFoot",
+            "SM_Allied_B_RightLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "Thruster",
+          "location_m": [
+            0.0,
+            0.2499,
+            1.638
+          ],
+          "default_part": "SM_Allied_B_Thruster_SurveyPack",
+          "compatible_parts": [
+            "SM_Allied_B_Thruster_TwinPod",
+            "SM_Allied_B_Thruster_RingPair",
+            "SM_Allied_B_Thruster_Stack",
+            "SM_Allied_B_Thruster_WideVane",
+            "SM_Allied_B_Thruster_QuadJet",
+            "SM_Allied_B_Thruster_SurveyPack"
+          ]
+        },
+        {
+          "mount_id": "Weapon",
+          "location_m": [
+            -0.5708,
+            -0.19,
+            0.8158000000000002
+          ],
+          "default_part": "SM_Allied_B_Weapon_LongRail",
+          "compatible_parts": [
+            "SM_Allied_B_Weapon_Compact",
+            "SM_Allied_B_Weapon_LongRail",
+            "SM_Allied_B_Weapon_HeavyBlock",
+            "SM_Allied_B_Weapon_TwinBarrel",
+            "SM_Allied_B_Weapon_TriPort",
+            "SM_Allied_B_Weapon_WideCoil"
+          ]
+        }
+      ]
+    },
+    {
+      "frame_id": "Allied_B_Body_Wedge",
+      "family": "B",
+      "body": "SM_Allied_B_Body_Wedge",
+      "body_location_m": [
+        0.0,
+        0.0,
+        1.2
+      ],
+      "mounts": [
+        {
+          "mount_id": "Head",
+          "location_m": [
+            0.0,
+            0.0,
+            1.716
+          ],
+          "default_part": "SM_Allied_B_Head_Panoramic",
+          "compatible_parts": [
+            "SM_Allied_B_Head_Cyclops",
+            "SM_Allied_B_Head_Binocular",
+            "SM_Allied_B_Head_Panoramic",
+            "SM_Allied_B_Head_Periscope",
+            "SM_Allied_B_Head_Armored",
+            "SM_Allied_B_Head_SurveyMast"
+          ]
+        },
+        {
+          "mount_id": "LeftArm",
+          "location_m": [
+            0.51,
+            0.0,
+            1.596
+          ],
+          "default_part": "SM_Allied_B_LeftArm_LongReach",
+          "compatible_parts": [
+            "SM_Allied_B_LeftArm_Utility",
+            "SM_Allied_B_LeftArm_Gripper",
+            "SM_Allied_B_LeftArm_Armored",
+            "SM_Allied_B_LeftArm_Piston",
+            "SM_Allied_B_LeftArm_LongReach",
+            "SM_Allied_B_LeftArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "RightArm",
+          "location_m": [
+            -0.51,
+            0.0,
+            1.596
+          ],
+          "default_part": "SM_Allied_B_RightArm_LongReach",
+          "compatible_parts": [
+            "SM_Allied_B_RightArm_Utility",
+            "SM_Allied_B_RightArm_Gripper",
+            "SM_Allied_B_RightArm_Armored",
+            "SM_Allied_B_RightArm_Piston",
+            "SM_Allied_B_RightArm_LongReach",
+            "SM_Allied_B_RightArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "LeftLeg",
+          "location_m": [
+            0.29,
+            0.0,
+            1.2
+          ],
+          "default_part": "SM_Allied_B_LeftLeg_Strider",
+          "compatible_parts": [
+            "SM_Allied_B_LeftLeg_Standard",
+            "SM_Allied_B_LeftLeg_Stabilizer",
+            "SM_Allied_B_LeftLeg_Armored",
+            "SM_Allied_B_LeftLeg_Spring",
+            "SM_Allied_B_LeftLeg_WideFoot",
+            "SM_Allied_B_LeftLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "RightLeg",
+          "location_m": [
+            -0.29,
+            0.0,
+            1.2
+          ],
+          "default_part": "SM_Allied_B_RightLeg_Strider",
+          "compatible_parts": [
+            "SM_Allied_B_RightLeg_Standard",
+            "SM_Allied_B_RightLeg_Stabilizer",
+            "SM_Allied_B_RightLeg_Armored",
+            "SM_Allied_B_RightLeg_Spring",
+            "SM_Allied_B_RightLeg_WideFoot",
+            "SM_Allied_B_RightLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "Thruster",
+          "location_m": [
+            0.0,
+            0.2499,
+            1.638
+          ],
+          "default_part": "SM_Allied_B_Thruster_SurveyPack",
+          "compatible_parts": [
+            "SM_Allied_B_Thruster_TwinPod",
+            "SM_Allied_B_Thruster_RingPair",
+            "SM_Allied_B_Thruster_Stack",
+            "SM_Allied_B_Thruster_WideVane",
+            "SM_Allied_B_Thruster_QuadJet",
+            "SM_Allied_B_Thruster_SurveyPack"
+          ]
+        },
+        {
+          "mount_id": "Weapon",
+          "location_m": [
+            -0.5708,
+            -0.19,
+            0.8158000000000002
+          ],
+          "default_part": "SM_Allied_B_Weapon_LongRail",
+          "compatible_parts": [
+            "SM_Allied_B_Weapon_Compact",
+            "SM_Allied_B_Weapon_LongRail",
+            "SM_Allied_B_Weapon_HeavyBlock",
+            "SM_Allied_B_Weapon_TwinBarrel",
+            "SM_Allied_B_Weapon_TriPort",
+            "SM_Allied_B_Weapon_WideCoil"
+          ]
+        }
+      ]
+    },
+    {
+      "frame_id": "Allied_B_Body_RollCage",
+      "family": "B",
+      "body": "SM_Allied_B_Body_RollCage",
+      "body_location_m": [
+        0.0,
+        0.0,
+        1.2
+      ],
+      "mounts": [
+        {
+          "mount_id": "Head",
+          "location_m": [
+            0.0,
+            0.0,
+            1.716
+          ],
+          "default_part": "SM_Allied_B_Head_Panoramic",
+          "compatible_parts": [
+            "SM_Allied_B_Head_Cyclops",
+            "SM_Allied_B_Head_Binocular",
+            "SM_Allied_B_Head_Panoramic",
+            "SM_Allied_B_Head_Periscope",
+            "SM_Allied_B_Head_Armored",
+            "SM_Allied_B_Head_SurveyMast"
+          ]
+        },
+        {
+          "mount_id": "LeftArm",
+          "location_m": [
+            0.51,
+            0.0,
+            1.596
+          ],
+          "default_part": "SM_Allied_B_LeftArm_LongReach",
+          "compatible_parts": [
+            "SM_Allied_B_LeftArm_Utility",
+            "SM_Allied_B_LeftArm_Gripper",
+            "SM_Allied_B_LeftArm_Armored",
+            "SM_Allied_B_LeftArm_Piston",
+            "SM_Allied_B_LeftArm_LongReach",
+            "SM_Allied_B_LeftArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "RightArm",
+          "location_m": [
+            -0.51,
+            0.0,
+            1.596
+          ],
+          "default_part": "SM_Allied_B_RightArm_LongReach",
+          "compatible_parts": [
+            "SM_Allied_B_RightArm_Utility",
+            "SM_Allied_B_RightArm_Gripper",
+            "SM_Allied_B_RightArm_Armored",
+            "SM_Allied_B_RightArm_Piston",
+            "SM_Allied_B_RightArm_LongReach",
+            "SM_Allied_B_RightArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "LeftLeg",
+          "location_m": [
+            0.29,
+            0.0,
+            1.2
+          ],
+          "default_part": "SM_Allied_B_LeftLeg_Strider",
+          "compatible_parts": [
+            "SM_Allied_B_LeftLeg_Standard",
+            "SM_Allied_B_LeftLeg_Stabilizer",
+            "SM_Allied_B_LeftLeg_Armored",
+            "SM_Allied_B_LeftLeg_Spring",
+            "SM_Allied_B_LeftLeg_WideFoot",
+            "SM_Allied_B_LeftLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "RightLeg",
+          "location_m": [
+            -0.29,
+            0.0,
+            1.2
+          ],
+          "default_part": "SM_Allied_B_RightLeg_Strider",
+          "compatible_parts": [
+            "SM_Allied_B_RightLeg_Standard",
+            "SM_Allied_B_RightLeg_Stabilizer",
+            "SM_Allied_B_RightLeg_Armored",
+            "SM_Allied_B_RightLeg_Spring",
+            "SM_Allied_B_RightLeg_WideFoot",
+            "SM_Allied_B_RightLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "Thruster",
+          "location_m": [
+            0.0,
+            0.2499,
+            1.638
+          ],
+          "default_part": "SM_Allied_B_Thruster_SurveyPack",
+          "compatible_parts": [
+            "SM_Allied_B_Thruster_TwinPod",
+            "SM_Allied_B_Thruster_RingPair",
+            "SM_Allied_B_Thruster_Stack",
+            "SM_Allied_B_Thruster_WideVane",
+            "SM_Allied_B_Thruster_QuadJet",
+            "SM_Allied_B_Thruster_SurveyPack"
+          ]
+        },
+        {
+          "mount_id": "Weapon",
+          "location_m": [
+            -0.5708,
+            -0.19,
+            0.8158000000000002
+          ],
+          "default_part": "SM_Allied_B_Weapon_LongRail",
+          "compatible_parts": [
+            "SM_Allied_B_Weapon_Compact",
+            "SM_Allied_B_Weapon_LongRail",
+            "SM_Allied_B_Weapon_HeavyBlock",
+            "SM_Allied_B_Weapon_TwinBarrel",
+            "SM_Allied_B_Weapon_TriPort",
+            "SM_Allied_B_Weapon_WideCoil"
+          ]
+        }
+      ]
+    },
+    {
+      "frame_id": "Allied_B_Body_HeavyPlate",
+      "family": "B",
+      "body": "SM_Allied_B_Body_HeavyPlate",
+      "body_location_m": [
+        0.0,
+        0.0,
+        1.2
+      ],
+      "mounts": [
+        {
+          "mount_id": "Head",
+          "location_m": [
+            0.0,
+            0.0,
+            1.716
+          ],
+          "default_part": "SM_Allied_B_Head_Panoramic",
+          "compatible_parts": [
+            "SM_Allied_B_Head_Cyclops",
+            "SM_Allied_B_Head_Binocular",
+            "SM_Allied_B_Head_Panoramic",
+            "SM_Allied_B_Head_Periscope",
+            "SM_Allied_B_Head_Armored",
+            "SM_Allied_B_Head_SurveyMast"
+          ]
+        },
+        {
+          "mount_id": "LeftArm",
+          "location_m": [
+            0.51,
+            0.0,
+            1.596
+          ],
+          "default_part": "SM_Allied_B_LeftArm_LongReach",
+          "compatible_parts": [
+            "SM_Allied_B_LeftArm_Utility",
+            "SM_Allied_B_LeftArm_Gripper",
+            "SM_Allied_B_LeftArm_Armored",
+            "SM_Allied_B_LeftArm_Piston",
+            "SM_Allied_B_LeftArm_LongReach",
+            "SM_Allied_B_LeftArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "RightArm",
+          "location_m": [
+            -0.51,
+            0.0,
+            1.596
+          ],
+          "default_part": "SM_Allied_B_RightArm_LongReach",
+          "compatible_parts": [
+            "SM_Allied_B_RightArm_Utility",
+            "SM_Allied_B_RightArm_Gripper",
+            "SM_Allied_B_RightArm_Armored",
+            "SM_Allied_B_RightArm_Piston",
+            "SM_Allied_B_RightArm_LongReach",
+            "SM_Allied_B_RightArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "LeftLeg",
+          "location_m": [
+            0.29,
+            0.0,
+            1.2
+          ],
+          "default_part": "SM_Allied_B_LeftLeg_Strider",
+          "compatible_parts": [
+            "SM_Allied_B_LeftLeg_Standard",
+            "SM_Allied_B_LeftLeg_Stabilizer",
+            "SM_Allied_B_LeftLeg_Armored",
+            "SM_Allied_B_LeftLeg_Spring",
+            "SM_Allied_B_LeftLeg_WideFoot",
+            "SM_Allied_B_LeftLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "RightLeg",
+          "location_m": [
+            -0.29,
+            0.0,
+            1.2
+          ],
+          "default_part": "SM_Allied_B_RightLeg_Strider",
+          "compatible_parts": [
+            "SM_Allied_B_RightLeg_Standard",
+            "SM_Allied_B_RightLeg_Stabilizer",
+            "SM_Allied_B_RightLeg_Armored",
+            "SM_Allied_B_RightLeg_Spring",
+            "SM_Allied_B_RightLeg_WideFoot",
+            "SM_Allied_B_RightLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "Thruster",
+          "location_m": [
+            0.0,
+            0.2499,
+            1.638
+          ],
+          "default_part": "SM_Allied_B_Thruster_SurveyPack",
+          "compatible_parts": [
+            "SM_Allied_B_Thruster_TwinPod",
+            "SM_Allied_B_Thruster_RingPair",
+            "SM_Allied_B_Thruster_Stack",
+            "SM_Allied_B_Thruster_WideVane",
+            "SM_Allied_B_Thruster_QuadJet",
+            "SM_Allied_B_Thruster_SurveyPack"
+          ]
+        },
+        {
+          "mount_id": "Weapon",
+          "location_m": [
+            -0.5708,
+            -0.19,
+            0.8158000000000002
+          ],
+          "default_part": "SM_Allied_B_Weapon_LongRail",
+          "compatible_parts": [
+            "SM_Allied_B_Weapon_Compact",
+            "SM_Allied_B_Weapon_LongRail",
+            "SM_Allied_B_Weapon_HeavyBlock",
+            "SM_Allied_B_Weapon_TwinBarrel",
+            "SM_Allied_B_Weapon_TriPort",
+            "SM_Allied_B_Weapon_WideCoil"
+          ]
+        }
+      ]
+    },
+    {
+      "frame_id": "Allied_B_Body_HeatBank",
+      "family": "B",
+      "body": "SM_Allied_B_Body_HeatBank",
+      "body_location_m": [
+        0.0,
+        0.0,
+        1.2
+      ],
+      "mounts": [
+        {
+          "mount_id": "Head",
+          "location_m": [
+            0.0,
+            0.0,
+            1.716
+          ],
+          "default_part": "SM_Allied_B_Head_Panoramic",
+          "compatible_parts": [
+            "SM_Allied_B_Head_Cyclops",
+            "SM_Allied_B_Head_Binocular",
+            "SM_Allied_B_Head_Panoramic",
+            "SM_Allied_B_Head_Periscope",
+            "SM_Allied_B_Head_Armored",
+            "SM_Allied_B_Head_SurveyMast"
+          ]
+        },
+        {
+          "mount_id": "LeftArm",
+          "location_m": [
+            0.51,
+            0.0,
+            1.596
+          ],
+          "default_part": "SM_Allied_B_LeftArm_LongReach",
+          "compatible_parts": [
+            "SM_Allied_B_LeftArm_Utility",
+            "SM_Allied_B_LeftArm_Gripper",
+            "SM_Allied_B_LeftArm_Armored",
+            "SM_Allied_B_LeftArm_Piston",
+            "SM_Allied_B_LeftArm_LongReach",
+            "SM_Allied_B_LeftArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "RightArm",
+          "location_m": [
+            -0.51,
+            0.0,
+            1.596
+          ],
+          "default_part": "SM_Allied_B_RightArm_LongReach",
+          "compatible_parts": [
+            "SM_Allied_B_RightArm_Utility",
+            "SM_Allied_B_RightArm_Gripper",
+            "SM_Allied_B_RightArm_Armored",
+            "SM_Allied_B_RightArm_Piston",
+            "SM_Allied_B_RightArm_LongReach",
+            "SM_Allied_B_RightArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "LeftLeg",
+          "location_m": [
+            0.29,
+            0.0,
+            1.2
+          ],
+          "default_part": "SM_Allied_B_LeftLeg_Strider",
+          "compatible_parts": [
+            "SM_Allied_B_LeftLeg_Standard",
+            "SM_Allied_B_LeftLeg_Stabilizer",
+            "SM_Allied_B_LeftLeg_Armored",
+            "SM_Allied_B_LeftLeg_Spring",
+            "SM_Allied_B_LeftLeg_WideFoot",
+            "SM_Allied_B_LeftLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "RightLeg",
+          "location_m": [
+            -0.29,
+            0.0,
+            1.2
+          ],
+          "default_part": "SM_Allied_B_RightLeg_Strider",
+          "compatible_parts": [
+            "SM_Allied_B_RightLeg_Standard",
+            "SM_Allied_B_RightLeg_Stabilizer",
+            "SM_Allied_B_RightLeg_Armored",
+            "SM_Allied_B_RightLeg_Spring",
+            "SM_Allied_B_RightLeg_WideFoot",
+            "SM_Allied_B_RightLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "Thruster",
+          "location_m": [
+            0.0,
+            0.2499,
+            1.638
+          ],
+          "default_part": "SM_Allied_B_Thruster_SurveyPack",
+          "compatible_parts": [
+            "SM_Allied_B_Thruster_TwinPod",
+            "SM_Allied_B_Thruster_RingPair",
+            "SM_Allied_B_Thruster_Stack",
+            "SM_Allied_B_Thruster_WideVane",
+            "SM_Allied_B_Thruster_QuadJet",
+            "SM_Allied_B_Thruster_SurveyPack"
+          ]
+        },
+        {
+          "mount_id": "Weapon",
+          "location_m": [
+            -0.5708,
+            -0.19,
+            0.8158000000000002
+          ],
+          "default_part": "SM_Allied_B_Weapon_LongRail",
+          "compatible_parts": [
+            "SM_Allied_B_Weapon_Compact",
+            "SM_Allied_B_Weapon_LongRail",
+            "SM_Allied_B_Weapon_HeavyBlock",
+            "SM_Allied_B_Weapon_TwinBarrel",
+            "SM_Allied_B_Weapon_TriPort",
+            "SM_Allied_B_Weapon_WideCoil"
+          ]
+        }
+      ]
+    },
+    {
+      "frame_id": "Allied_B_Body_FieldPack",
+      "family": "B",
+      "body": "SM_Allied_B_Body_FieldPack",
+      "body_location_m": [
+        0.0,
+        0.0,
+        1.2
+      ],
+      "mounts": [
+        {
+          "mount_id": "Head",
+          "location_m": [
+            0.0,
+            0.0,
+            1.716
+          ],
+          "default_part": "SM_Allied_B_Head_Panoramic",
+          "compatible_parts": [
+            "SM_Allied_B_Head_Cyclops",
+            "SM_Allied_B_Head_Binocular",
+            "SM_Allied_B_Head_Panoramic",
+            "SM_Allied_B_Head_Periscope",
+            "SM_Allied_B_Head_Armored",
+            "SM_Allied_B_Head_SurveyMast"
+          ]
+        },
+        {
+          "mount_id": "LeftArm",
+          "location_m": [
+            0.51,
+            0.0,
+            1.596
+          ],
+          "default_part": "SM_Allied_B_LeftArm_LongReach",
+          "compatible_parts": [
+            "SM_Allied_B_LeftArm_Utility",
+            "SM_Allied_B_LeftArm_Gripper",
+            "SM_Allied_B_LeftArm_Armored",
+            "SM_Allied_B_LeftArm_Piston",
+            "SM_Allied_B_LeftArm_LongReach",
+            "SM_Allied_B_LeftArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "RightArm",
+          "location_m": [
+            -0.51,
+            0.0,
+            1.596
+          ],
+          "default_part": "SM_Allied_B_RightArm_LongReach",
+          "compatible_parts": [
+            "SM_Allied_B_RightArm_Utility",
+            "SM_Allied_B_RightArm_Gripper",
+            "SM_Allied_B_RightArm_Armored",
+            "SM_Allied_B_RightArm_Piston",
+            "SM_Allied_B_RightArm_LongReach",
+            "SM_Allied_B_RightArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "LeftLeg",
+          "location_m": [
+            0.29,
+            0.0,
+            1.2
+          ],
+          "default_part": "SM_Allied_B_LeftLeg_Strider",
+          "compatible_parts": [
+            "SM_Allied_B_LeftLeg_Standard",
+            "SM_Allied_B_LeftLeg_Stabilizer",
+            "SM_Allied_B_LeftLeg_Armored",
+            "SM_Allied_B_LeftLeg_Spring",
+            "SM_Allied_B_LeftLeg_WideFoot",
+            "SM_Allied_B_LeftLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "RightLeg",
+          "location_m": [
+            -0.29,
+            0.0,
+            1.2
+          ],
+          "default_part": "SM_Allied_B_RightLeg_Strider",
+          "compatible_parts": [
+            "SM_Allied_B_RightLeg_Standard",
+            "SM_Allied_B_RightLeg_Stabilizer",
+            "SM_Allied_B_RightLeg_Armored",
+            "SM_Allied_B_RightLeg_Spring",
+            "SM_Allied_B_RightLeg_WideFoot",
+            "SM_Allied_B_RightLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "Thruster",
+          "location_m": [
+            0.0,
+            0.2499,
+            1.638
+          ],
+          "default_part": "SM_Allied_B_Thruster_SurveyPack",
+          "compatible_parts": [
+            "SM_Allied_B_Thruster_TwinPod",
+            "SM_Allied_B_Thruster_RingPair",
+            "SM_Allied_B_Thruster_Stack",
+            "SM_Allied_B_Thruster_WideVane",
+            "SM_Allied_B_Thruster_QuadJet",
+            "SM_Allied_B_Thruster_SurveyPack"
+          ]
+        },
+        {
+          "mount_id": "Weapon",
+          "location_m": [
+            -0.5708,
+            -0.19,
+            0.8158000000000002
+          ],
+          "default_part": "SM_Allied_B_Weapon_LongRail",
+          "compatible_parts": [
+            "SM_Allied_B_Weapon_Compact",
+            "SM_Allied_B_Weapon_LongRail",
+            "SM_Allied_B_Weapon_HeavyBlock",
+            "SM_Allied_B_Weapon_TwinBarrel",
+            "SM_Allied_B_Weapon_TriPort",
+            "SM_Allied_B_Weapon_WideCoil"
+          ]
+        }
+      ]
+    },
+    {
+      "frame_id": "Allied_C_Body_Standard",
+      "family": "C",
+      "body": "SM_Allied_C_Body_Standard",
+      "body_location_m": [
+        0.0,
+        0.0,
+        0.78
+      ],
+      "mounts": [
+        {
+          "mount_id": "Head",
+          "location_m": [
+            0.0,
+            0.0,
+            1.4508
+          ],
+          "default_part": "SM_Allied_C_Head_Armored",
+          "compatible_parts": [
+            "SM_Allied_C_Head_Cyclops",
+            "SM_Allied_C_Head_Binocular",
+            "SM_Allied_C_Head_Panoramic",
+            "SM_Allied_C_Head_Periscope",
+            "SM_Allied_C_Head_Armored",
+            "SM_Allied_C_Head_SurveyMast"
+          ]
+        },
+        {
+          "mount_id": "LeftArm",
+          "location_m": [
+            0.77,
+            0.0,
+            1.2948
+          ],
+          "default_part": "SM_Allied_C_LeftArm_Armored",
+          "compatible_parts": [
+            "SM_Allied_C_LeftArm_Utility",
+            "SM_Allied_C_LeftArm_Gripper",
+            "SM_Allied_C_LeftArm_Armored",
+            "SM_Allied_C_LeftArm_Piston",
+            "SM_Allied_C_LeftArm_LongReach",
+            "SM_Allied_C_LeftArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "RightArm",
+          "location_m": [
+            -0.77,
+            0.0,
+            1.2948
+          ],
+          "default_part": "SM_Allied_C_RightArm_Armored",
+          "compatible_parts": [
+            "SM_Allied_C_RightArm_Utility",
+            "SM_Allied_C_RightArm_Gripper",
+            "SM_Allied_C_RightArm_Armored",
+            "SM_Allied_C_RightArm_Piston",
+            "SM_Allied_C_RightArm_LongReach",
+            "SM_Allied_C_RightArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "LeftLeg",
+          "location_m": [
+            0.44,
+            0.0,
+            0.78
+          ],
+          "default_part": "SM_Allied_C_LeftLeg_WideFoot",
+          "compatible_parts": [
+            "SM_Allied_C_LeftLeg_Standard",
+            "SM_Allied_C_LeftLeg_Stabilizer",
+            "SM_Allied_C_LeftLeg_Armored",
+            "SM_Allied_C_LeftLeg_Spring",
+            "SM_Allied_C_LeftLeg_WideFoot",
+            "SM_Allied_C_LeftLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "RightLeg",
+          "location_m": [
+            -0.44,
+            0.0,
+            0.78
+          ],
+          "default_part": "SM_Allied_C_RightLeg_WideFoot",
+          "compatible_parts": [
+            "SM_Allied_C_RightLeg_Standard",
+            "SM_Allied_C_RightLeg_Stabilizer",
+            "SM_Allied_C_RightLeg_Armored",
+            "SM_Allied_C_RightLeg_Spring",
+            "SM_Allied_C_RightLeg_WideFoot",
+            "SM_Allied_C_RightLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "Thruster",
+          "location_m": [
+            0.0,
+            0.40800000000000003,
+            1.3494000000000002
+          ],
+          "default_part": "SM_Allied_C_Thruster_RingPair",
+          "compatible_parts": [
+            "SM_Allied_C_Thruster_TwinPod",
+            "SM_Allied_C_Thruster_RingPair",
+            "SM_Allied_C_Thruster_Stack",
+            "SM_Allied_C_Thruster_WideVane",
+            "SM_Allied_C_Thruster_QuadJet",
+            "SM_Allied_C_Thruster_SurveyPack"
+          ]
+        },
+        {
+          "mount_id": "Weapon",
+          "location_m": [
+            -0.8684000000000001,
+            -0.3075,
+            0.6838
+          ],
+          "default_part": "SM_Allied_C_Weapon_TwinBarrel",
+          "compatible_parts": [
+            "SM_Allied_C_Weapon_Compact",
+            "SM_Allied_C_Weapon_LongRail",
+            "SM_Allied_C_Weapon_HeavyBlock",
+            "SM_Allied_C_Weapon_TwinBarrel",
+            "SM_Allied_C_Weapon_TriPort",
+            "SM_Allied_C_Weapon_WideCoil"
+          ]
+        }
+      ]
+    },
+    {
+      "frame_id": "Allied_C_Body_Wedge",
+      "family": "C",
+      "body": "SM_Allied_C_Body_Wedge",
+      "body_location_m": [
+        0.0,
+        0.0,
+        0.78
+      ],
+      "mounts": [
+        {
+          "mount_id": "Head",
+          "location_m": [
+            0.0,
+            0.0,
+            1.4508
+          ],
+          "default_part": "SM_Allied_C_Head_Armored",
+          "compatible_parts": [
+            "SM_Allied_C_Head_Cyclops",
+            "SM_Allied_C_Head_Binocular",
+            "SM_Allied_C_Head_Panoramic",
+            "SM_Allied_C_Head_Periscope",
+            "SM_Allied_C_Head_Armored",
+            "SM_Allied_C_Head_SurveyMast"
+          ]
+        },
+        {
+          "mount_id": "LeftArm",
+          "location_m": [
+            0.77,
+            0.0,
+            1.2948
+          ],
+          "default_part": "SM_Allied_C_LeftArm_Armored",
+          "compatible_parts": [
+            "SM_Allied_C_LeftArm_Utility",
+            "SM_Allied_C_LeftArm_Gripper",
+            "SM_Allied_C_LeftArm_Armored",
+            "SM_Allied_C_LeftArm_Piston",
+            "SM_Allied_C_LeftArm_LongReach",
+            "SM_Allied_C_LeftArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "RightArm",
+          "location_m": [
+            -0.77,
+            0.0,
+            1.2948
+          ],
+          "default_part": "SM_Allied_C_RightArm_Armored",
+          "compatible_parts": [
+            "SM_Allied_C_RightArm_Utility",
+            "SM_Allied_C_RightArm_Gripper",
+            "SM_Allied_C_RightArm_Armored",
+            "SM_Allied_C_RightArm_Piston",
+            "SM_Allied_C_RightArm_LongReach",
+            "SM_Allied_C_RightArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "LeftLeg",
+          "location_m": [
+            0.44,
+            0.0,
+            0.78
+          ],
+          "default_part": "SM_Allied_C_LeftLeg_WideFoot",
+          "compatible_parts": [
+            "SM_Allied_C_LeftLeg_Standard",
+            "SM_Allied_C_LeftLeg_Stabilizer",
+            "SM_Allied_C_LeftLeg_Armored",
+            "SM_Allied_C_LeftLeg_Spring",
+            "SM_Allied_C_LeftLeg_WideFoot",
+            "SM_Allied_C_LeftLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "RightLeg",
+          "location_m": [
+            -0.44,
+            0.0,
+            0.78
+          ],
+          "default_part": "SM_Allied_C_RightLeg_WideFoot",
+          "compatible_parts": [
+            "SM_Allied_C_RightLeg_Standard",
+            "SM_Allied_C_RightLeg_Stabilizer",
+            "SM_Allied_C_RightLeg_Armored",
+            "SM_Allied_C_RightLeg_Spring",
+            "SM_Allied_C_RightLeg_WideFoot",
+            "SM_Allied_C_RightLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "Thruster",
+          "location_m": [
+            0.0,
+            0.40800000000000003,
+            1.3494000000000002
+          ],
+          "default_part": "SM_Allied_C_Thruster_RingPair",
+          "compatible_parts": [
+            "SM_Allied_C_Thruster_TwinPod",
+            "SM_Allied_C_Thruster_RingPair",
+            "SM_Allied_C_Thruster_Stack",
+            "SM_Allied_C_Thruster_WideVane",
+            "SM_Allied_C_Thruster_QuadJet",
+            "SM_Allied_C_Thruster_SurveyPack"
+          ]
+        },
+        {
+          "mount_id": "Weapon",
+          "location_m": [
+            -0.8684000000000001,
+            -0.3075,
+            0.6838
+          ],
+          "default_part": "SM_Allied_C_Weapon_TwinBarrel",
+          "compatible_parts": [
+            "SM_Allied_C_Weapon_Compact",
+            "SM_Allied_C_Weapon_LongRail",
+            "SM_Allied_C_Weapon_HeavyBlock",
+            "SM_Allied_C_Weapon_TwinBarrel",
+            "SM_Allied_C_Weapon_TriPort",
+            "SM_Allied_C_Weapon_WideCoil"
+          ]
+        }
+      ]
+    },
+    {
+      "frame_id": "Allied_C_Body_RollCage",
+      "family": "C",
+      "body": "SM_Allied_C_Body_RollCage",
+      "body_location_m": [
+        0.0,
+        0.0,
+        0.78
+      ],
+      "mounts": [
+        {
+          "mount_id": "Head",
+          "location_m": [
+            0.0,
+            0.0,
+            1.4508
+          ],
+          "default_part": "SM_Allied_C_Head_Armored",
+          "compatible_parts": [
+            "SM_Allied_C_Head_Cyclops",
+            "SM_Allied_C_Head_Binocular",
+            "SM_Allied_C_Head_Panoramic",
+            "SM_Allied_C_Head_Periscope",
+            "SM_Allied_C_Head_Armored",
+            "SM_Allied_C_Head_SurveyMast"
+          ]
+        },
+        {
+          "mount_id": "LeftArm",
+          "location_m": [
+            0.77,
+            0.0,
+            1.2948
+          ],
+          "default_part": "SM_Allied_C_LeftArm_Armored",
+          "compatible_parts": [
+            "SM_Allied_C_LeftArm_Utility",
+            "SM_Allied_C_LeftArm_Gripper",
+            "SM_Allied_C_LeftArm_Armored",
+            "SM_Allied_C_LeftArm_Piston",
+            "SM_Allied_C_LeftArm_LongReach",
+            "SM_Allied_C_LeftArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "RightArm",
+          "location_m": [
+            -0.77,
+            0.0,
+            1.2948
+          ],
+          "default_part": "SM_Allied_C_RightArm_Armored",
+          "compatible_parts": [
+            "SM_Allied_C_RightArm_Utility",
+            "SM_Allied_C_RightArm_Gripper",
+            "SM_Allied_C_RightArm_Armored",
+            "SM_Allied_C_RightArm_Piston",
+            "SM_Allied_C_RightArm_LongReach",
+            "SM_Allied_C_RightArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "LeftLeg",
+          "location_m": [
+            0.44,
+            0.0,
+            0.78
+          ],
+          "default_part": "SM_Allied_C_LeftLeg_WideFoot",
+          "compatible_parts": [
+            "SM_Allied_C_LeftLeg_Standard",
+            "SM_Allied_C_LeftLeg_Stabilizer",
+            "SM_Allied_C_LeftLeg_Armored",
+            "SM_Allied_C_LeftLeg_Spring",
+            "SM_Allied_C_LeftLeg_WideFoot",
+            "SM_Allied_C_LeftLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "RightLeg",
+          "location_m": [
+            -0.44,
+            0.0,
+            0.78
+          ],
+          "default_part": "SM_Allied_C_RightLeg_WideFoot",
+          "compatible_parts": [
+            "SM_Allied_C_RightLeg_Standard",
+            "SM_Allied_C_RightLeg_Stabilizer",
+            "SM_Allied_C_RightLeg_Armored",
+            "SM_Allied_C_RightLeg_Spring",
+            "SM_Allied_C_RightLeg_WideFoot",
+            "SM_Allied_C_RightLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "Thruster",
+          "location_m": [
+            0.0,
+            0.40800000000000003,
+            1.3494000000000002
+          ],
+          "default_part": "SM_Allied_C_Thruster_RingPair",
+          "compatible_parts": [
+            "SM_Allied_C_Thruster_TwinPod",
+            "SM_Allied_C_Thruster_RingPair",
+            "SM_Allied_C_Thruster_Stack",
+            "SM_Allied_C_Thruster_WideVane",
+            "SM_Allied_C_Thruster_QuadJet",
+            "SM_Allied_C_Thruster_SurveyPack"
+          ]
+        },
+        {
+          "mount_id": "Weapon",
+          "location_m": [
+            -0.8684000000000001,
+            -0.3075,
+            0.6838
+          ],
+          "default_part": "SM_Allied_C_Weapon_TwinBarrel",
+          "compatible_parts": [
+            "SM_Allied_C_Weapon_Compact",
+            "SM_Allied_C_Weapon_LongRail",
+            "SM_Allied_C_Weapon_HeavyBlock",
+            "SM_Allied_C_Weapon_TwinBarrel",
+            "SM_Allied_C_Weapon_TriPort",
+            "SM_Allied_C_Weapon_WideCoil"
+          ]
+        }
+      ]
+    },
+    {
+      "frame_id": "Allied_C_Body_HeavyPlate",
+      "family": "C",
+      "body": "SM_Allied_C_Body_HeavyPlate",
+      "body_location_m": [
+        0.0,
+        0.0,
+        0.78
+      ],
+      "mounts": [
+        {
+          "mount_id": "Head",
+          "location_m": [
+            0.0,
+            0.0,
+            1.4508
+          ],
+          "default_part": "SM_Allied_C_Head_Armored",
+          "compatible_parts": [
+            "SM_Allied_C_Head_Cyclops",
+            "SM_Allied_C_Head_Binocular",
+            "SM_Allied_C_Head_Panoramic",
+            "SM_Allied_C_Head_Periscope",
+            "SM_Allied_C_Head_Armored",
+            "SM_Allied_C_Head_SurveyMast"
+          ]
+        },
+        {
+          "mount_id": "LeftArm",
+          "location_m": [
+            0.77,
+            0.0,
+            1.2948
+          ],
+          "default_part": "SM_Allied_C_LeftArm_Armored",
+          "compatible_parts": [
+            "SM_Allied_C_LeftArm_Utility",
+            "SM_Allied_C_LeftArm_Gripper",
+            "SM_Allied_C_LeftArm_Armored",
+            "SM_Allied_C_LeftArm_Piston",
+            "SM_Allied_C_LeftArm_LongReach",
+            "SM_Allied_C_LeftArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "RightArm",
+          "location_m": [
+            -0.77,
+            0.0,
+            1.2948
+          ],
+          "default_part": "SM_Allied_C_RightArm_Armored",
+          "compatible_parts": [
+            "SM_Allied_C_RightArm_Utility",
+            "SM_Allied_C_RightArm_Gripper",
+            "SM_Allied_C_RightArm_Armored",
+            "SM_Allied_C_RightArm_Piston",
+            "SM_Allied_C_RightArm_LongReach",
+            "SM_Allied_C_RightArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "LeftLeg",
+          "location_m": [
+            0.44,
+            0.0,
+            0.78
+          ],
+          "default_part": "SM_Allied_C_LeftLeg_WideFoot",
+          "compatible_parts": [
+            "SM_Allied_C_LeftLeg_Standard",
+            "SM_Allied_C_LeftLeg_Stabilizer",
+            "SM_Allied_C_LeftLeg_Armored",
+            "SM_Allied_C_LeftLeg_Spring",
+            "SM_Allied_C_LeftLeg_WideFoot",
+            "SM_Allied_C_LeftLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "RightLeg",
+          "location_m": [
+            -0.44,
+            0.0,
+            0.78
+          ],
+          "default_part": "SM_Allied_C_RightLeg_WideFoot",
+          "compatible_parts": [
+            "SM_Allied_C_RightLeg_Standard",
+            "SM_Allied_C_RightLeg_Stabilizer",
+            "SM_Allied_C_RightLeg_Armored",
+            "SM_Allied_C_RightLeg_Spring",
+            "SM_Allied_C_RightLeg_WideFoot",
+            "SM_Allied_C_RightLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "Thruster",
+          "location_m": [
+            0.0,
+            0.40800000000000003,
+            1.3494000000000002
+          ],
+          "default_part": "SM_Allied_C_Thruster_RingPair",
+          "compatible_parts": [
+            "SM_Allied_C_Thruster_TwinPod",
+            "SM_Allied_C_Thruster_RingPair",
+            "SM_Allied_C_Thruster_Stack",
+            "SM_Allied_C_Thruster_WideVane",
+            "SM_Allied_C_Thruster_QuadJet",
+            "SM_Allied_C_Thruster_SurveyPack"
+          ]
+        },
+        {
+          "mount_id": "Weapon",
+          "location_m": [
+            -0.8684000000000001,
+            -0.3075,
+            0.6838
+          ],
+          "default_part": "SM_Allied_C_Weapon_TwinBarrel",
+          "compatible_parts": [
+            "SM_Allied_C_Weapon_Compact",
+            "SM_Allied_C_Weapon_LongRail",
+            "SM_Allied_C_Weapon_HeavyBlock",
+            "SM_Allied_C_Weapon_TwinBarrel",
+            "SM_Allied_C_Weapon_TriPort",
+            "SM_Allied_C_Weapon_WideCoil"
+          ]
+        }
+      ]
+    },
+    {
+      "frame_id": "Allied_C_Body_HeatBank",
+      "family": "C",
+      "body": "SM_Allied_C_Body_HeatBank",
+      "body_location_m": [
+        0.0,
+        0.0,
+        0.78
+      ],
+      "mounts": [
+        {
+          "mount_id": "Head",
+          "location_m": [
+            0.0,
+            0.0,
+            1.4508
+          ],
+          "default_part": "SM_Allied_C_Head_Armored",
+          "compatible_parts": [
+            "SM_Allied_C_Head_Cyclops",
+            "SM_Allied_C_Head_Binocular",
+            "SM_Allied_C_Head_Panoramic",
+            "SM_Allied_C_Head_Periscope",
+            "SM_Allied_C_Head_Armored",
+            "SM_Allied_C_Head_SurveyMast"
+          ]
+        },
+        {
+          "mount_id": "LeftArm",
+          "location_m": [
+            0.77,
+            0.0,
+            1.2948
+          ],
+          "default_part": "SM_Allied_C_LeftArm_Armored",
+          "compatible_parts": [
+            "SM_Allied_C_LeftArm_Utility",
+            "SM_Allied_C_LeftArm_Gripper",
+            "SM_Allied_C_LeftArm_Armored",
+            "SM_Allied_C_LeftArm_Piston",
+            "SM_Allied_C_LeftArm_LongReach",
+            "SM_Allied_C_LeftArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "RightArm",
+          "location_m": [
+            -0.77,
+            0.0,
+            1.2948
+          ],
+          "default_part": "SM_Allied_C_RightArm_Armored",
+          "compatible_parts": [
+            "SM_Allied_C_RightArm_Utility",
+            "SM_Allied_C_RightArm_Gripper",
+            "SM_Allied_C_RightArm_Armored",
+            "SM_Allied_C_RightArm_Piston",
+            "SM_Allied_C_RightArm_LongReach",
+            "SM_Allied_C_RightArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "LeftLeg",
+          "location_m": [
+            0.44,
+            0.0,
+            0.78
+          ],
+          "default_part": "SM_Allied_C_LeftLeg_WideFoot",
+          "compatible_parts": [
+            "SM_Allied_C_LeftLeg_Standard",
+            "SM_Allied_C_LeftLeg_Stabilizer",
+            "SM_Allied_C_LeftLeg_Armored",
+            "SM_Allied_C_LeftLeg_Spring",
+            "SM_Allied_C_LeftLeg_WideFoot",
+            "SM_Allied_C_LeftLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "RightLeg",
+          "location_m": [
+            -0.44,
+            0.0,
+            0.78
+          ],
+          "default_part": "SM_Allied_C_RightLeg_WideFoot",
+          "compatible_parts": [
+            "SM_Allied_C_RightLeg_Standard",
+            "SM_Allied_C_RightLeg_Stabilizer",
+            "SM_Allied_C_RightLeg_Armored",
+            "SM_Allied_C_RightLeg_Spring",
+            "SM_Allied_C_RightLeg_WideFoot",
+            "SM_Allied_C_RightLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "Thruster",
+          "location_m": [
+            0.0,
+            0.40800000000000003,
+            1.3494000000000002
+          ],
+          "default_part": "SM_Allied_C_Thruster_RingPair",
+          "compatible_parts": [
+            "SM_Allied_C_Thruster_TwinPod",
+            "SM_Allied_C_Thruster_RingPair",
+            "SM_Allied_C_Thruster_Stack",
+            "SM_Allied_C_Thruster_WideVane",
+            "SM_Allied_C_Thruster_QuadJet",
+            "SM_Allied_C_Thruster_SurveyPack"
+          ]
+        },
+        {
+          "mount_id": "Weapon",
+          "location_m": [
+            -0.8684000000000001,
+            -0.3075,
+            0.6838
+          ],
+          "default_part": "SM_Allied_C_Weapon_TwinBarrel",
+          "compatible_parts": [
+            "SM_Allied_C_Weapon_Compact",
+            "SM_Allied_C_Weapon_LongRail",
+            "SM_Allied_C_Weapon_HeavyBlock",
+            "SM_Allied_C_Weapon_TwinBarrel",
+            "SM_Allied_C_Weapon_TriPort",
+            "SM_Allied_C_Weapon_WideCoil"
+          ]
+        }
+      ]
+    },
+    {
+      "frame_id": "Allied_C_Body_FieldPack",
+      "family": "C",
+      "body": "SM_Allied_C_Body_FieldPack",
+      "body_location_m": [
+        0.0,
+        0.0,
+        0.78
+      ],
+      "mounts": [
+        {
+          "mount_id": "Head",
+          "location_m": [
+            0.0,
+            0.0,
+            1.4508
+          ],
+          "default_part": "SM_Allied_C_Head_Armored",
+          "compatible_parts": [
+            "SM_Allied_C_Head_Cyclops",
+            "SM_Allied_C_Head_Binocular",
+            "SM_Allied_C_Head_Panoramic",
+            "SM_Allied_C_Head_Periscope",
+            "SM_Allied_C_Head_Armored",
+            "SM_Allied_C_Head_SurveyMast"
+          ]
+        },
+        {
+          "mount_id": "LeftArm",
+          "location_m": [
+            0.77,
+            0.0,
+            1.2948
+          ],
+          "default_part": "SM_Allied_C_LeftArm_Armored",
+          "compatible_parts": [
+            "SM_Allied_C_LeftArm_Utility",
+            "SM_Allied_C_LeftArm_Gripper",
+            "SM_Allied_C_LeftArm_Armored",
+            "SM_Allied_C_LeftArm_Piston",
+            "SM_Allied_C_LeftArm_LongReach",
+            "SM_Allied_C_LeftArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "RightArm",
+          "location_m": [
+            -0.77,
+            0.0,
+            1.2948
+          ],
+          "default_part": "SM_Allied_C_RightArm_Armored",
+          "compatible_parts": [
+            "SM_Allied_C_RightArm_Utility",
+            "SM_Allied_C_RightArm_Gripper",
+            "SM_Allied_C_RightArm_Armored",
+            "SM_Allied_C_RightArm_Piston",
+            "SM_Allied_C_RightArm_LongReach",
+            "SM_Allied_C_RightArm_Shield"
+          ]
+        },
+        {
+          "mount_id": "LeftLeg",
+          "location_m": [
+            0.44,
+            0.0,
+            0.78
+          ],
+          "default_part": "SM_Allied_C_LeftLeg_WideFoot",
+          "compatible_parts": [
+            "SM_Allied_C_LeftLeg_Standard",
+            "SM_Allied_C_LeftLeg_Stabilizer",
+            "SM_Allied_C_LeftLeg_Armored",
+            "SM_Allied_C_LeftLeg_Spring",
+            "SM_Allied_C_LeftLeg_WideFoot",
+            "SM_Allied_C_LeftLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "RightLeg",
+          "location_m": [
+            -0.44,
+            0.0,
+            0.78
+          ],
+          "default_part": "SM_Allied_C_RightLeg_WideFoot",
+          "compatible_parts": [
+            "SM_Allied_C_RightLeg_Standard",
+            "SM_Allied_C_RightLeg_Stabilizer",
+            "SM_Allied_C_RightLeg_Armored",
+            "SM_Allied_C_RightLeg_Spring",
+            "SM_Allied_C_RightLeg_WideFoot",
+            "SM_Allied_C_RightLeg_Strider"
+          ]
+        },
+        {
+          "mount_id": "Thruster",
+          "location_m": [
+            0.0,
+            0.40800000000000003,
+            1.3494000000000002
+          ],
+          "default_part": "SM_Allied_C_Thruster_RingPair",
+          "compatible_parts": [
+            "SM_Allied_C_Thruster_TwinPod",
+            "SM_Allied_C_Thruster_RingPair",
+            "SM_Allied_C_Thruster_Stack",
+            "SM_Allied_C_Thruster_WideVane",
+            "SM_Allied_C_Thruster_QuadJet",
+            "SM_Allied_C_Thruster_SurveyPack"
+          ]
+        },
+        {
+          "mount_id": "Weapon",
+          "location_m": [
+            -0.8684000000000001,
+            -0.3075,
+            0.6838
+          ],
+          "default_part": "SM_Allied_C_Weapon_TwinBarrel",
+          "compatible_parts": [
+            "SM_Allied_C_Weapon_Compact",
+            "SM_Allied_C_Weapon_LongRail",
+            "SM_Allied_C_Weapon_HeavyBlock",
+            "SM_Allied_C_Weapon_TwinBarrel",
+            "SM_Allied_C_Weapon_TriPort",
+            "SM_Allied_C_Weapon_WideCoil"
+          ]
+        }
+      ]
+    }
+  ],
+  "meshes": {
+    "SM_Allied_A_Head_Cyclops": {
+      "mount": "Head",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_Head_Cyclops.fbx"
+    },
+    "SM_Allied_A_Head_Binocular": {
+      "mount": "Head",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_Head_Binocular.fbx"
+    },
+    "SM_Allied_A_Head_Panoramic": {
+      "mount": "Head",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_Head_Panoramic.fbx"
+    },
+    "SM_Allied_A_Head_Periscope": {
+      "mount": "Head",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_Head_Periscope.fbx"
+    },
+    "SM_Allied_A_Head_Armored": {
+      "mount": "Head",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_Head_Armored.fbx"
+    },
+    "SM_Allied_A_Head_SurveyMast": {
+      "mount": "Head",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_Head_SurveyMast.fbx"
+    },
+    "SM_Allied_A_Body_Standard": {
+      "mount": "Body",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_Body_Standard.fbx"
+    },
+    "SM_Allied_A_Body_Wedge": {
+      "mount": "Body",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_Body_Wedge.fbx"
+    },
+    "SM_Allied_A_Body_RollCage": {
+      "mount": "Body",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_Body_RollCage.fbx"
+    },
+    "SM_Allied_A_Body_HeavyPlate": {
+      "mount": "Body",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_Body_HeavyPlate.fbx"
+    },
+    "SM_Allied_A_Body_HeatBank": {
+      "mount": "Body",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_Body_HeatBank.fbx"
+    },
+    "SM_Allied_A_Body_FieldPack": {
+      "mount": "Body",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_Body_FieldPack.fbx"
+    },
+    "SM_Allied_A_LeftArm_Utility": {
+      "mount": "LeftArm",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_LeftArm_Utility.fbx"
+    },
+    "SM_Allied_A_LeftArm_Gripper": {
+      "mount": "LeftArm",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_LeftArm_Gripper.fbx"
+    },
+    "SM_Allied_A_LeftArm_Armored": {
+      "mount": "LeftArm",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_LeftArm_Armored.fbx"
+    },
+    "SM_Allied_A_LeftArm_Piston": {
+      "mount": "LeftArm",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_LeftArm_Piston.fbx"
+    },
+    "SM_Allied_A_LeftArm_LongReach": {
+      "mount": "LeftArm",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_LeftArm_LongReach.fbx"
+    },
+    "SM_Allied_A_LeftArm_Shield": {
+      "mount": "LeftArm",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_LeftArm_Shield.fbx"
+    },
+    "SM_Allied_A_RightArm_Utility": {
+      "mount": "RightArm",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_RightArm_Utility.fbx"
+    },
+    "SM_Allied_A_RightArm_Gripper": {
+      "mount": "RightArm",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_RightArm_Gripper.fbx"
+    },
+    "SM_Allied_A_RightArm_Armored": {
+      "mount": "RightArm",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_RightArm_Armored.fbx"
+    },
+    "SM_Allied_A_RightArm_Piston": {
+      "mount": "RightArm",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_RightArm_Piston.fbx"
+    },
+    "SM_Allied_A_RightArm_LongReach": {
+      "mount": "RightArm",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_RightArm_LongReach.fbx"
+    },
+    "SM_Allied_A_RightArm_Shield": {
+      "mount": "RightArm",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_RightArm_Shield.fbx"
+    },
+    "SM_Allied_A_LeftLeg_Standard": {
+      "mount": "LeftLeg",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_LeftLeg_Standard.fbx"
+    },
+    "SM_Allied_A_LeftLeg_Stabilizer": {
+      "mount": "LeftLeg",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_LeftLeg_Stabilizer.fbx"
+    },
+    "SM_Allied_A_LeftLeg_Armored": {
+      "mount": "LeftLeg",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_LeftLeg_Armored.fbx"
+    },
+    "SM_Allied_A_LeftLeg_Spring": {
+      "mount": "LeftLeg",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_LeftLeg_Spring.fbx"
+    },
+    "SM_Allied_A_LeftLeg_WideFoot": {
+      "mount": "LeftLeg",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_LeftLeg_WideFoot.fbx"
+    },
+    "SM_Allied_A_LeftLeg_Strider": {
+      "mount": "LeftLeg",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_LeftLeg_Strider.fbx"
+    },
+    "SM_Allied_A_RightLeg_Standard": {
+      "mount": "RightLeg",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_RightLeg_Standard.fbx"
+    },
+    "SM_Allied_A_RightLeg_Stabilizer": {
+      "mount": "RightLeg",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_RightLeg_Stabilizer.fbx"
+    },
+    "SM_Allied_A_RightLeg_Armored": {
+      "mount": "RightLeg",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_RightLeg_Armored.fbx"
+    },
+    "SM_Allied_A_RightLeg_Spring": {
+      "mount": "RightLeg",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_RightLeg_Spring.fbx"
+    },
+    "SM_Allied_A_RightLeg_WideFoot": {
+      "mount": "RightLeg",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_RightLeg_WideFoot.fbx"
+    },
+    "SM_Allied_A_RightLeg_Strider": {
+      "mount": "RightLeg",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_RightLeg_Strider.fbx"
+    },
+    "SM_Allied_A_Thruster_TwinPod": {
+      "mount": "Thruster",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_Thruster_TwinPod.fbx"
+    },
+    "SM_Allied_A_Thruster_RingPair": {
+      "mount": "Thruster",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_Thruster_RingPair.fbx"
+    },
+    "SM_Allied_A_Thruster_Stack": {
+      "mount": "Thruster",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_Thruster_Stack.fbx"
+    },
+    "SM_Allied_A_Thruster_WideVane": {
+      "mount": "Thruster",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_Thruster_WideVane.fbx"
+    },
+    "SM_Allied_A_Thruster_QuadJet": {
+      "mount": "Thruster",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_Thruster_QuadJet.fbx"
+    },
+    "SM_Allied_A_Thruster_SurveyPack": {
+      "mount": "Thruster",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_Thruster_SurveyPack.fbx"
+    },
+    "SM_Allied_A_Weapon_Compact": {
+      "mount": "Weapon",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_Weapon_Compact.fbx"
+    },
+    "SM_Allied_A_Weapon_LongRail": {
+      "mount": "Weapon",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_Weapon_LongRail.fbx"
+    },
+    "SM_Allied_A_Weapon_HeavyBlock": {
+      "mount": "Weapon",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_Weapon_HeavyBlock.fbx"
+    },
+    "SM_Allied_A_Weapon_TwinBarrel": {
+      "mount": "Weapon",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_Weapon_TwinBarrel.fbx"
+    },
+    "SM_Allied_A_Weapon_TriPort": {
+      "mount": "Weapon",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_Weapon_TriPort.fbx"
+    },
+    "SM_Allied_A_Weapon_WideCoil": {
+      "mount": "Weapon",
+      "family": "A",
+      "fbx": "A/SM_Allied_A_Weapon_WideCoil.fbx"
+    },
+    "SM_Allied_B_Head_Cyclops": {
+      "mount": "Head",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_Head_Cyclops.fbx"
+    },
+    "SM_Allied_B_Head_Binocular": {
+      "mount": "Head",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_Head_Binocular.fbx"
+    },
+    "SM_Allied_B_Head_Panoramic": {
+      "mount": "Head",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_Head_Panoramic.fbx"
+    },
+    "SM_Allied_B_Head_Periscope": {
+      "mount": "Head",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_Head_Periscope.fbx"
+    },
+    "SM_Allied_B_Head_Armored": {
+      "mount": "Head",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_Head_Armored.fbx"
+    },
+    "SM_Allied_B_Head_SurveyMast": {
+      "mount": "Head",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_Head_SurveyMast.fbx"
+    },
+    "SM_Allied_B_Body_Standard": {
+      "mount": "Body",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_Body_Standard.fbx"
+    },
+    "SM_Allied_B_Body_Wedge": {
+      "mount": "Body",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_Body_Wedge.fbx"
+    },
+    "SM_Allied_B_Body_RollCage": {
+      "mount": "Body",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_Body_RollCage.fbx"
+    },
+    "SM_Allied_B_Body_HeavyPlate": {
+      "mount": "Body",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_Body_HeavyPlate.fbx"
+    },
+    "SM_Allied_B_Body_HeatBank": {
+      "mount": "Body",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_Body_HeatBank.fbx"
+    },
+    "SM_Allied_B_Body_FieldPack": {
+      "mount": "Body",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_Body_FieldPack.fbx"
+    },
+    "SM_Allied_B_LeftArm_Utility": {
+      "mount": "LeftArm",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_LeftArm_Utility.fbx"
+    },
+    "SM_Allied_B_LeftArm_Gripper": {
+      "mount": "LeftArm",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_LeftArm_Gripper.fbx"
+    },
+    "SM_Allied_B_LeftArm_Armored": {
+      "mount": "LeftArm",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_LeftArm_Armored.fbx"
+    },
+    "SM_Allied_B_LeftArm_Piston": {
+      "mount": "LeftArm",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_LeftArm_Piston.fbx"
+    },
+    "SM_Allied_B_LeftArm_LongReach": {
+      "mount": "LeftArm",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_LeftArm_LongReach.fbx"
+    },
+    "SM_Allied_B_LeftArm_Shield": {
+      "mount": "LeftArm",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_LeftArm_Shield.fbx"
+    },
+    "SM_Allied_B_RightArm_Utility": {
+      "mount": "RightArm",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_RightArm_Utility.fbx"
+    },
+    "SM_Allied_B_RightArm_Gripper": {
+      "mount": "RightArm",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_RightArm_Gripper.fbx"
+    },
+    "SM_Allied_B_RightArm_Armored": {
+      "mount": "RightArm",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_RightArm_Armored.fbx"
+    },
+    "SM_Allied_B_RightArm_Piston": {
+      "mount": "RightArm",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_RightArm_Piston.fbx"
+    },
+    "SM_Allied_B_RightArm_LongReach": {
+      "mount": "RightArm",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_RightArm_LongReach.fbx"
+    },
+    "SM_Allied_B_RightArm_Shield": {
+      "mount": "RightArm",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_RightArm_Shield.fbx"
+    },
+    "SM_Allied_B_LeftLeg_Standard": {
+      "mount": "LeftLeg",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_LeftLeg_Standard.fbx"
+    },
+    "SM_Allied_B_LeftLeg_Stabilizer": {
+      "mount": "LeftLeg",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_LeftLeg_Stabilizer.fbx"
+    },
+    "SM_Allied_B_LeftLeg_Armored": {
+      "mount": "LeftLeg",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_LeftLeg_Armored.fbx"
+    },
+    "SM_Allied_B_LeftLeg_Spring": {
+      "mount": "LeftLeg",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_LeftLeg_Spring.fbx"
+    },
+    "SM_Allied_B_LeftLeg_WideFoot": {
+      "mount": "LeftLeg",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_LeftLeg_WideFoot.fbx"
+    },
+    "SM_Allied_B_LeftLeg_Strider": {
+      "mount": "LeftLeg",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_LeftLeg_Strider.fbx"
+    },
+    "SM_Allied_B_RightLeg_Standard": {
+      "mount": "RightLeg",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_RightLeg_Standard.fbx"
+    },
+    "SM_Allied_B_RightLeg_Stabilizer": {
+      "mount": "RightLeg",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_RightLeg_Stabilizer.fbx"
+    },
+    "SM_Allied_B_RightLeg_Armored": {
+      "mount": "RightLeg",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_RightLeg_Armored.fbx"
+    },
+    "SM_Allied_B_RightLeg_Spring": {
+      "mount": "RightLeg",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_RightLeg_Spring.fbx"
+    },
+    "SM_Allied_B_RightLeg_WideFoot": {
+      "mount": "RightLeg",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_RightLeg_WideFoot.fbx"
+    },
+    "SM_Allied_B_RightLeg_Strider": {
+      "mount": "RightLeg",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_RightLeg_Strider.fbx"
+    },
+    "SM_Allied_B_Thruster_TwinPod": {
+      "mount": "Thruster",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_Thruster_TwinPod.fbx"
+    },
+    "SM_Allied_B_Thruster_RingPair": {
+      "mount": "Thruster",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_Thruster_RingPair.fbx"
+    },
+    "SM_Allied_B_Thruster_Stack": {
+      "mount": "Thruster",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_Thruster_Stack.fbx"
+    },
+    "SM_Allied_B_Thruster_WideVane": {
+      "mount": "Thruster",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_Thruster_WideVane.fbx"
+    },
+    "SM_Allied_B_Thruster_QuadJet": {
+      "mount": "Thruster",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_Thruster_QuadJet.fbx"
+    },
+    "SM_Allied_B_Thruster_SurveyPack": {
+      "mount": "Thruster",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_Thruster_SurveyPack.fbx"
+    },
+    "SM_Allied_B_Weapon_Compact": {
+      "mount": "Weapon",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_Weapon_Compact.fbx"
+    },
+    "SM_Allied_B_Weapon_LongRail": {
+      "mount": "Weapon",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_Weapon_LongRail.fbx"
+    },
+    "SM_Allied_B_Weapon_HeavyBlock": {
+      "mount": "Weapon",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_Weapon_HeavyBlock.fbx"
+    },
+    "SM_Allied_B_Weapon_TwinBarrel": {
+      "mount": "Weapon",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_Weapon_TwinBarrel.fbx"
+    },
+    "SM_Allied_B_Weapon_TriPort": {
+      "mount": "Weapon",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_Weapon_TriPort.fbx"
+    },
+    "SM_Allied_B_Weapon_WideCoil": {
+      "mount": "Weapon",
+      "family": "B",
+      "fbx": "B/SM_Allied_B_Weapon_WideCoil.fbx"
+    },
+    "SM_Allied_C_Head_Cyclops": {
+      "mount": "Head",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_Head_Cyclops.fbx"
+    },
+    "SM_Allied_C_Head_Binocular": {
+      "mount": "Head",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_Head_Binocular.fbx"
+    },
+    "SM_Allied_C_Head_Panoramic": {
+      "mount": "Head",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_Head_Panoramic.fbx"
+    },
+    "SM_Allied_C_Head_Periscope": {
+      "mount": "Head",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_Head_Periscope.fbx"
+    },
+    "SM_Allied_C_Head_Armored": {
+      "mount": "Head",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_Head_Armored.fbx"
+    },
+    "SM_Allied_C_Head_SurveyMast": {
+      "mount": "Head",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_Head_SurveyMast.fbx"
+    },
+    "SM_Allied_C_Body_Standard": {
+      "mount": "Body",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_Body_Standard.fbx"
+    },
+    "SM_Allied_C_Body_Wedge": {
+      "mount": "Body",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_Body_Wedge.fbx"
+    },
+    "SM_Allied_C_Body_RollCage": {
+      "mount": "Body",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_Body_RollCage.fbx"
+    },
+    "SM_Allied_C_Body_HeavyPlate": {
+      "mount": "Body",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_Body_HeavyPlate.fbx"
+    },
+    "SM_Allied_C_Body_HeatBank": {
+      "mount": "Body",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_Body_HeatBank.fbx"
+    },
+    "SM_Allied_C_Body_FieldPack": {
+      "mount": "Body",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_Body_FieldPack.fbx"
+    },
+    "SM_Allied_C_LeftArm_Utility": {
+      "mount": "LeftArm",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_LeftArm_Utility.fbx"
+    },
+    "SM_Allied_C_LeftArm_Gripper": {
+      "mount": "LeftArm",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_LeftArm_Gripper.fbx"
+    },
+    "SM_Allied_C_LeftArm_Armored": {
+      "mount": "LeftArm",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_LeftArm_Armored.fbx"
+    },
+    "SM_Allied_C_LeftArm_Piston": {
+      "mount": "LeftArm",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_LeftArm_Piston.fbx"
+    },
+    "SM_Allied_C_LeftArm_LongReach": {
+      "mount": "LeftArm",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_LeftArm_LongReach.fbx"
+    },
+    "SM_Allied_C_LeftArm_Shield": {
+      "mount": "LeftArm",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_LeftArm_Shield.fbx"
+    },
+    "SM_Allied_C_RightArm_Utility": {
+      "mount": "RightArm",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_RightArm_Utility.fbx"
+    },
+    "SM_Allied_C_RightArm_Gripper": {
+      "mount": "RightArm",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_RightArm_Gripper.fbx"
+    },
+    "SM_Allied_C_RightArm_Armored": {
+      "mount": "RightArm",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_RightArm_Armored.fbx"
+    },
+    "SM_Allied_C_RightArm_Piston": {
+      "mount": "RightArm",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_RightArm_Piston.fbx"
+    },
+    "SM_Allied_C_RightArm_LongReach": {
+      "mount": "RightArm",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_RightArm_LongReach.fbx"
+    },
+    "SM_Allied_C_RightArm_Shield": {
+      "mount": "RightArm",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_RightArm_Shield.fbx"
+    },
+    "SM_Allied_C_LeftLeg_Standard": {
+      "mount": "LeftLeg",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_LeftLeg_Standard.fbx"
+    },
+    "SM_Allied_C_LeftLeg_Stabilizer": {
+      "mount": "LeftLeg",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_LeftLeg_Stabilizer.fbx"
+    },
+    "SM_Allied_C_LeftLeg_Armored": {
+      "mount": "LeftLeg",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_LeftLeg_Armored.fbx"
+    },
+    "SM_Allied_C_LeftLeg_Spring": {
+      "mount": "LeftLeg",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_LeftLeg_Spring.fbx"
+    },
+    "SM_Allied_C_LeftLeg_WideFoot": {
+      "mount": "LeftLeg",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_LeftLeg_WideFoot.fbx"
+    },
+    "SM_Allied_C_LeftLeg_Strider": {
+      "mount": "LeftLeg",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_LeftLeg_Strider.fbx"
+    },
+    "SM_Allied_C_RightLeg_Standard": {
+      "mount": "RightLeg",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_RightLeg_Standard.fbx"
+    },
+    "SM_Allied_C_RightLeg_Stabilizer": {
+      "mount": "RightLeg",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_RightLeg_Stabilizer.fbx"
+    },
+    "SM_Allied_C_RightLeg_Armored": {
+      "mount": "RightLeg",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_RightLeg_Armored.fbx"
+    },
+    "SM_Allied_C_RightLeg_Spring": {
+      "mount": "RightLeg",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_RightLeg_Spring.fbx"
+    },
+    "SM_Allied_C_RightLeg_WideFoot": {
+      "mount": "RightLeg",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_RightLeg_WideFoot.fbx"
+    },
+    "SM_Allied_C_RightLeg_Strider": {
+      "mount": "RightLeg",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_RightLeg_Strider.fbx"
+    },
+    "SM_Allied_C_Thruster_TwinPod": {
+      "mount": "Thruster",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_Thruster_TwinPod.fbx"
+    },
+    "SM_Allied_C_Thruster_RingPair": {
+      "mount": "Thruster",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_Thruster_RingPair.fbx"
+    },
+    "SM_Allied_C_Thruster_Stack": {
+      "mount": "Thruster",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_Thruster_Stack.fbx"
+    },
+    "SM_Allied_C_Thruster_WideVane": {
+      "mount": "Thruster",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_Thruster_WideVane.fbx"
+    },
+    "SM_Allied_C_Thruster_QuadJet": {
+      "mount": "Thruster",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_Thruster_QuadJet.fbx"
+    },
+    "SM_Allied_C_Thruster_SurveyPack": {
+      "mount": "Thruster",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_Thruster_SurveyPack.fbx"
+    },
+    "SM_Allied_C_Weapon_Compact": {
+      "mount": "Weapon",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_Weapon_Compact.fbx"
+    },
+    "SM_Allied_C_Weapon_LongRail": {
+      "mount": "Weapon",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_Weapon_LongRail.fbx"
+    },
+    "SM_Allied_C_Weapon_HeavyBlock": {
+      "mount": "Weapon",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_Weapon_HeavyBlock.fbx"
+    },
+    "SM_Allied_C_Weapon_TwinBarrel": {
+      "mount": "Weapon",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_Weapon_TwinBarrel.fbx"
+    },
+    "SM_Allied_C_Weapon_TriPort": {
+      "mount": "Weapon",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_Weapon_TriPort.fbx"
+    },
+    "SM_Allied_C_Weapon_WideCoil": {
+      "mount": "Weapon",
+      "family": "C",
+      "fbx": "C/SM_Allied_C_Weapon_WideCoil.fbx"
+    }
+  }
+}

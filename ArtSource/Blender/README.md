@@ -23,3 +23,5 @@ NativeModules.blend는 18개 생물 프레임과 독립 메시 162개를 제공�
 ModuleFBX에는 A·B·C 계열의 Runner와 Sentinel 프레임을 골라 단독 메시 60개를 내보냈다. 프레임은 바닥 기준, 각 모듈은 호환 장착점 기준으로 내보내며 장착점의 프레임 상대 좌표는 NativeModuleExports.json에 있다. export_native_modules.py는 NativeModules.blend를 연 상태에서 실행하며 --frame으로 내보낼 프레임을 선택할 수 있다.
 
 Unreal의 L_Test_NativeModules는 독립 메시 60개를 임포트하고 여섯 생물 프레임에 네 장착점씩 배치한다. 각 Sentinel에는 같은 프레임과 호환되는 대체 생체기관을 배치했다. 실시간 장착 UI와 저장 및 전투 피해 연동은 별도다.
+
+Allied/ModuleFBX에는 아군 독립 메시 144개와 몸통 후보 기반 프레임 18개를 기록했다. L_Test_AlliedModules에서 계열당 2개 조립을 볼 수 있으며 후열은 같은 계열의 다른 머리·무장을 장착했다. 장착점 호환 범위는 A·B·C 및 슬롯별 초기 검증 규격이다.

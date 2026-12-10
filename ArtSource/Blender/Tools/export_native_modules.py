@@ -6,12 +6,17 @@ import sys
 from pathlib import Path
 
 import bpy
+from mathutils import Matrix
 
 
 def export_local_mesh(obj, path):
     # Export a temporary unparented object so a gallery placement or socket
     # offset cannot be baked into the mesh's attachment coordinates.
-    copy = bpy.data.objects.new(obj.name, obj.data)
+    copy = obj.copy()
+    copy.parent = None
+    copy.matrix_basis = Matrix.Identity(4)
+    copy.hide_viewport = False
+    copy.hide_render = False
     bpy.context.scene.collection.objects.link(copy)
     try:
         bpy.ops.object.select_all(action="DESELECT")
