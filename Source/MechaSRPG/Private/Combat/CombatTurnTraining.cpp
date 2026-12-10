@@ -320,6 +320,12 @@ void ACombatTurnTraining::RestoreSquadVictories(int64 Count)
 	UpdateReadout();
 }
 
+void ACombatTurnTraining::SetSquadDestination(const FText& Destination)
+{
+	SquadDestination = Destination;
+	UpdateReadout();
+}
+
 bool ACombatTurnTraining::TryToggleOpponentTactics()
 {
 	if (!bSelectingAssembly || !bAutomateUnitB || !bAllowOpponentTacticsSelection || !IsValid(OpponentCommandSet))
@@ -796,6 +802,10 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 				? (OpponentCommandSet->DisplayName.IsEmpty() ? OpponentCommandSet->GetName() : OpponentCommandSet->DisplayName.ToString())
 				: TEXT("Standard");
 			Supply += FString::Printf(TEXT("\n[L] Opponent tactics: %s"), *TacticsName);
+		}
+		if (!SquadDestination.IsEmpty())
+		{
+			Supply += FString::Printf(TEXT("\n[M] Sortie: %s"), *SquadDestination.ToString());
 		}
 		if (SquadVictories > 0)
 		{

@@ -10,6 +10,7 @@
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Outpost/OutpostSurveyDock.h"
+#include "Outpost/SurveyRegion.h"
 #include "Outpost/OutpostSortie.h"
 #include "Production/FactoryConstructionSite.h"
 #include "Production/FactoryStation.h"
@@ -31,12 +32,17 @@ void AOutpostCheckpoint::BeginPlay()
 			Sortie->CompleteReturn(SaveSlot);
 		}
 	}
+	if (IsValid(SurveyDock))
+	{
+		SurveyDock->OnRegionChanged.AddUObject(this, &AOutpostCheckpoint::RefreshSortieDestination);
+	}
 	GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this, [this]
 	{
 		if (!SaveSlot.IsEmpty() && UGameplayStatics::DoesSaveGameExist(SaveSlot, 0) && !RestoreCheckpoint())
 		{
 			UE_LOG(LogTemp, Warning, TEXT("Could not restore outpost checkpoint %s"), *SaveSlot);
 		}
+		RefreshSortieDestination();
 	}));
 	if (APlayerController* Player = GetWorld()->GetFirstPlayerController(); Player && Player->IsLocalController())
 	{
@@ -53,14 +59,27 @@ void AOutpostCheckpoint::BeginPlay()
 	}
 }
 
+bool AOutpostCheckpoint::IsRegionalSortieSelected() const
+{
+	return IsValid(SurveyDock) && !RegionalSortieRegion.IsNull() && !RegionalSquadLevel.IsNull()
+		&& SurveyDock->HasDevelopedRegion() && SurveyDock->GetSelectedRegionPath() == RegionalSortieRegion.ToSoftObjectPath();
+}
+
+void AOutpostCheckpoint::RefreshSortieDestination()
+{
+	if (IsValid(Training) && !SquadLevel.IsNull() && !ReturnLevel.IsNull())
+	{
+		const USurveyRegion* Region = IsRegionalSortieSelected() ? RegionalSortieRegion.Get() : nullptr;
+		Training->SetSquadDestination(Region ? Region->DisplayName : FText::FromString(TEXT("Standard squad battle")));
+	}
+}
+
 bool AOutpostCheckpoint::TryLaunchSquadSortie()
 {
 	const UAssemblyDefinition* Assembly = IsValid(Training) ? Training->GetDeployableAssembly() : nullptr;
 	UGameInstance* Instance = GetGameInstance();
 	UOutpostSortie* Sortie = Instance ? Instance->GetSubsystem<UOutpostSortie>() : nullptr;
-	const bool bRegionalSortie = IsValid(SurveyDock) && !RegionalSortieRegion.IsNull() && !RegionalSquadLevel.IsNull()
-		&& SurveyDock->HasDevelopedRegion() && SurveyDock->GetSelectedRegionPath() == RegionalSortieRegion.ToSoftObjectPath();
-	const TSoftObjectPtr<UWorld>& Destination = bRegionalSortie ? RegionalSquadLevel : SquadLevel;
+	const TSoftObjectPtr<UWorld>& Destination = IsRegionalSortieSelected() ? RegionalSquadLevel : SquadLevel;
 	if (!Assembly || !Sortie || Sortie->IsActive()
 		|| !FPackageName::DoesPackageExist(UWorld::RemovePIEPrefix(Destination.ToSoftObjectPath().GetLongPackageName()))
 		|| !FPackageName::DoesPackageExist(UWorld::RemovePIEPrefix(ReturnLevel.ToSoftObjectPath().GetLongPackageName()))

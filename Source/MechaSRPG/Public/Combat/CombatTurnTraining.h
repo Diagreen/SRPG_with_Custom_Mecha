@@ -63,6 +63,7 @@ public:
 	UCombatCommandSet* GetSortieOpponentCommands() const;
 	void RestoreSortieOpponentTactics(bool bAlternate);
 	void RestoreSquadVictories(int64 Count);
+	void SetSquadDestination(const FText& Destination);
 	int64 GetSquadVictories() const { return SquadVictories; }
 
 protected:
@@ -200,6 +201,7 @@ private:
 	bool bSelectingAssembly = false;
 	bool bUseAlternateOpponentTactics = false;
 	int64 SquadVictories = 0;
+	FText SquadDestination;
 	int32 SelectedAssemblyIndex = INDEX_NONE;
 	int32 SelectedMountIndex = INDEX_NONE;
 	TWeakObjectPtr<UResourceInventoryComponent> ObservedPartsStock;

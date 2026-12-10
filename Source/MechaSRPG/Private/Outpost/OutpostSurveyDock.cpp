@@ -175,6 +175,7 @@ bool AOutpostSurveyDock::TrySelectSurveyRegion(USurveyRegion* NewRegion)
 		return false;
 	}
 	SelectedRegion = NewRegion;
+	OnRegionChanged.Broadcast();
 	UpdateReadout(bVesselBuilt ? TEXT("Vessel ready") : TEXT("Ready to build"));
 	return true;
 }
@@ -243,6 +244,7 @@ bool AOutpostSurveyDock::TryDevelopRegion()
 		UpdateReadout(TEXT("Not enough development materials"));
 		return false;
 	}
+	OnRegionChanged.Broadcast();
 	UpdateReadout(TEXT("Region developed"));
 	return true;
 }

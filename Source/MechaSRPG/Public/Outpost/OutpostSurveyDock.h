@@ -42,6 +42,8 @@ public:
 	bool HasDevelopedRegion() const;
 	bool HasDevelopedPrimaryRegion() const;
 
+	FSimpleMulticastDelegate OnRegionChanged;
+
 	UFUNCTION(BlueprintPure, Category = "Survey")
 	bool HasBuiltVessel() const { return bVesselBuilt; }
 

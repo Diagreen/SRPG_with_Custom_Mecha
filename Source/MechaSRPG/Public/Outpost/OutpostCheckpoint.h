@@ -86,6 +86,8 @@ protected:
 
 private:
 	bool RestoreCheckpoint();
+	bool IsRegionalSortieSelected() const;
+	void RefreshSortieDestination();
 	bool SaveCheckpointStock(const TMap<FName, int32>& Stock, const TMap<FName, int64>& PendingRewards);
 	void CollectSortieRewardsFromInput();
 
