@@ -106,6 +106,9 @@ private:
 	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")
 	TArray<FName> FabricatedPartIds;
 
+	UPROPERTY(EditInstanceOnly, Category = "Training|Rewards")
+	TMap<FName, int32> VictoryRewards;
+
 	UPROPERTY(Transient)
 	TObjectPtr<UAssemblyDefinition> SelectedAssembly;
 
@@ -151,6 +154,8 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<APartDamageTarget> Winner;
+
+	bool bVictoryRewardsDeposited = false;
 
 	EDirectAttackResult LastReactionResult = EDirectAttackResult::InvalidAttack;
 	FTimerHandle OpponentActionTimer;

@@ -544,6 +544,13 @@ void ACombatTurnTraining::HandleTrainingDefeat(ACombatUnit* Unit)
 	Winner = Opponent;
 	GetWorldTimerManager().ClearTimer(OpponentActionTimer);
 	EndCombat();
+	if (Winner == UnitA && !VictoryRewards.IsEmpty() && IsValid(FabricatedPartStock))
+	{
+		if (UResourceInventoryComponent* Inventory = FabricatedPartStock->GetProductionInventory())
+		{
+			bVictoryRewardsDeposited = Inventory->TryExchange({}, VictoryRewards);
+		}
+	}
 	UpdateReadout();
 }
 
@@ -613,7 +620,25 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 	}
 	if (Winner)
 	{
-		Readout->SetText(FText::FromString(Winner == UnitA ? TEXT("Unit A wins") : TEXT("Unit B wins")));
+		FString Result = Winner == UnitA ? TEXT("Unit A wins") : TEXT("Unit B wins");
+		if (Winner == UnitA && !VictoryRewards.IsEmpty())
+		{
+			if (bVictoryRewardsDeposited)
+			{
+				TArray<FName> Resources;
+				VictoryRewards.GetKeys(Resources);
+				Resources.Sort(FNameLexicalLess());
+				for (FName Resource : Resources)
+				{
+					Result += FString::Printf(TEXT("\nStock +%d %s"), VictoryRewards.FindRef(Resource), *Resource.ToString());
+				}
+			}
+			else
+			{
+				Result += TEXT("\nReward deposit failed");
+			}
+		}
+		Readout->SetText(FText::FromString(Result));
 		return;
 	}
 	const ACombatUnit* Active = GetActiveUnit();
