@@ -48,6 +48,10 @@ void AOutpostSurveyDock::BeginPlay()
 			InputComponent->BindKey(EKeys::H, IE_Pressed, this, &AOutpostSurveyDock::BuildFromInput);
 			InputComponent->BindKey(EKeys::J, IE_Pressed, this, &AOutpostSurveyDock::DispatchFromInput);
 			InputComponent->BindKey(EKeys::K, IE_Pressed, this, &AOutpostSurveyDock::DevelopFromInput);
+			if (bAllowAutoSurvey)
+			{
+				InputComponent->BindKey(EKeys::Y, IE_Pressed, this, &AOutpostSurveyDock::ToggleAutoSurveyFromInput);
+			}
 		}
 	}
 }
@@ -118,6 +122,36 @@ const TMap<FName, int32>& AOutpostSurveyDock::GetSurveyYield() const
 	return bRegionDeveloped ? Region->DevelopedSurveyYield : Region->SurveyYield;
 }
 
+bool AOutpostSurveyDock::TrySetAutoSurveyEnabled(bool bEnabled)
+{
+	if (!bAllowAutoSurvey || !bVesselBuilt || bUnloadingCargo || (bEnabled && !IsSurveying() && !PendingCargo.IsEmpty()))
+	{
+		return false;
+	}
+	if (bAutoSurveyEnabled == bEnabled)
+	{
+		return true;
+	}
+	bAutoSurveyEnabled = bEnabled;
+	if (IsSurveying())
+	{
+		UpdateReadout(TEXT("Survey in progress"));
+		return true;
+	}
+	if (!bEnabled)
+	{
+		UpdateReadout(TEXT("Vessel ready"));
+		return true;
+	}
+	if (TryDispatchSurvey())
+	{
+		return true;
+	}
+	bAutoSurveyEnabled = false;
+	UpdateReadout(TEXT("Auto survey unavailable"));
+	return false;
+}
+
 bool AOutpostSurveyDock::TryDevelopRegion()
 {
 	if (bRegionDeveloped || IsSurveying() || bUnloadingCargo || !PendingCargo.IsEmpty())
@@ -178,8 +212,13 @@ void AOutpostSurveyDock::RestoreProgress(bool bBuilt, bool bSurveyed, bool bDeve
 
 void AOutpostSurveyDock::CompleteSurvey()
 {
+	GetWorldTimerManager().ClearTimer(SurveyTimer);
 	VesselMesh->SetVisibility(true);
-	TryUnloadCargo();
+	if (TryUnloadCargo() && bAutoSurveyEnabled && !TryDispatchSurvey())
+	{
+		bAutoSurveyEnabled = false;
+		UpdateReadout(TEXT("Auto survey unavailable"));
+	}
 }
 
 bool AOutpostSurveyDock::TryUnloadCargo()
@@ -188,6 +227,7 @@ bool AOutpostSurveyDock::TryUnloadCargo()
 	UResourceInventoryComponent* Inventory = GetInventory();
 	if (!Inventory || !Inventory->TryExchange({}, PendingCargo))
 	{
+		bAutoSurveyEnabled = false;
 		UpdateReadout(TEXT("Cargo waiting: [J] Retry unload"));
 		return false;
 	}
@@ -205,6 +245,11 @@ void AOutpostSurveyDock::BuildFromInput()
 void AOutpostSurveyDock::DispatchFromInput()
 {
 	TryDispatchSurvey();
+}
+
+void AOutpostSurveyDock::ToggleAutoSurveyFromInput()
+{
+	TrySetAutoSurveyEnabled(!bAutoSurveyEnabled);
 }
 
 void AOutpostSurveyDock::DevelopFromInput()
@@ -245,6 +290,10 @@ void AOutpostSurveyDock::UpdateReadout(const TCHAR* Status)
 	{
 		Text += TEXT("\nDevelopment cost:");
 		AppendResources(Region->DevelopmentCost);
+	}
+	if (bAllowAutoSurvey && bVesselBuilt)
+	{
+		Text += bAutoSurveyEnabled ? TEXT("\n[Y] Stop auto survey") : TEXT("\n[Y] Start auto survey");
 	}
 	Readout->SetText(FText::FromString(Text));
 }

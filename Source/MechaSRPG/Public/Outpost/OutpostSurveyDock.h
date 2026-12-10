@@ -26,6 +26,12 @@ public:
 	bool TryDispatchSurvey();
 
 	UFUNCTION(BlueprintCallable, Category = "Survey")
+	bool TrySetAutoSurveyEnabled(bool bEnabled);
+
+	UFUNCTION(BlueprintPure, Category = "Survey")
+	bool IsAutoSurveyEnabled() const { return bAutoSurveyEnabled; }
+
+	UFUNCTION(BlueprintCallable, Category = "Survey")
 	bool TryDevelopRegion();
 
 	UFUNCTION(BlueprintPure, Category = "Survey")
@@ -50,6 +56,7 @@ private:
 	UResourceInventoryComponent* GetInventory() const;
 	void BuildFromInput();
 	void DispatchFromInput();
+	void ToggleAutoSurveyFromInput();
 	void DevelopFromInput();
 	const TMap<FName, int32>& GetSurveyYield() const;
 	void CompleteSurvey();
@@ -71,11 +78,15 @@ private:
 	UPROPERTY(EditInstanceOnly, Category = "Survey")
 	TObjectPtr<AFactoryStation> StockSource;
 
+	UPROPERTY(EditInstanceOnly, Category = "Survey")
+	bool bAllowAutoSurvey = false;
+
 	UPROPERTY(Transient)
 	TMap<FName, int32> PendingCargo;
 
 	FTimerHandle SurveyTimer;
 	bool bVesselBuilt = false;
+	bool bAutoSurveyEnabled = false;
 	bool bUnloadingCargo = false;
 	bool bRegionSurveyed = false;
 	bool bRegionDeveloped = false;
