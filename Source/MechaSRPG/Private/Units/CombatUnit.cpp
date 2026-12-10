@@ -23,6 +23,16 @@ int32 ACombatUnit::GetTurnActionPointBudget(int32 BaseBudget) const
 	return static_cast<int32>(FMath::Min<int64>(MAX_int32, static_cast<int64>(FMath::Max(0, BaseBudget)) + Bonus));
 }
 
+bool ACombatUnit::TryAssignPilot(UPilotDefinition* NewPilot)
+{
+	if (bAssemblyLocked || !IsValid(NewPilot))
+	{
+		return false;
+	}
+	Pilot = NewPilot;
+	return true;
+}
+
 bool ACombatUnit::TryEquipAssembly(const UAssemblyDefinition* Assembly)
 {
 	TMap<FName, int32> NewHealth;

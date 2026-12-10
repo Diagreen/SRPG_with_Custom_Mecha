@@ -7,10 +7,12 @@
 
 class APartDamageTarget;
 class AFactoryStation;
+class AOutpostSurveyDock;
 class UAssemblyDefinition;
 class UAssemblyLoadoutSave;
 class UCurveFloat;
 class UPartDefinition;
+class UPilotDefinition;
 class UResourceInventoryComponent;
 class UTextRenderComponent;
 
@@ -77,6 +79,7 @@ private:
 	void RestoreTrainingAssembly();
 	void SaveTrainingAssembly() const;
 	bool HasFabricatedParts(const UAssemblyDefinition& Assembly) const;
+	bool IsDevelopedRegionPilotAvailable() const;
 	void RefreshFabricatedPartReadout();
 	APartDamageTarget* GetOpponent(const ACombatUnit* Unit) const;
 	void AttackLeft();
@@ -111,6 +114,12 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")
 	TArray<FName> FabricatedPartIds;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training|Pilot")
+	TObjectPtr<AOutpostSurveyDock> PilotUnlockDock;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training|Pilot")
+	TObjectPtr<UPilotDefinition> DevelopedRegionPilot;
 
 	UPROPERTY(EditInstanceOnly, Category = "Training|Rewards")
 	TMap<FName, int32> VictoryRewards;

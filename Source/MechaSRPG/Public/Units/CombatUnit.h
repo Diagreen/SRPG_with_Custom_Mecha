@@ -24,6 +24,7 @@ public:
 
 	int32 GetTurnActionPointBudget(int32 BaseBudget) const;
 	const UPilotDefinition* GetPilot() const { return Pilot.Get(); }
+	bool TryAssignPilot(UPilotDefinition* NewPilot);
 
 	// A loadout can only be replaced before this unit enters combat or takes damage.
 	bool TryEquipAssembly(const UAssemblyDefinition* Assembly);

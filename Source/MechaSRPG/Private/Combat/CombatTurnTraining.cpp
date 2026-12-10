@@ -10,6 +10,7 @@
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "MechaSRPG.h"
+#include "Outpost/OutpostSurveyDock.h"
 #include "Production/FactoryStation.h"
 #include "Production/ResourceInventoryComponent.h"
 #include "TimerManager.h"
@@ -216,6 +217,11 @@ bool ACombatTurnTraining::TryBeginTrainingCombat()
 		UpdateReadout(TEXT("Required parts unavailable"));
 		return false;
 	}
+	if (IsDevelopedRegionPilotAvailable() && (!IsValid(UnitA) || !UnitA->TryAssignPilot(DevelopedRegionPilot)))
+	{
+		UpdateReadout(TEXT("Pilot assignment unavailable"));
+		return false;
+	}
 	if (!StartConfiguredCombat())
 	{
 		return false;
@@ -225,6 +231,11 @@ bool ACombatTurnTraining::TryBeginTrainingCombat()
 	UpdateReadout();
 	ScheduleOpponentAction();
 	return true;
+}
+
+bool ACombatTurnTraining::IsDevelopedRegionPilotAvailable() const
+{
+	return IsValid(PilotUnlockDock) && IsValid(DevelopedRegionPilot) && PilotUnlockDock->HasDevelopedRegion();
 }
 
 bool ACombatTurnTraining::HasFabricatedParts(const UAssemblyDefinition& Assembly) const
@@ -722,6 +733,11 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 				? (OpponentCommandSet->DisplayName.IsEmpty() ? OpponentCommandSet->GetName() : OpponentCommandSet->DisplayName.ToString())
 				: TEXT("Standard");
 			Supply += FString::Printf(TEXT("\n[L] Opponent tactics: %s"), *TacticsName);
+		}
+		if (IsValid(PilotUnlockDock) && IsValid(DevelopedRegionPilot))
+		{
+			Supply += FString::Printf(TEXT("\nPilot: %s (%s)"), *DevelopedRegionPilot->DisplayName.ToString(),
+				IsDevelopedRegionPilotAvailable() ? TEXT("ready for deployment") : TEXT("requires region development"));
 		}
 		Readout->SetText(FText::FromString(FString::Printf(
 			TEXT("Loadout: %s%s%s\n[Left/Right] Preset  [Up/Down] Slot\n[, / .] Part  [Enter] Deploy%s"),
