@@ -61,10 +61,18 @@ bool FAssemblyDefinitionTest::RunTest(const FString& Parameters)
 	int32 HP = 0;
 	TestTrue(TEXT("Spawned unit has the assembly mount"), Unit->GetPartHealth(LeftId, HP));
 	TestEqual(TEXT("Mounted HP comes from the definition"), HP, 35);
+	Arm->MaxHealth = 45;
+	TestTrue(TEXT("Assembly can be applied before deployment"), Unit->TryEquipAssembly(Assembly));
+	TestTrue(TEXT("Re-equipped mount is queryable"), Unit->GetPartHealth(LeftId, HP));
+	TestEqual(TEXT("Re-equipping refreshes starting HP"), HP, 45);
+	Unit->BeginTurn(0);
 	TestEqual(TEXT("Assembly mount can take damage"), Unit->ApplyPartDamage(LeftId, 10), 10);
+	TestFalse(TEXT("Assembly is locked once the unit enters combat"), Unit->TryEquipAssembly(Assembly));
+	TestTrue(TEXT("Damaged mount remains queryable"), Unit->GetPartHealth(LeftId, HP));
+	TestEqual(TEXT("Loadout selection cannot repair combat damage"), HP, 35);
 	TestTrue(TEXT("Other mount remains independently queryable"), Unit->GetPartHealth(RightId, HP));
-	TestEqual(TEXT("Damage does not affect the other mount"), HP, 35);
-	TestEqual(TEXT("Combat does not mutate the shared part asset"), Arm->MaxHealth, 35);
+	TestEqual(TEXT("Damage does not affect the other mount"), HP, 45);
+	TestEqual(TEXT("Combat does not mutate the shared part asset"), Arm->MaxHealth, 45);
 	return true;
 }
 #endif

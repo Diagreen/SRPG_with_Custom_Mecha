@@ -41,6 +41,8 @@ cd SRPG_with_Custom_Mecha
 
 1인 훈련 맵의 두 유닛은 `MechaSRPG/Mecha/Units/DA_Unit_Training`을 시작 조립 데이터로 참조합니다. 이 에셋에서 몸통과 좌우 팔에 맞는 부품 에셋을 바꾸면 다음 플레이부터 부위 HP가 반영됩니다.
 
+`L_Test_LoadoutDuel`에서는 출격 전에 좌우 방향키로 조립을 고르고 `Enter`로 전투를 시작합니다. **Balanced**는 몸통 40 HP와 팔당 35 HP, **Armored**는 몸통 50 HP와 팔당 25 HP입니다. 선택할 때 유닛 A의 표시가 즉시 갱신되며, 출격한 뒤에는 조립이 고정됩니다.
+
 ## 디렉터리 구조
 
 ```

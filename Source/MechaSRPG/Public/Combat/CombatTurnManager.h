@@ -114,6 +114,8 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual bool ShouldStartCombatOnBeginPlay() const { return true; }
+	bool StartConfiguredCombat();
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void OnDirectReactionResolved(ACombatUnit* Shooter, ACombatUnit* Target, EDirectAttackResult Result) {}
 

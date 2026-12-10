@@ -5,6 +5,7 @@
 #include "CombatTurnTraining.generated.h"
 
 class APartDamageTarget;
+class UAssemblyDefinition;
 class UCurveFloat;
 class UTextRenderComponent;
 
@@ -40,8 +41,15 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Training")
 	void FinishTrainingTurn();
 
+	UFUNCTION(BlueprintCallable, Category = "Training|Assembly")
+	bool TrySelectTrainingAssembly(int32 Index);
+
+	UFUNCTION(BlueprintCallable, Category = "Training|Assembly")
+	bool TryBeginTrainingCombat();
+
 protected:
 	virtual void BeginPlay() override;
+	virtual bool ShouldStartCombatOnBeginPlay() const override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void OnDirectReactionResolved(ACombatUnit* Shooter, ACombatUnit* Target, EDirectAttackResult Result) override;
 
@@ -51,6 +59,7 @@ private:
 	void ExecuteOpponentAction();
 	bool TryApproachOpponent();
 	void FinishPlayerTurn();
+	void CycleTrainingAssembly(int32 Direction);
 	APartDamageTarget* GetOpponent(const ACombatUnit* Unit) const;
 	void AttackLeft();
 	void AttackRight();
@@ -69,6 +78,9 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Training")
 	TObjectPtr<APartDamageTarget> UnitB;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")
+	TArray<TObjectPtr<UAssemblyDefinition>> PlayerAssemblies;
 
 	UPROPERTY(EditInstanceOnly, Category = "Training")
 	TObjectPtr<ADestructibleCover> TrainingCover;
@@ -115,4 +127,6 @@ private:
 
 	EDirectAttackResult LastReactionResult = EDirectAttackResult::InvalidAttack;
 	FTimerHandle OpponentActionTimer;
+	bool bSelectingAssembly = false;
+	int32 SelectedAssemblyIndex = INDEX_NONE;
 };

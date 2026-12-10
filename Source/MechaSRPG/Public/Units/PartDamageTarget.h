@@ -20,6 +20,7 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void OnAssemblyChanged() override;
 	virtual void OnPartHealthChanged(FName PartId, int32 CurrentHP) override;
 
 private:

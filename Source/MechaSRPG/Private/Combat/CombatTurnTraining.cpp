@@ -1,4 +1,5 @@
 #include "Combat/CombatTurnTraining.h"
+#include "Assembly/AssemblyDefinition.h"
 #include "Combat/DestructibleCover.h"
 #include "Components/InputComponent.h"
 #include "Components/TextRenderComponent.h"
@@ -27,6 +28,11 @@ void ACombatTurnTraining::BeginPlay()
 	if (IsValid(UnitB) && UnitB != UnitA)
 	{
 		UnitB->OnCombatDisabled.AddDynamic(this, &ACombatTurnTraining::HandleTrainingDefeat);
+	}
+	bSelectingAssembly = !PlayerAssemblies.IsEmpty();
+	if (bSelectingAssembly)
+	{
+		CycleTrainingAssembly(1);
 	}
 	UpdateReadout();
 	ScheduleOpponentAction();
@@ -57,6 +63,50 @@ void ACombatTurnTraining::BeginPlay()
 		BindMove(EKeys::Left, FVector2D(0, 1));
 		BindMove(EKeys::Right, FVector2D(0, -1));
 	}
+}
+
+bool ACombatTurnTraining::ShouldStartCombatOnBeginPlay() const
+{
+	return PlayerAssemblies.IsEmpty();
+}
+
+bool ACombatTurnTraining::TrySelectTrainingAssembly(int32 Index)
+{
+	if (!bSelectingAssembly || !IsValid(UnitA) || !PlayerAssemblies.IsValidIndex(Index)
+		|| !UnitA->TryEquipAssembly(PlayerAssemblies[Index]))
+	{
+		return false;
+	}
+	SelectedAssemblyIndex = Index;
+	UpdateReadout();
+	return true;
+}
+
+void ACombatTurnTraining::CycleTrainingAssembly(int32 Direction)
+{
+	const int32 Count = PlayerAssemblies.Num();
+	int32 Index = SelectedAssemblyIndex;
+	for (int32 Checked = 0; Checked < Count; ++Checked)
+	{
+		Index = Index == INDEX_NONE ? (Direction > 0 ? 0 : Count - 1)
+			: (Index + Direction + Count) % Count;
+		if (TrySelectTrainingAssembly(Index))
+		{
+			return;
+		}
+	}
+}
+
+bool ACombatTurnTraining::TryBeginTrainingCombat()
+{
+	if (!bSelectingAssembly || !PlayerAssemblies.IsValidIndex(SelectedAssemblyIndex) || !StartConfiguredCombat())
+	{
+		return false;
+	}
+	bSelectingAssembly = false;
+	UpdateReadout();
+	ScheduleOpponentAction();
+	return true;
 }
 
 void ACombatTurnTraining::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -251,7 +301,11 @@ void ACombatTurnTraining::FinishTrainingTurn()
 
 void ACombatTurnTraining::FinishPlayerTurn()
 {
-	if (!IsAutomatedOpponentTurn())
+	if (bSelectingAssembly)
+	{
+		TryBeginTrainingCombat();
+	}
+	else if (!IsAutomatedOpponentTurn())
 	{
 		FinishTrainingTurn();
 	}
@@ -312,7 +366,14 @@ void ACombatTurnTraining::ReserveReaction()
 
 void ACombatTurnTraining::MoveByDirection(FVector2D Direction)
 {
-	if (!IsAutomatedOpponentTurn())
+	if (bSelectingAssembly)
+	{
+		if (Direction.Y != 0.0)
+		{
+			CycleTrainingAssembly(Direction.Y > 0.0 ? -1 : 1);
+		}
+	}
+	else if (!IsAutomatedOpponentTurn())
 	{
 		TryMoveDirection(Direction);
 	}
@@ -320,6 +381,16 @@ void ACombatTurnTraining::MoveByDirection(FVector2D Direction)
 
 void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 {
+	if (bSelectingAssembly)
+	{
+		const UAssemblyDefinition* Choice = PlayerAssemblies.IsValidIndex(SelectedAssemblyIndex)
+			? PlayerAssemblies[SelectedAssemblyIndex].Get() : nullptr;
+		const FString Name = Choice
+			? (Choice->DisplayName.IsEmpty() ? Choice->GetName() : Choice->DisplayName.ToString())
+			: TEXT("No valid loadout");
+		Readout->SetText(FText::FromString(FString::Printf(TEXT("Loadout: %s\n[Left/Right] Select  [Enter] Deploy"), *Name)));
+		return;
+	}
 	if (Winner)
 	{
 		Readout->SetText(FText::FromString(Winner == UnitA ? TEXT("Unit A wins") : TEXT("Unit B wins")));

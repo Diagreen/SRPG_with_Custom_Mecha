@@ -25,7 +25,15 @@ ACombatTurnManager::ACombatTurnManager()
 void ACombatTurnManager::BeginPlay()
 {
 	Super::BeginPlay();
-	StartCombat(StartingRoster);
+	if (ShouldStartCombatOnBeginPlay())
+	{
+		StartConfiguredCombat();
+	}
+}
+
+bool ACombatTurnManager::StartConfiguredCombat()
+{
+	return StartCombat(StartingRoster);
 }
 
 void ACombatTurnManager::EndPlay(const EEndPlayReason::Type EndPlayReason)

@@ -29,5 +29,8 @@ public:
 	bool TryBuildStartingHealth(TMap<FName, int32>& OutHealth) const;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly")
+	FText DisplayName;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly")
 	TArray<FAssemblyMount> Mounts;
 };

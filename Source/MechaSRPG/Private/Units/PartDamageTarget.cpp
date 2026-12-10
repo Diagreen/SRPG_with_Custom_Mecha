@@ -61,6 +61,14 @@ void APartDamageTarget::HitLeft()
 	FireAt(LeftMount);
 }
 
+void APartDamageTarget::OnAssemblyChanged()
+{
+	int32 HP = 0;
+	LeftArm->SetVisibility(GetPartHealth(LeftMount, HP));
+	RightArm->SetVisibility(GetPartHealth(RightMount, HP));
+	UpdateDisplay();
+}
+
 void APartDamageTarget::HitRight()
 {
 	FireAt(RightMount);

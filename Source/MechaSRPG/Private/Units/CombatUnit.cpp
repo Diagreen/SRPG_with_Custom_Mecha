@@ -12,7 +12,21 @@ ACombatUnit::ACombatUnit()
 
 void ACombatUnit::BeginTurn(int32 ActionPointBudget)
 {
+	bAssemblyLocked = true;
 	ActionPoints = IsCombatDisabled() ? 0 : FMath::Max(0, ActionPointBudget);
+}
+
+bool ACombatUnit::TryEquipAssembly(const UAssemblyDefinition* Assembly)
+{
+	TMap<FName, int32> NewHealth;
+	if (bAssemblyLocked || !IsValid(Assembly) || !Assembly->TryBuildStartingHealth(NewHealth)
+		|| (!CriticalMount.IsNone() && !NewHealth.Contains(CriticalMount)))
+	{
+		return false;
+	}
+	PartHealth = MoveTemp(NewHealth);
+	OnAssemblyChanged();
+	return true;
 }
 
 bool ACombatUnit::TrySpendActionPoints(int32 Cost)
@@ -32,7 +46,7 @@ void ACombatUnit::PostInitializeComponents()
 	PartHealth.Reset();
 	if (StartingAssembly)
 	{
-		if (StartingAssembly->TryBuildStartingHealth(PartHealth))
+		if (TryEquipAssembly(StartingAssembly))
 		{
 			return;
 		}
@@ -71,6 +85,7 @@ int32 ACombatUnit::ApplyPartDamage(FName PartId, int32 Damage)
 	}
 
 	const int32 AppliedDamage = FMath::Min(Damage, *Health);
+	bAssemblyLocked = true;
 	*Health -= AppliedDamage;
 	const int32 RemainingHealth = *Health;
 	const bool bCombatDisabled = RemainingHealth == 0 && PartId == CriticalMount;

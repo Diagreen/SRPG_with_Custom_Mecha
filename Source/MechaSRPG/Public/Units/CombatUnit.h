@@ -21,6 +21,9 @@ public:
 	// The turn controller supplies the calculated budget for this unit.
 	void BeginTurn(int32 ActionPointBudget);
 
+	// A loadout can only be replaced before this unit enters combat or takes damage.
+	bool TryEquipAssembly(const UAssemblyDefinition* Assembly);
+
 	UFUNCTION(BlueprintPure, Category = "Combat|Action Points")
 	int32 GetActionPoints() const { return ActionPoints; }
 
@@ -44,6 +47,7 @@ public:
 
 protected:
 	virtual void PostInitializeComponents() override;
+	virtual void OnAssemblyChanged() {}
 
 	// Called after a hit removes HP, including the hit that destroys a part.
 	virtual void OnPartHealthChanged(FName PartId, int32 CurrentHP) {}
@@ -71,4 +75,6 @@ private:
 
 	UPROPERTY(Transient)
 	int32 ActionPoints = 0;
+
+	bool bAssemblyLocked = false;
 };
