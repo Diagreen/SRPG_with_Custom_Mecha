@@ -10,23 +10,39 @@ class MECHASRPG_API FConveyorNetwork
 public:
 	static constexpr int32 SlotsPerCell = 4;
 
-	bool AddCell(FIntPoint Location, FIntPoint Incoming, FIntPoint Outgoing);
+	bool AddCell(FIntPoint Location, FIntPoint Incoming, FIntPoint Outgoing,
+		FIntPoint OtherIncoming = FIntPoint::ZeroValue, FIntPoint OtherOutgoing = FIntPoint::ZeroValue);
 	bool TryLoadFrom(FIntPoint Location, FName Resource, UResourceInventoryComponent& Source);
 	bool TryUnloadInto(FIntPoint Location, UResourceInventoryComponent& Destination);
 	void Advance();
 	FName GetItem(FIntPoint Location, int32 Slot) const;
+	FIntPoint GetItemDirection(FIntPoint Location, int32 Slot) const;
 
 private:
+	struct FSlot
+	{
+		FName Resource;
+		FIntPoint Incoming = FIntPoint::ZeroValue;
+	};
+
 	struct FCell
 	{
-		FIntPoint Incoming = FIntPoint::ZeroValue;
-		FIntPoint Outgoing = FIntPoint::ZeroValue;
-		FName Items[SlotsPerCell] = {};
+		FIntPoint Incoming[2] = {};
+		FIntPoint Outgoing[2] = {};
+		FSlot Items[SlotsPerCell] = {};
+		uint8 InputCount = 1;
+		uint8 OutputCount = 1;
+		uint8 PreferredInput = 0;
+		uint8 PreferredOutput = 0;
+
+		int32 InputIndex(FIntPoint Direction) const;
+		int32 OutputIndex(FIntPoint Direction) const;
 	};
 
 	using FCellMap = TMap<FIntPoint, FCell>;
 
-	const FCell* FindDownstream(FIntPoint Location, const FCell& Source) const;
+	int32 ChooseOutput(FIntPoint Location, const FCell& Source) const;
+	bool HasDownstream(FIntPoint Location, const FCell& Source) const;
 	bool HasUpstream(FIntPoint Location, const FCell& Destination) const;
 
 	FCellMap Cells;

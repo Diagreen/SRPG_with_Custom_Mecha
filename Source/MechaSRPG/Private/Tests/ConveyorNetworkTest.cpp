@@ -96,4 +96,85 @@ bool FConveyorBackpressureTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FConveyorJunctionTest, "MechaSRPG.Logistics.SplitAndMerge",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FConveyorJunctionTest::RunTest(const FString& Parameters)
+{
+	const FIntPoint East(1, 0);
+	const FIntPoint North(0, 1);
+	const FIntPoint Junction(0, 0);
+	const FName Ore(TEXT("Ore"));
+	const FName Alloy(TEXT("Alloy"));
+	UResourceInventoryComponent* Source = NewObject<UResourceInventoryComponent>();
+	UResourceInventoryComponent* Output = NewObject<UResourceInventoryComponent>();
+	Source->TryExchange({}, {{Ore, 4}});
+
+	FConveyorNetwork Split;
+	TestTrue(TEXT("Create a two-output splitter"), Split.AddCell(Junction, East, East, FIntPoint::ZeroValue, North));
+	TestTrue(TEXT("Connect the east branch"), Split.AddCell(East, East, East));
+	TestTrue(TEXT("Connect the north branch"), Split.AddCell(North, North, North));
+	TArray<FIntPoint> Destinations;
+	for (int32 Tick = 0; Tick < 25; ++Tick)
+	{
+		Split.TryLoadFrom(Junction, Ore, *Source);
+		Split.Advance();
+		for (const FIntPoint Branch : {East, North})
+		{
+			if (Split.TryUnloadInto(Branch, *Output))
+			{
+				Destinations.Add(Branch);
+			}
+		}
+	}
+	const TArray<FIntPoint> ExpectedDestinations{East, North, East, North};
+	TestTrue(TEXT("Open branches alternate"), Destinations == ExpectedDestinations);
+	TestEqual(TEXT("All four items arrive exactly once"), Output->GetStock(Ore), 4);
+
+	FConveyorNetwork BlockedSplit;
+	TestTrue(TEXT("Create an east output before its splitter"), BlockedSplit.AddCell(East, East, East));
+	Source->TryExchange({}, {{Ore, 6}});
+	for (int32 Item = 0; Item < 4; ++Item)
+	{
+		TestTrue(TEXT("Fill the east output"), BlockedSplit.TryLoadFrom(East, Ore, *Source));
+		for (int32 Tick = 0; Tick < 4; ++Tick)
+		{
+			BlockedSplit.Advance();
+		}
+	}
+	BlockedSplit.AddCell(Junction, East, East, FIntPoint::ZeroValue, North);
+	BlockedSplit.AddCell(North, North, North);
+	for (int32 Tick = 0; Tick < 20; ++Tick)
+	{
+		BlockedSplit.TryLoadFrom(Junction, Ore, *Source);
+		BlockedSplit.Advance();
+		BlockedSplit.TryUnloadInto(North, *Output);
+	}
+	TestEqual(TEXT("Blocked preferred branch does not stop the open branch"), Output->GetStock(Ore), 6);
+	TestEqual(TEXT("The full branch retains its original item"), BlockedSplit.GetItem(East, 0), Ore);
+
+	FConveyorNetwork Merge;
+	const FIntPoint West = East * -1;
+	const FIntPoint South = North * -1;
+	Merge.AddCell(South, North, North);
+	Merge.AddCell(West, East, East);
+	TestTrue(TEXT("Create a two-input merger"), Merge.AddCell(Junction, East, East, North));
+	Source->TryExchange({}, {{Ore, 3}, {Alloy, 3}});
+	TArray<FName> Merged;
+	for (int32 Tick = 0; Tick < 40; ++Tick)
+	{
+		Merge.TryLoadFrom(West, Ore, *Source);
+		Merge.TryLoadFrom(South, Alloy, *Source);
+		Merge.Advance();
+		const FName Item = Merge.GetItem(Junction, 3);
+		if (Merge.TryUnloadInto(Junction, *Output))
+		{
+			Merged.Add(Item);
+		}
+	}
+	const TArray<FName> ExpectedMerge{Ore, Alloy, Ore, Alloy, Ore, Alloy};
+	TestTrue(TEXT("Competing inputs alternate without loss or duplication"), Merged == ExpectedMerge);
+	return true;
+}
+
 #endif

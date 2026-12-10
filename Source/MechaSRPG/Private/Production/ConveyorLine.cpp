@@ -45,7 +45,7 @@ void AConveyorLine::BeginPlay()
 	Super::BeginPlay();
 	for (const FConveyorCellPlacement& Tile : Layout)
 	{
-		if (!Network.AddCell(Tile.Cell, Tile.Incoming, Tile.Outgoing))
+		if (!Network.AddCell(Tile.Cell, Tile.Incoming, Tile.Outgoing, Tile.OtherIncoming, Tile.OtherOutgoing))
 		{
 			Readout->SetText(FText::FromString(TEXT("Invalid belt layout")));
 			return;
@@ -121,7 +121,7 @@ void AConveyorLine::UpdateItems()
 				continue;
 			}
 			const double Along = ((Slot + 0.5) / FConveyorNetwork::SlotsPerCell - 0.5) * CellSize;
-			const FIntPoint Direction = Along < 0 ? Tile.Incoming : Tile.Outgoing;
+			const FIntPoint Direction = Network.GetItemDirection(Tile.Cell, Slot);
 			const FVector Position = CellCenter(Tile.Cell) + FVector(Direction.X * Along, Direction.Y * Along, ItemHeight);
 			Transforms.Emplace(FQuat::Identity, Position, FVector(0.22));
 		}
