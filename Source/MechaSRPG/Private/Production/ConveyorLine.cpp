@@ -3,6 +3,7 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "MechaSRPG.h"
+#include "Production/ConveyorProcessor.h"
 #include "Production/ResourceInventoryComponent.h"
 
 namespace
@@ -100,8 +101,15 @@ UResourceInventoryComponent* AConveyorLine::FindPortInventory(AActor* Facility, 
 	}
 	const FIntPoint PortCell = Cell + (bSupply ? Tile->Incoming * -1 : Tile->Outgoing);
 	const FVector PortLocation = GetActorTransform().TransformPosition(CellCenter(PortCell));
-	return FVector::DistSquared2D(PortLocation, Facility->GetActorLocation()) <= 1.0
-		? Facility->FindComponentByClass<UResourceInventoryComponent>() : nullptr;
+	if (FVector::DistSquared2D(PortLocation, Facility->GetActorLocation()) > 1.0)
+	{
+		return nullptr;
+	}
+	if (AConveyorProcessor* Processor = Cast<AConveyorProcessor>(Facility))
+	{
+		return bSupply ? Processor->GetOutputInventory() : Processor->GetInputInventory();
+	}
+	return Facility->FindComponentByClass<UResourceInventoryComponent>();
 }
 
 FVector AConveyorLine::CellCenter(FIntPoint Cell) const
