@@ -13,6 +13,22 @@ const FName APartDamageTarget::LeftMount(TEXT("Arm_Left"));
 const FName APartDamageTarget::RightMount(TEXT("Arm_Right"));
 const FName APartDamageTarget::BodyMount(TEXT("Body"));
 
+FName APartDamageTarget::ResolveTrainingMount(const ACombatUnit* Target, FName Mount)
+{
+	if (const APartDamageTarget* Training = Cast<APartDamageTarget>(Target))
+	{
+		if (Mount == LeftMount && !Training->LeftTrainingMount.IsNone())
+		{
+			return Training->LeftTrainingMount;
+		}
+		if (Mount == RightMount && !Training->RightTrainingMount.IsNone())
+		{
+			return Training->RightTrainingMount;
+		}
+	}
+	return Mount;
+}
+
 APartDamageTarget::APartDamageTarget()
 {
 	StartingPartHealth.Add(LeftMount, 30);
@@ -58,7 +74,7 @@ void APartDamageTarget::BeginPlay()
 
 void APartDamageTarget::HitLeft()
 {
-	FireAt(LeftMount);
+	FireAt(ResolveTrainingMount(this, LeftMount));
 }
 
 void APartDamageTarget::OnAssemblyChanged()
@@ -72,7 +88,7 @@ void APartDamageTarget::OnAssemblyChanged()
 
 void APartDamageTarget::HitRight()
 {
-	FireAt(RightMount);
+	FireAt(ResolveTrainingMount(this, RightMount));
 }
 
 void APartDamageTarget::FireAt(FName Mount)
@@ -109,9 +125,13 @@ void APartDamageTarget::UpdateDisplay()
 {
 	int32 Left = 0;
 	int32 Right = 0;
-	GetPartHealth(LeftMount, Left);
-	GetPartHealth(RightMount, Right);
-	FString Status = FString::Printf(TEXT("[1] L: %d     [2] R: %d"), Left, Right);
+	const FName LeftTarget = ResolveTrainingMount(this, LeftMount);
+	const FName RightTarget = ResolveTrainingMount(this, RightMount);
+	GetPartHealth(LeftTarget, Left);
+	GetPartHealth(RightTarget, Right);
+	const FString LeftLabel = LeftTarget == LeftMount ? TEXT("L") : LeftTarget.ToString();
+	const FString RightLabel = RightTarget == RightMount ? TEXT("R") : RightTarget.ToString();
+	FString Status = FString::Printf(TEXT("[1] %s: %d     [2] %s: %d"), *LeftLabel, Left, *RightLabel, Right);
 	int32 BodyHealth = 0;
 	if (GetPartHealth(BodyMount, BodyHealth))
 	{

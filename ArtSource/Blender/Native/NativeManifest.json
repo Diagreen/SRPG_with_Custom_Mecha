@@ -1,0 +1,1857 @@
+{
+  "asset_count": 108,
+  "coordinate_system": "Z up, local -Y front, meters, origin at ground level",
+  "source": "Native.blend",
+  "representative_exports": {
+    "A": {
+      "asset": "SM_Native_A_Runner_ThroatSac",
+      "fbx": "SM_Native_A.fbx"
+    },
+    "B": {
+      "asset": "SM_Native_B_Crawler_Probe",
+      "fbx": "SM_Native_B.fbx"
+    },
+    "C": {
+      "asset": "SM_Native_C_Sentinel_DorsalCluster",
+      "fbx": "SM_Native_C.fbx"
+    }
+  },
+  "assets": [
+    {
+      "asset": "SM_Native_A_Runner_ThroatSac",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Runner",
+      "limb_count": 4,
+      "organ": "ThroatSac",
+      "organ_description": "single external throat bladder",
+      "dimensions_m": [
+        1.2404,
+        3.4826,
+        1.4789
+      ],
+      "vertices": 3593,
+      "faces": 3785,
+      "geometry_sha256": "3b553e8cad8d5263e6f9152aa2176d99985bc42f7f7a199f97878d4ef665fbf7"
+    },
+    {
+      "asset": "SM_Native_A_Runner_DorsalCluster",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Runner",
+      "limb_count": 4,
+      "organ": "DorsalCluster",
+      "organ_description": "paired dorsal bladder clusters",
+      "dimensions_m": [
+        1.2404,
+        3.4826,
+        1.6523
+      ],
+      "vertices": 4243,
+      "faces": 4505,
+      "geometry_sha256": "852a25abc901132b90da0bcaaf6017449b200cd13e008b49eb56578e06aa5636"
+    },
+    {
+      "asset": "SM_Native_A_Runner_ShearCrest",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Runner",
+      "limb_count": 4,
+      "organ": "ShearCrest",
+      "organ_description": "paired sagittal shears",
+      "dimensions_m": [
+        1.2404,
+        3.4826,
+        1.8082
+      ],
+      "vertices": 3517,
+      "faces": 3681,
+      "geometry_sha256": "ba5024e9f41198af77d3a6bf7153a7e48974042fb81559c667f6297b5f79e708"
+    },
+    {
+      "asset": "SM_Native_A_Runner_Probe",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Runner",
+      "limb_count": 4,
+      "organ": "Probe",
+      "organ_description": "extended segmented sensory proboscis",
+      "dimensions_m": [
+        1.2404,
+        4.1856,
+        1.4789
+      ],
+      "vertices": 3555,
+      "faces": 3706,
+      "geometry_sha256": "e9d972a5bcb1e4b48718da4ee04214ddf72c23dadce1512d99922e814fb30028"
+    },
+    {
+      "asset": "SM_Native_A_Runner_Hook",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Runner",
+      "limb_count": 4,
+      "organ": "Hook",
+      "organ_description": "recurved lateral grasping hooks",
+      "dimensions_m": [
+        1.2404,
+        3.4826,
+        1.4789
+      ],
+      "vertices": 3535,
+      "faces": 3699,
+      "geometry_sha256": "9160fa04c0ad1b45efd8852c1a2dcac60d2fb3a9dfe9bc1975ec82eac411a054"
+    },
+    {
+      "asset": "SM_Native_A_Runner_MaceTail",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Runner",
+      "limb_count": 4,
+      "organ": "MaceTail",
+      "organ_description": "long club-ended tail",
+      "dimensions_m": [
+        1.2404,
+        4.005,
+        1.4789
+      ],
+      "vertices": 3593,
+      "faces": 3785,
+      "geometry_sha256": "6d480fad9cddda74a4eb16b04a1993499875d76a1f4b835408094bb23bec659a"
+    },
+    {
+      "asset": "SM_Native_A_Crawler_ThroatSac",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Crawler",
+      "limb_count": 4,
+      "organ": "ThroatSac",
+      "organ_description": "single external throat bladder",
+      "dimensions_m": [
+        1.5667,
+        3.3531,
+        1.2167
+      ],
+      "vertices": 3593,
+      "faces": 3785,
+      "geometry_sha256": "e7da33003c400199195acf65d1b560ad7b9f8efd8a3ca7153cd5a203aae185d9"
+    },
+    {
+      "asset": "SM_Native_A_Crawler_DorsalCluster",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Crawler",
+      "limb_count": 4,
+      "organ": "DorsalCluster",
+      "organ_description": "paired dorsal bladder clusters",
+      "dimensions_m": [
+        1.5667,
+        3.3531,
+        1.2167
+      ],
+      "vertices": 4243,
+      "faces": 4505,
+      "geometry_sha256": "254b5a835668b90a63ad2730d1ce5c481aced437cd3df129e31234591fa8c9c7"
+    },
+    {
+      "asset": "SM_Native_A_Crawler_ShearCrest",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Crawler",
+      "limb_count": 4,
+      "organ": "ShearCrest",
+      "organ_description": "paired sagittal shears",
+      "dimensions_m": [
+        1.5667,
+        3.3531,
+        1.2167
+      ],
+      "vertices": 3517,
+      "faces": 3681,
+      "geometry_sha256": "31d7f6b631139642c918d5018b5bda2dc36dc568ccd4623dc5335750ff5400c8"
+    },
+    {
+      "asset": "SM_Native_A_Crawler_Probe",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Crawler",
+      "limb_count": 4,
+      "organ": "Probe",
+      "organ_description": "extended segmented sensory proboscis",
+      "dimensions_m": [
+        1.5667,
+        4.03,
+        1.2167
+      ],
+      "vertices": 3555,
+      "faces": 3706,
+      "geometry_sha256": "95daf33270eaf8a6c4d908dacf9e64dc0cab5ac4cdf0327f3ea3acb68a0a1cdd"
+    },
+    {
+      "asset": "SM_Native_A_Crawler_Hook",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Crawler",
+      "limb_count": 4,
+      "organ": "Hook",
+      "organ_description": "recurved lateral grasping hooks",
+      "dimensions_m": [
+        1.5667,
+        3.3663,
+        1.2167
+      ],
+      "vertices": 3535,
+      "faces": 3699,
+      "geometry_sha256": "4e844b3289af2d2f8ac4e7f2af7415a68b50859df5338d41272bc53006b92aaa"
+    },
+    {
+      "asset": "SM_Native_A_Crawler_MaceTail",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Crawler",
+      "limb_count": 4,
+      "organ": "MaceTail",
+      "organ_description": "long club-ended tail",
+      "dimensions_m": [
+        1.5667,
+        3.8554,
+        1.2167
+      ],
+      "vertices": 3593,
+      "faces": 3785,
+      "geometry_sha256": "44f6a546ec89eb4e34b9379f5defa9dadbe973346abf83226980263844f30b8e"
+    },
+    {
+      "asset": "SM_Native_A_Burrower_ThroatSac",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Burrower",
+      "limb_count": 4,
+      "organ": "ThroatSac",
+      "organ_description": "single external throat bladder",
+      "dimensions_m": [
+        1.3686,
+        3.8712,
+        1.3514
+      ],
+      "vertices": 3593,
+      "faces": 3785,
+      "geometry_sha256": "81b4369ceb2931a5c919b280c87701a02984b1cc0656669ba16312722b66a76e"
+    },
+    {
+      "asset": "SM_Native_A_Burrower_DorsalCluster",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Burrower",
+      "limb_count": 4,
+      "organ": "DorsalCluster",
+      "organ_description": "paired dorsal bladder clusters",
+      "dimensions_m": [
+        1.3686,
+        3.8712,
+        1.3514
+      ],
+      "vertices": 4243,
+      "faces": 4505,
+      "geometry_sha256": "61a73836e8eed76b6a2ad8750269c62dd26c0ac4026e49e35991be69d21c1d09"
+    },
+    {
+      "asset": "SM_Native_A_Burrower_ShearCrest",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Burrower",
+      "limb_count": 4,
+      "organ": "ShearCrest",
+      "organ_description": "paired sagittal shears",
+      "dimensions_m": [
+        1.3686,
+        3.8712,
+        1.3514
+      ],
+      "vertices": 3517,
+      "faces": 3681,
+      "geometry_sha256": "ce3ce5d5cc71e8511161aaf42a659dbf53046051612a3d2034fec1886efa1895"
+    },
+    {
+      "asset": "SM_Native_A_Burrower_Probe",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Burrower",
+      "limb_count": 4,
+      "organ": "Probe",
+      "organ_description": "extended segmented sensory proboscis",
+      "dimensions_m": [
+        1.3686,
+        4.6526,
+        1.3514
+      ],
+      "vertices": 3555,
+      "faces": 3706,
+      "geometry_sha256": "cb5483bc6179a67b221c16876def942ac6c1166092367c6005f27456fb1147ad"
+    },
+    {
+      "asset": "SM_Native_A_Burrower_Hook",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Burrower",
+      "limb_count": 4,
+      "organ": "Hook",
+      "organ_description": "recurved lateral grasping hooks",
+      "dimensions_m": [
+        1.3686,
+        3.8712,
+        1.3514
+      ],
+      "vertices": 3535,
+      "faces": 3699,
+      "geometry_sha256": "f69250011302fcd5a4da691a4b92b9981a0da4f25ae46b1685220d94231ef620"
+    },
+    {
+      "asset": "SM_Native_A_Burrower_MaceTail",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Burrower",
+      "limb_count": 4,
+      "organ": "MaceTail",
+      "organ_description": "long club-ended tail",
+      "dimensions_m": [
+        1.3686,
+        4.4536,
+        1.3514
+      ],
+      "vertices": 3593,
+      "faces": 3785,
+      "geometry_sha256": "ce3f8e18b186b728c0cfa8c6c5bcba0a1196f6512e65c17c057c1b750307d976"
+    },
+    {
+      "asset": "SM_Native_A_Pouncer_ThroatSac",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Pouncer",
+      "limb_count": 4,
+      "organ": "ThroatSac",
+      "organ_description": "single external throat bladder",
+      "dimensions_m": [
+        1.287,
+        2.997,
+        1.6616
+      ],
+      "vertices": 3593,
+      "faces": 3785,
+      "geometry_sha256": "858002e2294514c0ed0a84c6fc311e424307b6a50773f35bdea313caf74944e2"
+    },
+    {
+      "asset": "SM_Native_A_Pouncer_DorsalCluster",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Pouncer",
+      "limb_count": 4,
+      "organ": "DorsalCluster",
+      "organ_description": "paired dorsal bladder clusters",
+      "dimensions_m": [
+        1.287,
+        2.997,
+        1.9844
+      ],
+      "vertices": 4243,
+      "faces": 4505,
+      "geometry_sha256": "a51eed94b092d9ae8f70ee062e720903dbd457a0e18fb9b3822a03c4846b76ae"
+    },
+    {
+      "asset": "SM_Native_A_Pouncer_ShearCrest",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Pouncer",
+      "limb_count": 4,
+      "organ": "ShearCrest",
+      "organ_description": "paired sagittal shears",
+      "dimensions_m": [
+        1.287,
+        2.997,
+        2.1689
+      ],
+      "vertices": 3517,
+      "faces": 3681,
+      "geometry_sha256": "b764d5d14bcf4383f600414e3b19746c652822abf8ef594a7246bf76aedca71c"
+    },
+    {
+      "asset": "SM_Native_A_Pouncer_Probe",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Pouncer",
+      "limb_count": 4,
+      "organ": "Probe",
+      "organ_description": "extended segmented sensory proboscis",
+      "dimensions_m": [
+        1.287,
+        3.6021,
+        1.6616
+      ],
+      "vertices": 3555,
+      "faces": 3706,
+      "geometry_sha256": "0627ebbe8815aafb25b5551b3f3c3b46ae4adff6299437b642d85e1c4776180e"
+    },
+    {
+      "asset": "SM_Native_A_Pouncer_Hook",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Pouncer",
+      "limb_count": 4,
+      "organ": "Hook",
+      "organ_description": "recurved lateral grasping hooks",
+      "dimensions_m": [
+        1.287,
+        3.0538,
+        1.6616
+      ],
+      "vertices": 3535,
+      "faces": 3699,
+      "geometry_sha256": "cf1e3d7ba296d88c250eab2b67f10f739a8226022259dc73bab983d9a4a69639"
+    },
+    {
+      "asset": "SM_Native_A_Pouncer_MaceTail",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Pouncer",
+      "limb_count": 4,
+      "organ": "MaceTail",
+      "organ_description": "long club-ended tail",
+      "dimensions_m": [
+        1.287,
+        3.4442,
+        1.6616
+      ],
+      "vertices": 3593,
+      "faces": 3785,
+      "geometry_sha256": "27c4da06d3ea39e48e4f6a663045f9a8a46ec60033bfb4a869b5904e57372793"
+    },
+    {
+      "asset": "SM_Native_A_Sentinel_ThroatSac",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Sentinel",
+      "limb_count": 4,
+      "organ": "ThroatSac",
+      "organ_description": "single external throat bladder",
+      "dimensions_m": [
+        1.7532,
+        3.4179,
+        1.4753
+      ],
+      "vertices": 3593,
+      "faces": 3785,
+      "geometry_sha256": "ea82c081d4d0443147cc94381e5aeb475dc898f2a9698b915372658770ce127f"
+    },
+    {
+      "asset": "SM_Native_A_Sentinel_DorsalCluster",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Sentinel",
+      "limb_count": 4,
+      "organ": "DorsalCluster",
+      "organ_description": "paired dorsal bladder clusters",
+      "dimensions_m": [
+        1.7532,
+        3.4179,
+        1.4753
+      ],
+      "vertices": 4243,
+      "faces": 4505,
+      "geometry_sha256": "6640d21ba56eb3ade92c2cb200fba1ce339b0c56d7697d1e881ad4caaf053b0f"
+    },
+    {
+      "asset": "SM_Native_A_Sentinel_ShearCrest",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Sentinel",
+      "limb_count": 4,
+      "organ": "ShearCrest",
+      "organ_description": "paired sagittal shears",
+      "dimensions_m": [
+        1.7532,
+        3.4179,
+        1.6042
+      ],
+      "vertices": 3517,
+      "faces": 3681,
+      "geometry_sha256": "b2e35e25323f1d9c2c2d1e7b4019b0e16636eb5756c67b258208cc2785eddc3f"
+    },
+    {
+      "asset": "SM_Native_A_Sentinel_Probe",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Sentinel",
+      "limb_count": 4,
+      "organ": "Probe",
+      "organ_description": "extended segmented sensory proboscis",
+      "dimensions_m": [
+        1.7532,
+        4.1078,
+        1.4753
+      ],
+      "vertices": 3555,
+      "faces": 3706,
+      "geometry_sha256": "8ed121e28b4d693b26af80c0da1648a577033593d2f792294a1a98b3cc1c6623"
+    },
+    {
+      "asset": "SM_Native_A_Sentinel_Hook",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Sentinel",
+      "limb_count": 4,
+      "organ": "Hook",
+      "organ_description": "recurved lateral grasping hooks",
+      "dimensions_m": [
+        1.7532,
+        3.4279,
+        1.4753
+      ],
+      "vertices": 3535,
+      "faces": 3699,
+      "geometry_sha256": "720217eb0699e9529736fda161920bdde1badd02627f364d1ea189d56e1c5551"
+    },
+    {
+      "asset": "SM_Native_A_Sentinel_MaceTail",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Sentinel",
+      "limb_count": 4,
+      "organ": "MaceTail",
+      "organ_description": "long club-ended tail",
+      "dimensions_m": [
+        1.7532,
+        3.9302,
+        1.4753
+      ],
+      "vertices": 3593,
+      "faces": 3785,
+      "geometry_sha256": "fa54c3adf20ce2ffab1025fad4a6370ecc91c82bf487049ba910bcb8850165c4"
+    },
+    {
+      "asset": "SM_Native_A_Elder_ThroatSac",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Elder",
+      "limb_count": 4,
+      "organ": "ThroatSac",
+      "organ_description": "single external throat bladder",
+      "dimensions_m": [
+        1.7999,
+        4.0656,
+        1.6291
+      ],
+      "vertices": 3593,
+      "faces": 3785,
+      "geometry_sha256": "04afdbba4ae35e1c3ebec7284b0db62a12ed2a9e894e9516d024a00d33ddec23"
+    },
+    {
+      "asset": "SM_Native_A_Elder_DorsalCluster",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Elder",
+      "limb_count": 4,
+      "organ": "DorsalCluster",
+      "organ_description": "paired dorsal bladder clusters",
+      "dimensions_m": [
+        1.7999,
+        4.0656,
+        1.6956
+      ],
+      "vertices": 4243,
+      "faces": 4505,
+      "geometry_sha256": "30286ccb797047f01d27dd51ea4a71bbbac7842e72d62cd248919f0cd6a739ad"
+    },
+    {
+      "asset": "SM_Native_A_Elder_ShearCrest",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Elder",
+      "limb_count": 4,
+      "organ": "ShearCrest",
+      "organ_description": "paired sagittal shears",
+      "dimensions_m": [
+        1.7999,
+        4.0656,
+        1.8554
+      ],
+      "vertices": 3517,
+      "faces": 3681,
+      "geometry_sha256": "9db6c569b002f8be313174e9459e68b7c6fedf6a213add0ffc0e20d51a9bc963"
+    },
+    {
+      "asset": "SM_Native_A_Elder_Probe",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Elder",
+      "limb_count": 4,
+      "organ": "Probe",
+      "organ_description": "extended segmented sensory proboscis",
+      "dimensions_m": [
+        1.7999,
+        4.8861,
+        1.6291
+      ],
+      "vertices": 3555,
+      "faces": 3706,
+      "geometry_sha256": "d1b78a3ec4f903b0295210cebe53ef9ddebb3df909d0451b29c99579144e7aa9"
+    },
+    {
+      "asset": "SM_Native_A_Elder_Hook",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Elder",
+      "limb_count": 4,
+      "organ": "Hook",
+      "organ_description": "recurved lateral grasping hooks",
+      "dimensions_m": [
+        1.7999,
+        4.0656,
+        1.6291
+      ],
+      "vertices": 3535,
+      "faces": 3699,
+      "geometry_sha256": "5ba770defe54afc83e34c2d17dd38243f91a12325173859f9d0a47b844f648db"
+    },
+    {
+      "asset": "SM_Native_A_Elder_MaceTail",
+      "family": "A",
+      "lineage": "FerricRidge",
+      "build": "Elder",
+      "limb_count": 4,
+      "organ": "MaceTail",
+      "organ_description": "long club-ended tail",
+      "dimensions_m": [
+        1.7999,
+        4.678,
+        1.6291
+      ],
+      "vertices": 3593,
+      "faces": 3785,
+      "geometry_sha256": "12fbbe4d2427f2d31ea412bec8cc0aad8da7cddc32088706f26b19503a586dbd"
+    },
+    {
+      "asset": "SM_Native_B_Runner_ThroatSac",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Runner",
+      "limb_count": 6,
+      "organ": "ThroatSac",
+      "organ_description": "single external throat bladder",
+      "dimensions_m": [
+        1.8363,
+        1.974,
+        0.9473
+      ],
+      "vertices": 2614,
+      "faces": 2730,
+      "geometry_sha256": "6b335c291d36c3f4a6d4e6762df6c5b81f064f17e1abdf2faccb6ab2703453bb"
+    },
+    {
+      "asset": "SM_Native_B_Runner_DorsalCluster",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Runner",
+      "limb_count": 6,
+      "organ": "DorsalCluster",
+      "organ_description": "paired dorsal bladder clusters",
+      "dimensions_m": [
+        1.8363,
+        1.974,
+        1.0373
+      ],
+      "vertices": 3264,
+      "faces": 3450,
+      "geometry_sha256": "d0817f98c1df724d50f3f63b606a4622f53df6c70be8a25c62ed6530d432a3b9"
+    },
+    {
+      "asset": "SM_Native_B_Runner_ShearCrest",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Runner",
+      "limb_count": 6,
+      "organ": "ShearCrest",
+      "organ_description": "paired sagittal shears",
+      "dimensions_m": [
+        1.8363,
+        1.974,
+        1.1399
+      ],
+      "vertices": 2538,
+      "faces": 2626,
+      "geometry_sha256": "5d0f6c519098379d93962bd4b6c845581e2e944ca838bd1717b822ed0b8ebafe"
+    },
+    {
+      "asset": "SM_Native_B_Runner_Probe",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Runner",
+      "limb_count": 6,
+      "organ": "Probe",
+      "organ_description": "extended segmented sensory proboscis",
+      "dimensions_m": [
+        1.8363,
+        2.5518,
+        0.9473
+      ],
+      "vertices": 2576,
+      "faces": 2651,
+      "geometry_sha256": "03b248a433b6957853af996a2a9cb4aa1cfa67572efe65b91f900ddd7b4feb93"
+    },
+    {
+      "asset": "SM_Native_B_Runner_Hook",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Runner",
+      "limb_count": 6,
+      "organ": "Hook",
+      "organ_description": "recurved lateral grasping hooks",
+      "dimensions_m": [
+        1.8363,
+        2.0598,
+        0.9473
+      ],
+      "vertices": 2556,
+      "faces": 2644,
+      "geometry_sha256": "d714821914634c643e97fac627d77f1ac9756e149094b1edda84f75961867a36"
+    },
+    {
+      "asset": "SM_Native_B_Runner_MaceTail",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Runner",
+      "limb_count": 6,
+      "organ": "MaceTail",
+      "organ_description": "long club-ended tail",
+      "dimensions_m": [
+        1.8363,
+        3.1449,
+        0.9473
+      ],
+      "vertices": 2650,
+      "faces": 2759,
+      "geometry_sha256": "c77f745ed9f30101d24a3699d7d3f346eaf899bf96645656de068beb058307b7"
+    },
+    {
+      "asset": "SM_Native_B_Crawler_ThroatSac",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Crawler",
+      "limb_count": 6,
+      "organ": "ThroatSac",
+      "organ_description": "single external throat bladder",
+      "dimensions_m": [
+        2.3897,
+        1.9085,
+        0.8476
+      ],
+      "vertices": 2614,
+      "faces": 2730,
+      "geometry_sha256": "ed9161ca178df7dea672909df4fbe7572635529a5436ca95565988ec5614fa41"
+    },
+    {
+      "asset": "SM_Native_B_Crawler_DorsalCluster",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Crawler",
+      "limb_count": 6,
+      "organ": "DorsalCluster",
+      "organ_description": "paired dorsal bladder clusters",
+      "dimensions_m": [
+        2.3897,
+        1.9085,
+        0.8321
+      ],
+      "vertices": 3264,
+      "faces": 3450,
+      "geometry_sha256": "3276ea8f94f36f3a9a65aae09ca39234bd3603e877f4712ecffd4e9959378352"
+    },
+    {
+      "asset": "SM_Native_B_Crawler_ShearCrest",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Crawler",
+      "limb_count": 6,
+      "organ": "ShearCrest",
+      "organ_description": "paired sagittal shears",
+      "dimensions_m": [
+        2.3897,
+        1.9085,
+        0.8321
+      ],
+      "vertices": 2538,
+      "faces": 2626,
+      "geometry_sha256": "a605f5f98433fd0c68b60a473d780f59e62ca7625ee493ba3dd7200f4e7b045b"
+    },
+    {
+      "asset": "SM_Native_B_Crawler_Probe",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Crawler",
+      "limb_count": 6,
+      "organ": "Probe",
+      "organ_description": "extended segmented sensory proboscis",
+      "dimensions_m": [
+        2.3897,
+        2.4568,
+        0.8321
+      ],
+      "vertices": 2576,
+      "faces": 2651,
+      "geometry_sha256": "eefd3105564956f9a0470f7e7180697b4b05e4feb8a57a35b61471a6806d628f"
+    },
+    {
+      "asset": "SM_Native_B_Crawler_Hook",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Crawler",
+      "limb_count": 6,
+      "organ": "Hook",
+      "organ_description": "recurved lateral grasping hooks",
+      "dimensions_m": [
+        2.3897,
+        2.0174,
+        0.8321
+      ],
+      "vertices": 2556,
+      "faces": 2644,
+      "geometry_sha256": "15cf52b182f3df540273ed2238b2372b1cb69349a551c60f01e544d7d8adda61"
+    },
+    {
+      "asset": "SM_Native_B_Crawler_MaceTail",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Crawler",
+      "limb_count": 6,
+      "organ": "MaceTail",
+      "organ_description": "long club-ended tail",
+      "dimensions_m": [
+        2.3897,
+        3.0357,
+        0.8321
+      ],
+      "vertices": 2650,
+      "faces": 2759,
+      "geometry_sha256": "bfcdfc03bd635b85f33e619fd08062bb56b2d44f4fe60a0fa153630203289aee"
+    },
+    {
+      "asset": "SM_Native_B_Burrower_ThroatSac",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Burrower",
+      "limb_count": 6,
+      "organ": "ThroatSac",
+      "organ_description": "single external throat bladder",
+      "dimensions_m": [
+        2.0537,
+        2.1741,
+        0.9435
+      ],
+      "vertices": 2614,
+      "faces": 2730,
+      "geometry_sha256": "460256a064c0899534e7107d45c2ee140bbfd1866d1f5b3fe0ed0c813b62e394"
+    },
+    {
+      "asset": "SM_Native_B_Burrower_DorsalCluster",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Burrower",
+      "limb_count": 6,
+      "organ": "DorsalCluster",
+      "organ_description": "paired dorsal bladder clusters",
+      "dimensions_m": [
+        2.0537,
+        2.1741,
+        0.9254
+      ],
+      "vertices": 3264,
+      "faces": 3450,
+      "geometry_sha256": "0a6d6539f098e5813a54572ff14ee8192d4a986bf907a75c4e136df7fbbc3dea"
+    },
+    {
+      "asset": "SM_Native_B_Burrower_ShearCrest",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Burrower",
+      "limb_count": 6,
+      "organ": "ShearCrest",
+      "organ_description": "paired sagittal shears",
+      "dimensions_m": [
+        2.0537,
+        2.1741,
+        0.9254
+      ],
+      "vertices": 2538,
+      "faces": 2626,
+      "geometry_sha256": "84c7eeaeb9828c4db520f79783c4124c702cc382399e093af41c7909fc83c0fd"
+    },
+    {
+      "asset": "SM_Native_B_Burrower_Probe",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Burrower",
+      "limb_count": 6,
+      "organ": "Probe",
+      "organ_description": "extended segmented sensory proboscis",
+      "dimensions_m": [
+        2.0537,
+        2.8369,
+        0.9254
+      ],
+      "vertices": 2576,
+      "faces": 2651,
+      "geometry_sha256": "14ca8e607e4ebd7d0d4611936363ae2862c44d31557fe58d099b181a6416021a"
+    },
+    {
+      "asset": "SM_Native_B_Burrower_Hook",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Burrower",
+      "limb_count": 6,
+      "organ": "Hook",
+      "organ_description": "recurved lateral grasping hooks",
+      "dimensions_m": [
+        2.0537,
+        2.2389,
+        0.9254
+      ],
+      "vertices": 2556,
+      "faces": 2644,
+      "geometry_sha256": "8834eadf8a02db219227f31ce460f0d55b98762e766bc72b5ce1233ad357d3b4"
+    },
+    {
+      "asset": "SM_Native_B_Burrower_MaceTail",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Burrower",
+      "limb_count": 6,
+      "organ": "MaceTail",
+      "organ_description": "long club-ended tail",
+      "dimensions_m": [
+        2.0537,
+        3.4764,
+        0.9254
+      ],
+      "vertices": 2650,
+      "faces": 2759,
+      "geometry_sha256": "d06e42c5f59b934f2d7555867b0bc966b94071a7c5106f312dfa41fb54ac6668"
+    },
+    {
+      "asset": "SM_Native_B_Pouncer_ThroatSac",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Pouncer",
+      "limb_count": 6,
+      "organ": "ThroatSac",
+      "organ_description": "single external throat bladder",
+      "dimensions_m": [
+        1.9153,
+        1.7245,
+        1.0705
+      ],
+      "vertices": 2614,
+      "faces": 2730,
+      "geometry_sha256": "224fa6bcad0570957db182ec767b79a18174fe3d9143d201109f9cadedce4c29"
+    },
+    {
+      "asset": "SM_Native_B_Pouncer_DorsalCluster",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Pouncer",
+      "limb_count": 6,
+      "organ": "DorsalCluster",
+      "organ_description": "paired dorsal bladder clusters",
+      "dimensions_m": [
+        1.9153,
+        1.7245,
+        1.2466
+      ],
+      "vertices": 3264,
+      "faces": 3450,
+      "geometry_sha256": "f49a23f35b39a4c82c32f95fc4adc2b4fa7509cf46dbeb8c7b1f4f6b965ec533"
+    },
+    {
+      "asset": "SM_Native_B_Pouncer_ShearCrest",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Pouncer",
+      "limb_count": 6,
+      "organ": "ShearCrest",
+      "organ_description": "paired sagittal shears",
+      "dimensions_m": [
+        1.9153,
+        1.7245,
+        1.3672
+      ],
+      "vertices": 2538,
+      "faces": 2626,
+      "geometry_sha256": "275ff6acba4983d36b4ecdaa4a8a5cea376099552b82595a322ef0c76a76121a"
+    },
+    {
+      "asset": "SM_Native_B_Pouncer_Probe",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Pouncer",
+      "limb_count": 6,
+      "organ": "Probe",
+      "organ_description": "extended segmented sensory proboscis",
+      "dimensions_m": [
+        1.9153,
+        2.1956,
+        1.0705
+      ],
+      "vertices": 2576,
+      "faces": 2651,
+      "geometry_sha256": "1a65a161711cb31af3b330625d4429a75b5ee2e4adef6c0abc0d1cdc3d274dec"
+    },
+    {
+      "asset": "SM_Native_B_Pouncer_Hook",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Pouncer",
+      "limb_count": 6,
+      "organ": "Hook",
+      "organ_description": "recurved lateral grasping hooks",
+      "dimensions_m": [
+        1.9153,
+        1.8452,
+        1.0705
+      ],
+      "vertices": 2556,
+      "faces": 2644,
+      "geometry_sha256": "1a45f5b2a9eb5acbedad067d7f38ac6024ea6e3c0340e28b0aa97db58820dd37"
+    },
+    {
+      "asset": "SM_Native_B_Pouncer_MaceTail",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Pouncer",
+      "limb_count": 6,
+      "organ": "MaceTail",
+      "organ_description": "long club-ended tail",
+      "dimensions_m": [
+        1.9153,
+        2.7313,
+        1.0705
+      ],
+      "vertices": 2650,
+      "faces": 2759,
+      "geometry_sha256": "a93425c26226d51d0dd5e7355c23eab19083cbb092235e12e7815324920b6b1e"
+    },
+    {
+      "asset": "SM_Native_B_Sentinel_ThroatSac",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Sentinel",
+      "limb_count": 6,
+      "organ": "ThroatSac",
+      "organ_description": "single external throat bladder",
+      "dimensions_m": [
+        2.7059,
+        1.9424,
+        0.9953
+      ],
+      "vertices": 2614,
+      "faces": 2730,
+      "geometry_sha256": "a70ad5b8a7f89db625348c9ec7325629b192607b465282e7b4aa15619721bb5c"
+    },
+    {
+      "asset": "SM_Native_B_Sentinel_DorsalCluster",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Sentinel",
+      "limb_count": 6,
+      "organ": "DorsalCluster",
+      "organ_description": "paired dorsal bladder clusters",
+      "dimensions_m": [
+        2.7059,
+        1.9424,
+        0.9953
+      ],
+      "vertices": 3264,
+      "faces": 3450,
+      "geometry_sha256": "59ed9f4a6be8186d31a06600a499dc4ff2212146191c7b055ebe04c60b8171c8"
+    },
+    {
+      "asset": "SM_Native_B_Sentinel_ShearCrest",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Sentinel",
+      "limb_count": 6,
+      "organ": "ShearCrest",
+      "organ_description": "paired sagittal shears",
+      "dimensions_m": [
+        2.7059,
+        1.9424,
+        1.0114
+      ],
+      "vertices": 2538,
+      "faces": 2626,
+      "geometry_sha256": "0f1e0a535b98b4e8595865d2530ad7215c0ddf670daf3be7a27e5e4a94b867aa"
+    },
+    {
+      "asset": "SM_Native_B_Sentinel_Probe",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Sentinel",
+      "limb_count": 6,
+      "organ": "Probe",
+      "organ_description": "extended segmented sensory proboscis",
+      "dimensions_m": [
+        2.7059,
+        2.5043,
+        0.9953
+      ],
+      "vertices": 2576,
+      "faces": 2651,
+      "geometry_sha256": "12d76daacdc5ca8ffd05441179d3dcf147f11fc07cd84dc2627ae47da9752eac"
+    },
+    {
+      "asset": "SM_Native_B_Sentinel_Hook",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Sentinel",
+      "limb_count": 6,
+      "organ": "Hook",
+      "organ_description": "recurved lateral grasping hooks",
+      "dimensions_m": [
+        2.7059,
+        2.0563,
+        0.9953
+      ],
+      "vertices": 2556,
+      "faces": 2644,
+      "geometry_sha256": "c541fb11fa831a3e5b0ac359908f020fb8e08d8f2ad513f182b301cd1dc603ef"
+    },
+    {
+      "asset": "SM_Native_B_Sentinel_MaceTail",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Sentinel",
+      "limb_count": 6,
+      "organ": "MaceTail",
+      "organ_description": "long club-ended tail",
+      "dimensions_m": [
+        2.7059,
+        3.0915,
+        0.9953
+      ],
+      "vertices": 2650,
+      "faces": 2759,
+      "geometry_sha256": "4b3a53d2fb9df43857a50f69f3cb573499280276d7ab3affd51744ed95e5a763"
+    },
+    {
+      "asset": "SM_Native_B_Elder_ThroatSac",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Elder",
+      "limb_count": 6,
+      "organ": "ThroatSac",
+      "organ_description": "single external throat bladder",
+      "dimensions_m": [
+        2.785,
+        2.2754,
+        1.1126
+      ],
+      "vertices": 2614,
+      "faces": 2730,
+      "geometry_sha256": "865a821217dd32525107e9aeb7ea88ba5bbf0029f713310a8d4359f1f92583ce"
+    },
+    {
+      "asset": "SM_Native_B_Elder_DorsalCluster",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Elder",
+      "limb_count": 6,
+      "organ": "DorsalCluster",
+      "organ_description": "paired dorsal bladder clusters",
+      "dimensions_m": [
+        2.785,
+        2.2754,
+        1.1126
+      ],
+      "vertices": 3264,
+      "faces": 3450,
+      "geometry_sha256": "2ed1dfc62d1b64629198681c6a617acd12d6af0e9f5f81906bba7bf8c1ab52cd"
+    },
+    {
+      "asset": "SM_Native_B_Elder_ShearCrest",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Elder",
+      "limb_count": 6,
+      "organ": "ShearCrest",
+      "organ_description": "paired sagittal shears",
+      "dimensions_m": [
+        2.785,
+        2.2754,
+        1.1696
+      ],
+      "vertices": 2538,
+      "faces": 2626,
+      "geometry_sha256": "79b4325daafa6b73e16322d54717e60b281e9c981f2decc1da3422a7dcc2777e"
+    },
+    {
+      "asset": "SM_Native_B_Elder_Probe",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Elder",
+      "limb_count": 6,
+      "organ": "Probe",
+      "organ_description": "extended segmented sensory proboscis",
+      "dimensions_m": [
+        2.785,
+        2.9794,
+        1.1126
+      ],
+      "vertices": 2576,
+      "faces": 2651,
+      "geometry_sha256": "9aaf7b596b1753a762cd62cd457585b9a1636b94f64312150e5356837ac78e45"
+    },
+    {
+      "asset": "SM_Native_B_Elder_Hook",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Elder",
+      "limb_count": 6,
+      "organ": "Hook",
+      "organ_description": "recurved lateral grasping hooks",
+      "dimensions_m": [
+        2.785,
+        2.3478,
+        1.1126
+      ],
+      "vertices": 2556,
+      "faces": 2644,
+      "geometry_sha256": "e4d9fb261c98114067e147da58f71e6b135df45f4dd9b2962e6b02e94e62efa0"
+    },
+    {
+      "asset": "SM_Native_B_Elder_MaceTail",
+      "family": "B",
+      "lineage": "ChalkSkitter",
+      "build": "Elder",
+      "limb_count": 6,
+      "organ": "MaceTail",
+      "organ_description": "long club-ended tail",
+      "dimensions_m": [
+        2.785,
+        3.6433,
+        1.1126
+      ],
+      "vertices": 2650,
+      "faces": 2759,
+      "geometry_sha256": "5578602f270ba50d06b5dd8dae218ebb662bf63d4a9217b9da4db0800f6327a7"
+    },
+    {
+      "asset": "SM_Native_C_Runner_ThroatSac",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Runner",
+      "limb_count": 4,
+      "organ": "ThroatSac",
+      "organ_description": "single external throat bladder",
+      "dimensions_m": [
+        1.6847,
+        2.6968,
+        1.238
+      ],
+      "vertices": 3238,
+      "faces": 3472,
+      "geometry_sha256": "d62fa013417e42418e5d4723a944f1af3e10ea97e327e0d95ca0bd8f558770d6"
+    },
+    {
+      "asset": "SM_Native_C_Runner_DorsalCluster",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Runner",
+      "limb_count": 4,
+      "organ": "DorsalCluster",
+      "organ_description": "paired dorsal bladder clusters",
+      "dimensions_m": [
+        1.6847,
+        2.6968,
+        1.238
+      ],
+      "vertices": 3888,
+      "faces": 4192,
+      "geometry_sha256": "d2c0112ebdc07f7f1ae031c9ffb015f8a56f27678ce1f03da6eb9246f946526e"
+    },
+    {
+      "asset": "SM_Native_C_Runner_ShearCrest",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Runner",
+      "limb_count": 4,
+      "organ": "ShearCrest",
+      "organ_description": "paired sagittal shears",
+      "dimensions_m": [
+        1.6847,
+        2.6968,
+        1.2674
+      ],
+      "vertices": 3162,
+      "faces": 3368,
+      "geometry_sha256": "620b3f346e9a35e4a62f47f036b0284b98aab6011ec92f1847c91399c0173324"
+    },
+    {
+      "asset": "SM_Native_C_Runner_Probe",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Runner",
+      "limb_count": 4,
+      "organ": "Probe",
+      "organ_description": "extended segmented sensory proboscis",
+      "dimensions_m": [
+        1.6847,
+        3.4155,
+        1.238
+      ],
+      "vertices": 3200,
+      "faces": 3393,
+      "geometry_sha256": "28b3035faaa74cd295bc509cea8fd0c47a69b725e8fbaad1aef756c3991c347e"
+    },
+    {
+      "asset": "SM_Native_C_Runner_Hook",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Runner",
+      "limb_count": 4,
+      "organ": "Hook",
+      "organ_description": "recurved lateral grasping hooks",
+      "dimensions_m": [
+        1.6847,
+        2.6968,
+        1.238
+      ],
+      "vertices": 3180,
+      "faces": 3386,
+      "geometry_sha256": "9cda816dbb0efcd2ca76d11161fb4926d6966ecba0d00636f595b175117e3911"
+    },
+    {
+      "asset": "SM_Native_C_Runner_MaceTail",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Runner",
+      "limb_count": 4,
+      "organ": "MaceTail",
+      "organ_description": "long club-ended tail",
+      "dimensions_m": [
+        1.6847,
+        4.0948,
+        1.238
+      ],
+      "vertices": 3274,
+      "faces": 3501,
+      "geometry_sha256": "3a294a776bfdff70234e78a1c03d645522e1940ffac1fe4f69331144fb797c16"
+    },
+    {
+      "asset": "SM_Native_C_Crawler_ThroatSac",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Crawler",
+      "limb_count": 4,
+      "organ": "ThroatSac",
+      "organ_description": "single external throat bladder",
+      "dimensions_m": [
+        2.1282,
+        2.5964,
+        1.1745
+      ],
+      "vertices": 3238,
+      "faces": 3472,
+      "geometry_sha256": "a6fa25947a94cbdb832483f85065ce66c0569a4743892696c486263c4b6f97c8"
+    },
+    {
+      "asset": "SM_Native_C_Crawler_DorsalCluster",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Crawler",
+      "limb_count": 4,
+      "organ": "DorsalCluster",
+      "organ_description": "paired dorsal bladder clusters",
+      "dimensions_m": [
+        2.1282,
+        2.5964,
+        1.1745
+      ],
+      "vertices": 3888,
+      "faces": 4192,
+      "geometry_sha256": "b17d919e935504c9d6f7f56985b744d057077a81c2f17e82c4827b2ef84ba78e"
+    },
+    {
+      "asset": "SM_Native_C_Crawler_ShearCrest",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Crawler",
+      "limb_count": 4,
+      "organ": "ShearCrest",
+      "organ_description": "paired sagittal shears",
+      "dimensions_m": [
+        2.1282,
+        2.5964,
+        1.1745
+      ],
+      "vertices": 3162,
+      "faces": 3368,
+      "geometry_sha256": "15dbf33ca38b79de921f2b1bec5d82df8e337a1be95e609b17915bde7f639e7a"
+    },
+    {
+      "asset": "SM_Native_C_Crawler_Probe",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Crawler",
+      "limb_count": 4,
+      "organ": "Probe",
+      "organ_description": "extended segmented sensory proboscis",
+      "dimensions_m": [
+        2.1282,
+        3.2882,
+        1.1745
+      ],
+      "vertices": 3200,
+      "faces": 3393,
+      "geometry_sha256": "ee3d12c60191124254e9e88ad3b6d69d9659ae09806984ddaba25edfab90d58e"
+    },
+    {
+      "asset": "SM_Native_C_Crawler_Hook",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Crawler",
+      "limb_count": 4,
+      "organ": "Hook",
+      "organ_description": "recurved lateral grasping hooks",
+      "dimensions_m": [
+        2.1282,
+        2.6181,
+        1.1745
+      ],
+      "vertices": 3180,
+      "faces": 3386,
+      "geometry_sha256": "f31a1ff416b9bb615c8cf36ab2000b7d7e02b41b8dc4c5a67f8ecff1721452fb"
+    },
+    {
+      "asset": "SM_Native_C_Crawler_MaceTail",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Crawler",
+      "limb_count": 4,
+      "organ": "MaceTail",
+      "organ_description": "long club-ended tail",
+      "dimensions_m": [
+        2.1282,
+        3.9422,
+        1.1745
+      ],
+      "vertices": 3274,
+      "faces": 3501,
+      "geometry_sha256": "961807b18c439110c3bc61c90f152f2adacab93ec85d3aadd04bc4d3ed28b112"
+    },
+    {
+      "asset": "SM_Native_C_Burrower_ThroatSac",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Burrower",
+      "limb_count": 4,
+      "organ": "ThroatSac",
+      "organ_description": "single external throat bladder",
+      "dimensions_m": [
+        1.859,
+        2.9988,
+        1.287
+      ],
+      "vertices": 3238,
+      "faces": 3472,
+      "geometry_sha256": "8c01f18a9493d9b6126460f85d66f285894b08846b13487f7a5e573aa6605f06"
+    },
+    {
+      "asset": "SM_Native_C_Burrower_DorsalCluster",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Burrower",
+      "limb_count": 4,
+      "organ": "DorsalCluster",
+      "organ_description": "paired dorsal bladder clusters",
+      "dimensions_m": [
+        1.859,
+        2.9988,
+        1.287
+      ],
+      "vertices": 3888,
+      "faces": 4192,
+      "geometry_sha256": "511d25bbbcfd64e31ed6f3b06087ba8fce5329808e2183603b81c2cad751028b"
+    },
+    {
+      "asset": "SM_Native_C_Burrower_ShearCrest",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Burrower",
+      "limb_count": 4,
+      "organ": "ShearCrest",
+      "organ_description": "paired sagittal shears",
+      "dimensions_m": [
+        1.859,
+        2.9988,
+        1.287
+      ],
+      "vertices": 3162,
+      "faces": 3368,
+      "geometry_sha256": "e1186352346be8d0be947264128fb3253f246265ff4086d8245842774ee00aec"
+    },
+    {
+      "asset": "SM_Native_C_Burrower_Probe",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Burrower",
+      "limb_count": 4,
+      "organ": "Probe",
+      "organ_description": "extended segmented sensory proboscis",
+      "dimensions_m": [
+        1.859,
+        3.7976,
+        1.287
+      ],
+      "vertices": 3200,
+      "faces": 3393,
+      "geometry_sha256": "708dba4f570f7b36131116874061d6e15df4e0e5c09c51a8fb2c265128829b35"
+    },
+    {
+      "asset": "SM_Native_C_Burrower_Hook",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Burrower",
+      "limb_count": 4,
+      "organ": "Hook",
+      "organ_description": "recurved lateral grasping hooks",
+      "dimensions_m": [
+        1.859,
+        2.9988,
+        1.287
+      ],
+      "vertices": 3180,
+      "faces": 3386,
+      "geometry_sha256": "419334c962c86d4e3c6bb03e7976830ecdd1d658077897c593fa8501d7da623f"
+    },
+    {
+      "asset": "SM_Native_C_Burrower_MaceTail",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Burrower",
+      "limb_count": 4,
+      "organ": "MaceTail",
+      "organ_description": "long club-ended tail",
+      "dimensions_m": [
+        1.859,
+        4.5536,
+        1.287
+      ],
+      "vertices": 3274,
+      "faces": 3501,
+      "geometry_sha256": "3e90e0e51ff6918d8dfafe76d329f3e7dce65184bcc185f79c5c26c0294d845f"
+    },
+    {
+      "asset": "SM_Native_C_Pouncer_ThroatSac",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Pouncer",
+      "limb_count": 4,
+      "organ": "ThroatSac",
+      "organ_description": "single external throat bladder",
+      "dimensions_m": [
+        1.7481,
+        2.3195,
+        1.38
+      ],
+      "vertices": 3238,
+      "faces": 3472,
+      "geometry_sha256": "63ce46f32cbbb6a03d35aa303414d37e87dfb10a8226e09b924e391a1fdb215d"
+    },
+    {
+      "asset": "SM_Native_C_Pouncer_DorsalCluster",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Pouncer",
+      "limb_count": 4,
+      "organ": "DorsalCluster",
+      "organ_description": "paired dorsal bladder clusters",
+      "dimensions_m": [
+        1.7481,
+        2.3195,
+        1.3842
+      ],
+      "vertices": 3888,
+      "faces": 4192,
+      "geometry_sha256": "4a16c129b2cfb0e625d4c97ee2272d4d8e90eeaf9912a03f6a8f818a091c5106"
+    },
+    {
+      "asset": "SM_Native_C_Pouncer_ShearCrest",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Pouncer",
+      "limb_count": 4,
+      "organ": "ShearCrest",
+      "organ_description": "paired sagittal shears",
+      "dimensions_m": [
+        1.7481,
+        2.3195,
+        1.5145
+      ],
+      "vertices": 3162,
+      "faces": 3368,
+      "geometry_sha256": "a5c39d3a2c8dd97c1cc80d1915d996db505825294982f9ad429601d309823bd0"
+    },
+    {
+      "asset": "SM_Native_C_Pouncer_Probe",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Pouncer",
+      "limb_count": 4,
+      "organ": "Probe",
+      "organ_description": "extended segmented sensory proboscis",
+      "dimensions_m": [
+        1.7481,
+        2.9381,
+        1.38
+      ],
+      "vertices": 3200,
+      "faces": 3393,
+      "geometry_sha256": "7745c2c1f7f0c36626fe89b9abd5ad738c1943048c68c4840c4e48f2ac8b4417"
+    },
+    {
+      "asset": "SM_Native_C_Pouncer_Hook",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Pouncer",
+      "limb_count": 4,
+      "organ": "Hook",
+      "organ_description": "recurved lateral grasping hooks",
+      "dimensions_m": [
+        1.7481,
+        2.3804,
+        1.38
+      ],
+      "vertices": 3180,
+      "faces": 3386,
+      "geometry_sha256": "903b9f2f583e1f7b699aa137af14e90b2ea63bdf316cd4135e03987ef710c890"
+    },
+    {
+      "asset": "SM_Native_C_Pouncer_MaceTail",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Pouncer",
+      "limb_count": 4,
+      "organ": "MaceTail",
+      "organ_description": "long club-ended tail",
+      "dimensions_m": [
+        1.7481,
+        3.5215,
+        1.38
+      ],
+      "vertices": 3274,
+      "faces": 3501,
+      "geometry_sha256": "4d601006fed3169546074d62a561924cd51bdbffbcfe75f67280ba41236cb6e8"
+    },
+    {
+      "asset": "SM_Native_C_Sentinel_ThroatSac",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Sentinel",
+      "limb_count": 4,
+      "organ": "ThroatSac",
+      "organ_description": "single external throat bladder",
+      "dimensions_m": [
+        2.3817,
+        2.6468,
+        1.3395
+      ],
+      "vertices": 3238,
+      "faces": 3472,
+      "geometry_sha256": "54df02f32d1c2876292f12dc2443b13dbe93f568bd2fa1f62ea44b8d42ed5f6a"
+    },
+    {
+      "asset": "SM_Native_C_Sentinel_DorsalCluster",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Sentinel",
+      "limb_count": 4,
+      "organ": "DorsalCluster",
+      "organ_description": "paired dorsal bladder clusters",
+      "dimensions_m": [
+        2.3817,
+        2.6468,
+        1.3395
+      ],
+      "vertices": 3888,
+      "faces": 4192,
+      "geometry_sha256": "ed8daeb7caec3f42f2cff0aa7c340c299e117c901addac1d79154a1190c13dc4"
+    },
+    {
+      "asset": "SM_Native_C_Sentinel_ShearCrest",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Sentinel",
+      "limb_count": 4,
+      "organ": "ShearCrest",
+      "organ_description": "paired sagittal shears",
+      "dimensions_m": [
+        2.3817,
+        2.6468,
+        1.3395
+      ],
+      "vertices": 3162,
+      "faces": 3368,
+      "geometry_sha256": "52ce0aa36eff0057ae5335a1190dc2ec9cacd8aa2e80dd264be64367e4fef362"
+    },
+    {
+      "asset": "SM_Native_C_Sentinel_Probe",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Sentinel",
+      "limb_count": 4,
+      "organ": "Probe",
+      "organ_description": "extended segmented sensory proboscis",
+      "dimensions_m": [
+        2.3817,
+        3.3519,
+        1.3395
+      ],
+      "vertices": 3200,
+      "faces": 3393,
+      "geometry_sha256": "ab1be4291400b2627ffb30276ab78979db127a5673bc069056c7496de9995bbd"
+    },
+    {
+      "asset": "SM_Native_C_Sentinel_Hook",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Sentinel",
+      "limb_count": 4,
+      "organ": "Hook",
+      "organ_description": "recurved lateral grasping hooks",
+      "dimensions_m": [
+        2.3817,
+        2.6696,
+        1.3395
+      ],
+      "vertices": 3180,
+      "faces": 3386,
+      "geometry_sha256": "02db67742de096e198ece30c92a1f85eced2f8c4e506e4bd8b969ba3538d94bc"
+    },
+    {
+      "asset": "SM_Native_C_Sentinel_MaceTail",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Sentinel",
+      "limb_count": 4,
+      "organ": "MaceTail",
+      "organ_description": "long club-ended tail",
+      "dimensions_m": [
+        2.3817,
+        4.0187,
+        1.3395
+      ],
+      "vertices": 3274,
+      "faces": 3501,
+      "geometry_sha256": "a02d3db33813183409af809db767c461e269f7b02ecb07442670c0c052cb1420"
+    },
+    {
+      "asset": "SM_Native_C_Elder_ThroatSac",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Elder",
+      "limb_count": 4,
+      "organ": "ThroatSac",
+      "organ_description": "single external throat bladder",
+      "dimensions_m": [
+        2.445,
+        3.1501,
+        1.487
+      ],
+      "vertices": 3238,
+      "faces": 3472,
+      "geometry_sha256": "ea927fcc2a4f21c7ff8dbb48752b52e9eae46d3ae0ee79c968ec3e52c5c74fa5"
+    },
+    {
+      "asset": "SM_Native_C_Elder_DorsalCluster",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Elder",
+      "limb_count": 4,
+      "organ": "DorsalCluster",
+      "organ_description": "paired dorsal bladder clusters",
+      "dimensions_m": [
+        2.445,
+        3.1501,
+        1.487
+      ],
+      "vertices": 3888,
+      "faces": 4192,
+      "geometry_sha256": "083177af3999f23a8eb9db9e99edb853dccc00504ac7f0336d0bfff29dbb1e2c"
+    },
+    {
+      "asset": "SM_Native_C_Elder_ShearCrest",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Elder",
+      "limb_count": 4,
+      "organ": "ShearCrest",
+      "organ_description": "paired sagittal shears",
+      "dimensions_m": [
+        2.445,
+        3.1501,
+        1.487
+      ],
+      "vertices": 3162,
+      "faces": 3368,
+      "geometry_sha256": "d22e264d6e6627640a0fd7d52f7c6f94416754666007bb5a1d08ad348835b896"
+    },
+    {
+      "asset": "SM_Native_C_Elder_Probe",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Elder",
+      "limb_count": 4,
+      "organ": "Probe",
+      "organ_description": "extended segmented sensory proboscis",
+      "dimensions_m": [
+        2.445,
+        3.9886,
+        1.487
+      ],
+      "vertices": 3200,
+      "faces": 3393,
+      "geometry_sha256": "01f9cc02bce554622144af0325e2075b1ca8f16ddf3dd007f28f1f12b9bf0b22"
+    },
+    {
+      "asset": "SM_Native_C_Elder_Hook",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Elder",
+      "limb_count": 4,
+      "organ": "Hook",
+      "organ_description": "recurved lateral grasping hooks",
+      "dimensions_m": [
+        2.445,
+        3.1501,
+        1.487
+      ],
+      "vertices": 3180,
+      "faces": 3386,
+      "geometry_sha256": "7b19c2094fd59d68723e920fbcc134c1d219fee44efd807165c40b8a96455109"
+    },
+    {
+      "asset": "SM_Native_C_Elder_MaceTail",
+      "family": "C",
+      "lineage": "BasaltBulwark",
+      "build": "Elder",
+      "limb_count": 4,
+      "organ": "MaceTail",
+      "organ_description": "long club-ended tail",
+      "dimensions_m": [
+        2.445,
+        4.7833,
+        1.487
+      ],
+      "vertices": 3274,
+      "faces": 3501,
+      "geometry_sha256": "e02012099175ab9c64ed47f7105530e7c9ba26a33bbeeda7ea13f64b1fde7105"
+    }
+  ]
+}

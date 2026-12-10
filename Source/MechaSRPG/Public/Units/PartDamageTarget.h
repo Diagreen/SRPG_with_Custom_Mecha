@@ -17,6 +17,7 @@ public:
 	static const FName LeftMount;
 	static const FName RightMount;
 	static const FName BodyMount;
+	static FName ResolveTrainingMount(const ACombatUnit* Target, FName Mount);
 
 protected:
 	virtual void BeginPlay() override;
@@ -46,4 +47,10 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Training")
 	bool bEnableDirectTrainingInput = true;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training")
+	FName LeftTrainingMount;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training")
+	FName RightTrainingMount;
 };

@@ -496,7 +496,7 @@ bool ACombatTurnTraining::TryExecuteOpponentCommand(ETrainingOpponentCommand Com
 	case ETrainingOpponentCommand::AttackBody:
 		return TryAttackMount(APartDamageTarget::BodyMount);
 	case ETrainingOpponentCommand::AttackLeftArm:
-		return TryAttackMount(APartDamageTarget::LeftMount);
+		return TryAttackMount(APartDamageTarget::ResolveTrainingMount(GetOpponent(GetActiveUnit()), APartDamageTarget::LeftMount));
 	case ETrainingOpponentCommand::ApproachOpponent:
 		return TryApproachOpponent();
 	case ETrainingOpponentCommand::ReserveReaction:
@@ -605,7 +605,9 @@ bool ACombatTurnTraining::TryReserveTrainingReaction()
 	{
 		return false;
 	}
-	const bool bReserved = ReserveDirectReaction(Shooter, GetOpponent(Shooter), APartDamageTarget::LeftMount,
+	ACombatUnit* Target = GetOpponent(Shooter);
+	const FName TargetMount = APartDamageTarget::ResolveTrainingMount(Target, APartDamageTarget::LeftMount);
+	const bool bReserved = ReserveDirectReaction(Shooter, Target, TargetMount,
 		Stats.ActionPointCost, Stats.Damage, Stats.Range, BaseHitChance, ElevationHitPenalty, WeaponMount);
 	UpdateReadout(bReserved ? TEXT("Reaction reserved") : TEXT("Reaction unavailable"));
 	return bReserved;
@@ -676,7 +678,7 @@ void ACombatTurnTraining::AttackLeft()
 {
 	if (!IsAutomatedOpponentTurn())
 	{
-		TryAttackMount(APartDamageTarget::LeftMount);
+		TryAttackMount(APartDamageTarget::ResolveTrainingMount(GetOpponent(GetActiveUnit()), APartDamageTarget::LeftMount));
 	}
 }
 
@@ -684,7 +686,7 @@ void ACombatTurnTraining::AttackRight()
 {
 	if (!IsAutomatedOpponentTurn())
 	{
-		TryAttackMount(APartDamageTarget::RightMount);
+		TryAttackMount(APartDamageTarget::ResolveTrainingMount(GetOpponent(GetActiveUnit()), APartDamageTarget::RightMount));
 	}
 }
 
