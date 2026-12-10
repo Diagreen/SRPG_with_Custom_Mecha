@@ -91,6 +91,9 @@ private:
 	UPROPERTY(EditInstanceOnly, Category = "Conveyor", meta = (ClampMin = "0.02"))
 	float StepSeconds = 0.25f;
 
+	UPROPERTY(EditInstanceOnly, Category = "Conveyor")
+	FName InitialFillResource;
+
 	FTimerHandle ConveyorTimer;
 	FConveyorNetwork Network;
 	TSet<FIntPoint> PreviouslyBlocked;

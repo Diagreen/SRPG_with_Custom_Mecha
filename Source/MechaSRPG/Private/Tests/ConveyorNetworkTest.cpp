@@ -265,4 +265,77 @@ bool FConveyorCheckpointCellsTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FConveyorFullLoopTest, "MechaSRPG.Logistics.FullLoop500Cells",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FConveyorFullLoopTest::RunTest(const FString& Parameters)
+{
+	constexpr int32 Width = 25;
+	constexpr int32 Height = 20;
+	TArray<FIntPoint> Route;
+	for (int32 X = 0; X < Width; ++X)
+	{
+		Route.Emplace(X, 0);
+	}
+	for (int32 Y = 1; Y < Height; ++Y)
+	{
+		for (int32 X = 1; X < Width; ++X)
+		{
+			Route.Emplace(Y % 2 ? Width - X : X, Y);
+		}
+	}
+	for (int32 Y = Height - 1; Y > 0; --Y)
+	{
+		Route.Emplace(0, Y);
+	}
+
+	FConveyorNetwork Conveyor;
+	const int32 CellCount = Route.Num();
+	const int32 SlotCount = FConveyorNetwork::SlotsPerCell;
+	const int32 ItemCount = CellCount * SlotCount;
+	TestEqual(TEXT("Fixture has 500 belt cells"), CellCount, 500);
+	TestEqual(TEXT("Fixture has 2,000 item slots"), ItemCount, 2000);
+	TMap<FIntPoint, int32> RouteIndices;
+	for (int32 Index = 0; Index < CellCount; ++Index)
+	{
+		const FIntPoint Location = Route[Index];
+		const FIntPoint Previous = Route[(Index + CellCount - 1) % CellCount];
+		const FIntPoint Next = Route[(Index + 1) % CellCount];
+		if (!TestTrue(TEXT("Route contains a valid directed cell"), Conveyor.AddCell(Location, Location - Previous, Next - Location)))
+		{
+			return false;
+		}
+		RouteIndices.Add(Location, Index);
+	}
+	const auto ItemName = [](int32 Index) { return FName(*FString::Printf(TEXT("Cargo_%d"), Index)); };
+	TArray<FConveyorSavedCell> State;
+	Conveyor.CaptureCells(State);
+	for (FConveyorSavedCell& Cell : State)
+	{
+		const int32 Offset = RouteIndices.FindChecked(Cell.Location) * SlotCount;
+		for (int32 Slot = 0; Slot < SlotCount; ++Slot)
+		{
+			Cell.Slots[Slot] = {ItemName(Offset + Slot), Cell.Incoming[0]};
+		}
+	}
+	if (!TestTrue(TEXT("Saturated route restores all cargo"), Conveyor.RestoreCells(State)))
+	{
+		return false;
+	}
+	for (int32 Tick = 1; Tick <= 2; ++Tick)
+	{
+		TestEqual(TEXT("All 2,000 items advance on the same tick"), Conveyor.Advance(), ItemCount);
+		for (int32 Index = 0; Index < ItemCount; ++Index)
+		{
+			const int32 Expected = (Index + ItemCount - Tick) % ItemCount;
+			if (!TestEqual(TEXT("Cargo moves exactly one slot without duplication"),
+				Conveyor.GetItem(Route[Index / SlotCount], Index % SlotCount), ItemName(Expected)))
+			{
+				return false;
+			}
+		}
+	}
+	return true;
+}
+
 #endif
