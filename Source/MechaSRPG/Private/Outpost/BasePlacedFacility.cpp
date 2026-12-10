@@ -30,7 +30,7 @@ ABasePlacedFacility::ABasePlacedFacility()
 
 bool ABasePlacedFacility::SetDefinition(UBaseFacilityDefinition* NewDefinition)
 {
-	if (!HasValidFootprint(NewDefinition))
+	if (bDefinitionLocked || !HasValidFootprint(NewDefinition))
 	{
 		return false;
 	}

@@ -2,6 +2,8 @@
 
 #include "Outpost/BaseConstructionSave.h"
 #include "Outpost/BaseFacilityDefinition.h"
+#include "Outpost/BasePlacedFacility.h"
+#include "Engine/World.h"
 
 void ABaseConstructionCoordinator::BeginPlay()
 {
@@ -18,19 +20,47 @@ void ABaseConstructionCoordinator::StartClock()
 void ABaseConstructionCoordinator::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	GetWorldTimerManager().ClearTimer(ClockTimer);
+	for (const FBaseConstructionJob& Job : Facilities)
+	{
+		if (IsValid(Job.PlacedActor))
+		{
+			Job.PlacedActor->OnDestroyed.RemoveDynamic(this, &ABaseConstructionCoordinator::HandlePlacedFacilityDestroyed);
+		}
+	}
 	Super::EndPlay(EndPlayReason);
 }
 
 bool ABaseConstructionCoordinator::RegisterFacility(const FGuid& FacilityId, const UBaseFacilityDefinition* Definition)
 {
-	if (!FacilityId.IsValid() || !IsValid(Definition) || Definition->RequiredWorkerTicks <= 0
-		|| Facilities.ContainsByPredicate([&](const FBaseConstructionJob& Job) { return Job.FacilityId == FacilityId; }))
+	return RegisterJob(FacilityId, Definition, nullptr);
+}
+
+bool ABaseConstructionCoordinator::RegisterPlacedFacility(const FGuid& FacilityId, ABasePlacedFacility* Facility)
+{
+	return IsValid(Facility) && Facility->GetWorld() == GetWorld()
+		&& RegisterJob(FacilityId, Facility->GetDefinition(), Facility);
+}
+
+bool ABaseConstructionCoordinator::RegisterJob(const FGuid& FacilityId, const UBaseFacilityDefinition* Definition,
+	ABasePlacedFacility* PlacedActor)
+{
+	const bool bDuplicate = Facilities.ContainsByPredicate([&](const FBaseConstructionJob& Job)
+	{
+		return Job.FacilityId == FacilityId || (PlacedActor && Job.PlacedActor == PlacedActor);
+	});
+	if (!FacilityId.IsValid() || !IsValid(Definition) || Definition->RequiredWorkerTicks <= 0 || bDuplicate)
 	{
 		return false;
 	}
 	FBaseConstructionJob& Job = Facilities.AddDefaulted_GetRef();
 	Job.FacilityId = FacilityId;
 	Job.Definition = Definition;
+	Job.PlacedActor = PlacedActor;
+	if (PlacedActor)
+	{
+		PlacedActor->bDefinitionLocked = true;
+		PlacedActor->OnDestroyed.AddDynamic(this, &ABaseConstructionCoordinator::HandlePlacedFacilityDestroyed);
+	}
 	OnConstructionChanged.Broadcast();
 	return true;
 }
@@ -45,10 +75,32 @@ bool ABaseConstructionCoordinator::RemoveFacility(const FGuid& FacilityId)
 	{
 		return false;
 	}
+	ABasePlacedFacility* RemovedActor = Facilities[Index].PlacedActor;
 	Facilities.RemoveAt(Index);
+	if (IsValid(RemovedActor))
+	{
+		RemovedActor->OnDestroyed.RemoveDynamic(this, &ABaseConstructionCoordinator::HandlePlacedFacilityDestroyed);
+		if (!RemovedActor->IsActorBeingDestroyed())
+		{
+			RemovedActor->Destroy();
+		}
+	}
 	RefreshPower();
 	OnConstructionChanged.Broadcast();
 	return true;
+}
+
+void ABaseConstructionCoordinator::HandlePlacedFacilityDestroyed(AActor* DestroyedActor)
+{
+	const FBaseConstructionJob* Job = Facilities.FindByPredicate([&](const FBaseConstructionJob& Candidate)
+	{
+		return Candidate.PlacedActor.Get() == DestroyedActor;
+	});
+	if (Job)
+	{
+		const FGuid FacilityId = Job->FacilityId;
+		RemoveFacility(FacilityId);
+	}
 }
 
 bool ABaseConstructionCoordinator::TryGetFacility(const FGuid& FacilityId, int32& WorkerTicks,
@@ -87,6 +139,11 @@ bool ABaseConstructionCoordinator::CaptureConstruction(UBaseConstructionSave& Sa
 		Entry.FacilityId = Job.FacilityId;
 		Entry.Definition = FSoftObjectPath(Job.Definition.Get());
 		Entry.WorkerTicks = Job.Progress.WorkerTicks;
+		if (IsValid(Job.PlacedActor))
+		{
+			Entry.bPlaced = true;
+			Entry.Placement = Job.PlacedActor->GetActorTransform();
+		}
 	}
 	const float Remaining = GetWorldTimerManager().GetTimerRemaining(ClockTimer);
 	Save.Version = UBaseConstructionSave::CurrentVersion;
@@ -116,7 +173,9 @@ bool ABaseConstructionCoordinator::RestoreConstruction(const UBaseConstructionSa
 		const UBaseFacilityDefinition* Definition = Entry.Definition.LoadSynchronous();
 		if (!Entry.FacilityId.IsValid() || SeenIds.Contains(Entry.FacilityId) || !IsValid(Definition)
 			|| Definition->RequiredWorkerTicks <= 0 || Entry.WorkerTicks < 0
-			|| Entry.WorkerTicks > Definition->RequiredWorkerTicks)
+			|| Entry.WorkerTicks > Definition->RequiredWorkerTicks
+			|| (Entry.bPlaced && (Entry.Placement.ContainsNaN() || !Entry.Placement.IsRotationNormalized()
+				|| Entry.Placement.GetScale3D().GetMin() <= UE_KINDA_SMALL_NUMBER)))
 		{
 			return false;
 		}
@@ -127,6 +186,33 @@ bool ABaseConstructionCoordinator::RestoreConstruction(const UBaseConstructionSa
 		Job.Progress.WorkerTicks = Entry.WorkerTicks;
 	}
 
+	for (int32 Index = 0; Index < Restored.Num(); ++Index)
+	{
+		const FBaseConstructionEntry& Entry = Save.Facilities[Index];
+		if (!Entry.bPlaced)
+		{
+			continue;
+		}
+		FActorSpawnParameters Spawn;
+		Spawn.Owner = this;
+		Spawn.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		ABasePlacedFacility* Actor = GetWorld()->SpawnActor<ABasePlacedFacility>(ABasePlacedFacility::StaticClass(),
+			Entry.Placement, Spawn);
+		Restored[Index].PlacedActor = Actor;
+		if (!IsValid(Actor) || !Actor->SetDefinition(Entry.Definition.Get()))
+		{
+			for (const FBaseConstructionJob& Job : Restored)
+			{
+				if (IsValid(Job.PlacedActor))
+				{
+					Job.PlacedActor->Destroy();
+				}
+			}
+			return false;
+		}
+	}
+
+	TArray<FBaseConstructionJob> Previous = MoveTemp(Facilities);
 	Facilities = MoveTemp(Restored);
 	ElapsedTicks = Save.ElapsedTicks;
 	ConstructionWorkers = Save.ConstructionWorkers;
@@ -136,6 +222,22 @@ bool ABaseConstructionCoordinator::RestoreConstruction(const UBaseConstructionSa
 		StartClock();
 	}
 	RefreshPower();
+	for (const FBaseConstructionJob& Job : Facilities)
+	{
+		if (IsValid(Job.PlacedActor))
+		{
+			Job.PlacedActor->bDefinitionLocked = true;
+			Job.PlacedActor->OnDestroyed.AddDynamic(this, &ABaseConstructionCoordinator::HandlePlacedFacilityDestroyed);
+		}
+	}
+	for (const FBaseConstructionJob& Job : Previous)
+	{
+		if (IsValid(Job.PlacedActor))
+		{
+			Job.PlacedActor->OnDestroyed.RemoveDynamic(this, &ABaseConstructionCoordinator::HandlePlacedFacilityDestroyed);
+			Job.PlacedActor->Destroy();
+		}
+	}
 	OnConstructionChanged.Broadcast();
 	return true;
 }

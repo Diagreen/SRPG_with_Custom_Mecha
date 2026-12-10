@@ -19,6 +19,12 @@ struct FBaseConstructionEntry
 
 	UPROPERTY()
 	int32 WorkerTicks = 0;
+
+	UPROPERTY()
+	bool bPlaced = false;
+
+	UPROPERTY()
+	FTransform Placement = FTransform::Identity;
 };
 
 UCLASS()
