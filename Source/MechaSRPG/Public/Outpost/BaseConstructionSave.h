@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/SaveGame.h"
+#include "Outpost/BaseSurvival.h"
 #include "BaseConstructionSave.generated.h"
 
 class UBaseFacilityDefinition;
@@ -49,6 +50,15 @@ public:
 
 	UPROPERTY()
 	int32 SavedResearchPercent = INDEX_NONE;
+
+	UPROPERTY()
+	FBaseSurvivalState Survival;
+
+	UPROPERTY()
+	double ConstructionWorkRemainder = 0.0f;
+
+	UPROPERTY()
+	double ResearchWorkRemainder = 0.0f;
 
 	UPROPERTY()
 	int32 ConstructionWorkers = 0;

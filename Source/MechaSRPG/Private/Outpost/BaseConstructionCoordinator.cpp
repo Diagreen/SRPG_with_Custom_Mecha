@@ -195,6 +195,39 @@ void ABaseConstructionCoordinator::AdvanceWorkforce()
 	}
 }
 
+void ABaseConstructionCoordinator::AdvanceSurvival()
+{
+	if (!bEnableWorkforce || !IsValid(MealStockOwner) || ManagerCount == 0
+		|| ElapsedTicks % TicksPerDay != SurvivalRules.MealTickOfDay)
+	{
+		return;
+	}
+	const bool bFed = Survival.EatMeal(SurvivalRules, ManagerCount,
+		MealStockOwner->FindComponentByClass<UResourceInventoryComponent>());
+	UE_LOG(LogMechaSRPG, Display, TEXT("Base meal: %s | Managers %d | Hunger %d | Morale %d"),
+		bFed ? TEXT("served") : TEXT("missed"), ManagerCount, Survival.Hunger, Survival.Morale);
+	if (Survival.Hunger == 100)
+	{
+		UE_LOG(LogMechaSRPG, Display, TEXT("Base workforce returned to fleet due to hunger | Managers %d"), ManagerCount);
+		ManagerCount = 0;
+		Survival = {};
+		ConstructionWorkRemainder = 0.0f;
+		ResearchWorkRemainder = 0.0f;
+	}
+}
+
+int32 ABaseConstructionCoordinator::GetEffectiveWork(int32 AssignedWorkers, double& Remainder) const
+{
+	if (!bEnableWorkforce || !IsValid(MealStockOwner) || AssignedWorkers <= 0)
+	{
+		return AssignedWorkers;
+	}
+	const double Work = double(AssignedWorkers) * Survival.GetWorkMultiplier(SurvivalRules) + Remainder;
+	const int32 WholeWork = FMath::FloorToInt32(Work);
+	Remainder = Work - WholeWork;
+	return WholeWork;
+}
+
 void ABaseConstructionCoordinator::ToggleWorkforcePanel()
 {
 	APlayerController* Player = GetWorld()->GetFirstPlayerController();
@@ -236,7 +269,9 @@ void ABaseConstructionCoordinator::ToggleWorkforcePanel()
 						return FText::FromString(FString::Printf(
 							TEXT("Managers %d | Construction %d | Research %d\nResearch allocation %d%% [F2 to close]"),
 							Base->ManagerCount, Base->GetAssignedConstructionWorkers(),
-							Base->GetAssignedResearchWorkers(), Base->ResearchPercent));
+							Base->GetAssignedResearchWorkers(), Base->ResearchPercent)
+							+ (IsValid(Base->MealStockOwner) ? FString::Printf(TEXT("\nHunger %d | Morale %d"),
+								Base->Survival.Hunger, Base->Survival.Morale) : FString()));
 					})
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
@@ -417,6 +452,9 @@ bool ABaseConstructionCoordinator::CaptureConstruction(UBaseConstructionSave& Sa
 	Save.BaseLevel = BaseLevel;
 	Save.SavedManagerCount = bEnableWorkforce ? ManagerCount : INDEX_NONE;
 	Save.SavedResearchPercent = bEnableWorkforce ? ResearchPercent : INDEX_NONE;
+	Save.Survival = Survival;
+	Save.ConstructionWorkRemainder = ConstructionWorkRemainder;
+	Save.ResearchWorkRemainder = ResearchWorkRemainder;
 	Save.ConstructionWorkers = ConstructionWorkers;
 	Save.SecondsUntilNextTick = GetRemainingClockSeconds();
 	Save.Facilities = MoveTemp(Entries);
@@ -430,6 +468,10 @@ bool ABaseConstructionCoordinator::RestoreConstruction(const UBaseConstructionSa
 		|| Save.SavedManagerCount < INDEX_NONE || Save.SavedResearchPercent < INDEX_NONE
 		|| Save.SavedResearchPercent > 100
 		|| ((Save.SavedManagerCount == INDEX_NONE) != (Save.SavedResearchPercent == INDEX_NONE))
+		|| Save.Survival.Hunger < 0 || Save.Survival.Hunger > 100
+		|| Save.Survival.Morale < 0 || Save.Survival.Morale > 100
+		|| !(Save.ConstructionWorkRemainder >= 0.0f && Save.ConstructionWorkRemainder < 1.0f)
+		|| !(Save.ResearchWorkRemainder >= 0.0f && Save.ResearchWorkRemainder < 1.0f)
 		|| Save.ElapsedTicks < 0 || Save.ConstructionWorkers < 0
 		|| !FMath::IsFinite(Save.SecondsUntilNextTick) || Save.SecondsUntilNextTick < 0.0f
 		|| Save.SecondsUntilNextTick > TickSeconds)
@@ -491,6 +533,9 @@ bool ABaseConstructionCoordinator::RestoreConstruction(const UBaseConstructionSa
 	Facilities = MoveTemp(Restored);
 	ElapsedTicks = Save.ElapsedTicks;
 	BaseLevel = Save.BaseLevel;
+	Survival = Save.Survival;
+	ConstructionWorkRemainder = Save.ConstructionWorkRemainder;
+	ResearchWorkRemainder = Save.ResearchWorkRemainder;
 	if (bEnableWorkforce)
 	{
 		ManagerCount = Save.SavedManagerCount == INDEX_NONE ? FMath::Max(0, WorkforceRules.StartingManagers) : Save.SavedManagerCount;
@@ -532,7 +577,8 @@ void ABaseConstructionCoordinator::AdvanceTick()
 		++ElapsedTicks;
 	}
 	AdvanceWorkforce();
-	int32 AvailableWorkers = GetAssignedConstructionWorkers();
+	AdvanceSurvival();
+	int32 AvailableWorkers = GetEffectiveWork(GetAssignedConstructionWorkers(), ConstructionWorkRemainder);
 	for (FBaseConstructionJob& Job : Facilities)
 	{
 		if (AvailableWorkers == 0)
@@ -543,7 +589,7 @@ void ABaseConstructionCoordinator::AdvanceTick()
 		Job.Progress.Advance(AvailableWorkers, Job.Definition->RequiredWorkerTicks);
 		AvailableWorkers -= Job.Progress.WorkerTicks - Previous;
 	}
-	const int32 AssignedResearchWorkers = GetAssignedResearchWorkers();
+	const int32 AssignedResearchWorkers = GetEffectiveWork(GetAssignedResearchWorkers(), ResearchWorkRemainder);
 	if (AssignedResearchWorkers > 0)
 	{
 		if (UPlanetResearchSubsystem* Research = GetWorld()->GetSubsystem<UPlanetResearchSubsystem>())
