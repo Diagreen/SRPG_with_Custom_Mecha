@@ -555,31 +555,8 @@ bool ACombatTurnTraining::TryAttackTrainingCover()
 
 bool ACombatTurnTraining::ShowAttackResult(EDirectAttackResult Result, const TCHAR* HitFeedback)
 {
-	switch (Result)
-	{
-	case EDirectAttackResult::Hit:
-		UpdateReadout(HitFeedback);
-		return true;
-	case EDirectAttackResult::Miss:
-		UpdateReadout(TEXT("Attack missed"));
-		return true;
-	case EDirectAttackResult::InvalidMount:
-		UpdateReadout(TEXT("Part unavailable"));
-		break;
-	case EDirectAttackResult::OutOfRange:
-		UpdateReadout(TEXT("Target out of range"));
-		break;
-	case EDirectAttackResult::Blocked:
-		UpdateReadout(TEXT("Line of sight blocked"));
-		break;
-	case EDirectAttackResult::InsufficientActionPoints:
-		UpdateReadout(TEXT("Not enough AP"));
-		break;
-	default:
-		UpdateReadout(TEXT("Cannot attack"));
-		break;
-	}
-	return false;
+	UpdateReadout(DescribeAttackResult(Result, HitFeedback));
+	return Result == EDirectAttackResult::Hit || Result == EDirectAttackResult::Miss;
 }
 
 APartDamageTarget* ACombatTurnTraining::GetOpponent(const ACombatUnit* Unit) const

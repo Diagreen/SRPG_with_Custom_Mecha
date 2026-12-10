@@ -116,6 +116,7 @@ public:
 protected:
 	virtual void BeginPlay() override;
 	virtual bool ShouldStartCombatOnBeginPlay() const { return true; }
+	static const TCHAR* DescribeAttackResult(EDirectAttackResult Result, const TCHAR* HitFeedback);
 	bool StartConfiguredCombat();
 	bool TryPromoteUpcomingUnit(ACombatUnit* Candidate);
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;

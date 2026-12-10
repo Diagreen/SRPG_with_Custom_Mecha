@@ -163,7 +163,7 @@ bool ASquadBattle::TryPlayerAttack(FName Mount)
 	const EDirectAttackResult Attack = TryDirectAttack(Active, GetSelectedTarget(), Mount, Stats.ActionPointCost, Stats.Damage, Stats.Range);
 	if (Result == ESquadBattleResult::InProgress)
 	{
-		UpdateReadout(Attack == EDirectAttackResult::Hit ? TEXT("Hit") : TEXT("Attack unavailable"));
+		UpdateReadout(DescribeAttackResult(Attack, TEXT("Hit")));
 	}
 	return Attack == EDirectAttackResult::Hit || Attack == EDirectAttackResult::Miss;
 }
@@ -177,13 +177,9 @@ bool ASquadBattle::TryPlayerAttackCover()
 	ACombatUnit* Active = GetActiveUnit();
 	const FWeaponAttackStats Stats = GetAttackStats(*Active);
 	const EDirectAttackResult Attack = TryDirectAttackCover(Active, BattlefieldCover, Stats.ActionPointCost, Stats.Damage, Stats.Range);
-	if (Attack == EDirectAttackResult::Hit)
-	{
-		UpdateReadout(BattlefieldCover->GetCoverHealth() == 0 ? TEXT("Cover destroyed") : TEXT("Cover hit"));
-		return true;
-	}
-	UpdateReadout(Attack == EDirectAttackResult::Miss ? TEXT("Cover shot missed") : TEXT("Cover attack unavailable"));
-	return Attack == EDirectAttackResult::Miss;
+	const TCHAR* HitFeedback = BattlefieldCover->GetCoverHealth() == 0 ? TEXT("Cover destroyed") : TEXT("Cover hit");
+	UpdateReadout(DescribeAttackResult(Attack, HitFeedback));
+	return Attack == EDirectAttackResult::Hit || Attack == EDirectAttackResult::Miss;
 }
 
 bool ASquadBattle::SelectNextAlly()

@@ -105,6 +105,27 @@ float ACombatTurnManager::CalculateDirectHitChance(float BaseHitChance, float Ta
 	return FMath::IsFinite(Penalty) ? FMath::Max(0.0f, BaseChance - FMath::Clamp(Penalty, 0.0f, 1.0f)) : 0.0f;
 }
 
+const TCHAR* ACombatTurnManager::DescribeAttackResult(EDirectAttackResult Result, const TCHAR* HitFeedback)
+{
+	switch (Result)
+	{
+	case EDirectAttackResult::Hit:
+		return HitFeedback;
+	case EDirectAttackResult::Miss:
+		return TEXT("Attack missed");
+	case EDirectAttackResult::InvalidMount:
+		return TEXT("Part unavailable");
+	case EDirectAttackResult::OutOfRange:
+		return TEXT("Target out of range");
+	case EDirectAttackResult::Blocked:
+		return TEXT("Line of sight blocked");
+	case EDirectAttackResult::InsufficientActionPoints:
+		return TEXT("Not enough AP");
+	default:
+		return TEXT("Cannot attack");
+	}
+}
+
 EDirectAttackResult ACombatTurnManager::TryDirectAttack(ACombatUnit* Attacker, ACombatUnit* Defender, FName Mount, int32 Cost, int32 Damage,
 	float MaxRange, float BaseHitChance, const UCurveFloat* ElevationPenalty)
 {
