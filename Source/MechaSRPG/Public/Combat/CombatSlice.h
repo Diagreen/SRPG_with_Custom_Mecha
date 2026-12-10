@@ -6,6 +6,7 @@
 #include "CombatSlice.generated.h"
 
 class UTextRenderComponent;
+class ACombatUnit;
 struct FKey;
 
 UCLASS()
@@ -19,10 +20,13 @@ public:
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	virtual void Tick(float DeltaSeconds) override;
 
 private:
 	void EndAllyCommand();
-	void IssuePreviewCommand(FKey Key);
+	void IssueAllyCommand(FKey Key);
+	void MoveSelectedAlly();
+	void StopMovement();
 	void CompleteAutomaticPhase(EFactionTurnPhase ExpectedPhase, int32 ExpectedTurn);
 	void ShowPhase();
 
@@ -35,6 +39,18 @@ private:
 	UPROPERTY(EditInstanceOnly, Category = "Combat Slice", meta = (ClampMin = "0"))
 	int32 CommandPointsPerTurn = 3;
 
+	UPROPERTY(EditInstanceOnly, Category = "Combat Slice")
+	TArray<TObjectPtr<ACombatUnit>> Allies;
+
+	UPROPERTY(EditInstanceOnly, Category = "Combat Slice", meta = (ClampMin = "1"))
+	float BaseMovementCm = 600.0f;
+
+	UPROPERTY(EditInstanceOnly, Category = "Combat Slice", meta = (ClampMin = "1"))
+	float MovementSpeedCmPerSecond = 280.0f;
+
 	FFactionTurnState Turns;
 	FTimerHandle PhaseTimer;
+	TWeakObjectPtr<ACombatUnit> SelectedAlly;
+	FVector MoveDestination = FVector::ZeroVector;
+	double MovementRemainingCm = 0.0;
 };
