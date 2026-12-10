@@ -37,6 +37,16 @@ void AFactoryConstructionSite::BeginPlay()
 
 bool AFactoryConstructionSite::TryConstructStation()
 {
+	return TryBuildStation(true);
+}
+
+bool AFactoryConstructionSite::RestoreBuiltStation()
+{
+	return TryBuildStation(false);
+}
+
+bool AFactoryConstructionSite::TryBuildStation(bool bChargeMaterials)
+{
 	if (IsValid(BuiltStation) || bConstructionInProgress)
 	{
 		return false;
@@ -47,7 +57,7 @@ bool AFactoryConstructionSite::TryConstructStation()
 		UpdateReadout(TEXT("Construction unavailable"));
 		return false;
 	}
-	if (!Inventory->CanExchange(Plan->Cost, {}))
+	if (bChargeMaterials && !Inventory->CanExchange(Plan->Cost, {}))
 	{
 		UpdateReadout(TEXT("Not enough materials"));
 		return false;
@@ -62,7 +72,7 @@ bool AFactoryConstructionSite::TryConstructStation()
 		UpdateReadout(TEXT("Construction site blocked"));
 		return false;
 	}
-	if (!Inventory->TryExchange(Plan->Cost, {}))
+	if (bChargeMaterials && !Inventory->TryExchange(Plan->Cost, {}))
 	{
 		Station->Destroy();
 		UpdateReadout(TEXT("Not enough materials"));
@@ -73,7 +83,10 @@ bool AFactoryConstructionSite::TryConstructStation()
 	Station->FinishSpawning(Placement);
 	if (!IsValid(Station) || Station->IsActorBeingDestroyed())
 	{
-		Inventory->TryExchange({}, Plan->Cost);
+		if (bChargeMaterials)
+		{
+			Inventory->TryExchange({}, Plan->Cost);
+		}
 		UpdateReadout(TEXT("Construction site blocked"));
 		return false;
 	}

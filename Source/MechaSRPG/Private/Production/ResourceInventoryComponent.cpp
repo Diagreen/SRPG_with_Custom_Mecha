@@ -18,6 +18,20 @@ bool UResourceInventoryComponent::CanExchange(const TMap<FName, int32>& Inputs, 
 	return BuildExchange(Inputs, Outputs, Candidate);
 }
 
+bool UResourceInventoryComponent::RestoreStock(const TMap<FName, int32>& Snapshot)
+{
+	for (const TPair<FName, int32>& Entry : Snapshot)
+	{
+		if (Entry.Key.IsNone() || Entry.Value <= 0)
+		{
+			return false;
+		}
+	}
+	Stock = Snapshot;
+	OnStockChanged.Broadcast();
+	return true;
+}
+
 bool UResourceInventoryComponent::TryExchange(const TMap<FName, int32>& Inputs, const TMap<FName, int32>& Outputs)
 {
 	TMap<FName, int32> Candidate;

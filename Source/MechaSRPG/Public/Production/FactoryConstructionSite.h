@@ -23,10 +23,13 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Construction")
 	AFactoryStation* GetBuiltStation() const { return BuiltStation; }
 
+	bool RestoreBuiltStation();
+
 protected:
 	virtual void BeginPlay() override;
 
 private:
+	bool TryBuildStation(bool bChargeMaterials);
 	void BuildFromInput();
 	void UpdateReadout(const TCHAR* Status);
 

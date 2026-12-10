@@ -37,6 +37,11 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Survey")
 	bool IsSurveying() const;
 
+	bool HasSurveyedRegion() const { return bRegionSurveyed; }
+	bool HasPendingSurveyCargo() const { return !PendingCargo.IsEmpty(); }
+	bool CanRestoreProgress(bool bBuilt, bool bSurveyed, bool bDeveloped) const;
+	void RestoreProgress(bool bBuilt, bool bSurveyed, bool bDeveloped);
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;

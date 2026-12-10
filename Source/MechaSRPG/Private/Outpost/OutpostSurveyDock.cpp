@@ -159,6 +159,23 @@ bool AOutpostSurveyDock::IsSurveying() const
 	return GetWorldTimerManager().IsTimerActive(SurveyTimer);
 }
 
+bool AOutpostSurveyDock::CanRestoreProgress(bool bBuilt, bool bSurveyed, bool bDeveloped) const
+{
+	return (!bBuilt || (IsValid(Plan) && Plan->HasValidAssembly()))
+		&& (!bSurveyed || (bBuilt && IsValid(Region)))
+		&& (!bDeveloped || (bSurveyed && !Region->DevelopedSurveyYield.IsEmpty()));
+}
+
+void AOutpostSurveyDock::RestoreProgress(bool bBuilt, bool bSurveyed, bool bDeveloped)
+{
+	bVesselBuilt = bBuilt;
+	bRegionSurveyed = bSurveyed;
+	bRegionDeveloped = bDeveloped;
+	VesselMesh->SetVisibility(bVesselBuilt);
+	UpdateReadout(bRegionDeveloped ? TEXT("Region developed")
+		: bVesselBuilt ? TEXT("Vessel ready") : TEXT("Ready to build"));
+}
+
 void AOutpostSurveyDock::CompleteSurvey()
 {
 	VesselMesh->SetVisibility(true);

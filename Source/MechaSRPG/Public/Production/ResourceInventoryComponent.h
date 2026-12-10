@@ -16,6 +16,9 @@ public:
 
 	bool CanExchange(const TMap<FName, int32>& Inputs, const TMap<FName, int32>& Outputs) const;
 
+	const TMap<FName, int32>& GetStockSnapshot() const { return Stock; }
+	bool RestoreStock(const TMap<FName, int32>& Snapshot);
+
 	// Applies all inputs and outputs together, or leaves stock unchanged.
 	UFUNCTION(BlueprintCallable, Category = "Production|Inventory")
 	bool TryExchange(const TMap<FName, int32>& Inputs, const TMap<FName, int32>& Outputs);

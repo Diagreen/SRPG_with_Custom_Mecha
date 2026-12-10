@@ -1,0 +1,62 @@
+#pragma once
+
+#include "GameFramework/Actor.h"
+#include "GameFramework/SaveGame.h"
+#include "OutpostCheckpoint.generated.h"
+
+class AFactoryConstructionSite;
+class AFactoryStation;
+class AOutpostSurveyDock;
+
+UCLASS()
+class MECHASRPG_API UOutpostCheckpointSave : public USaveGame
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY()
+	TMap<FName, int32> Stock;
+
+	UPROPERTY()
+	bool bExtractorBuilt = false;
+
+	UPROPERTY()
+	bool bVesselBuilt = false;
+
+	UPROPERTY()
+	bool bRegionSurveyed = false;
+
+	UPROPERTY()
+	bool bRegionDeveloped = false;
+};
+
+UCLASS()
+class MECHASRPG_API AOutpostCheckpoint : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AOutpostCheckpoint();
+
+	UFUNCTION(BlueprintCallable, Category = "Outpost")
+	bool TrySaveCheckpoint();
+
+protected:
+	virtual void BeginPlay() override;
+
+private:
+	bool RestoreCheckpoint();
+	void SaveFromInput();
+
+	UPROPERTY(EditInstanceOnly, Category = "Outpost")
+	FString SaveSlot;
+
+	UPROPERTY(EditInstanceOnly, Category = "Outpost")
+	TObjectPtr<AFactoryStation> StockSource;
+
+	UPROPERTY(EditInstanceOnly, Category = "Outpost")
+	TObjectPtr<AFactoryConstructionSite> ExtractorSite;
+
+	UPROPERTY(EditInstanceOnly, Category = "Outpost")
+	TObjectPtr<AOutpostSurveyDock> SurveyDock;
+};
