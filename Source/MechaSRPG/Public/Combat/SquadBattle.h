@@ -103,6 +103,9 @@ private:
 	UPROPERTY(EditInstanceOnly, Category = "Squad Combat|Rewards")
 	TMap<FName, int32> VictoryRewards;
 
+	UPROPERTY(EditInstanceOnly, Category = "Squad Combat")
+	FText MissionTitle;
+
 	UPROPERTY(VisibleAnywhere, Category = "Squad Combat")
 	TObjectPtr<UTextRenderComponent> Readout;
 

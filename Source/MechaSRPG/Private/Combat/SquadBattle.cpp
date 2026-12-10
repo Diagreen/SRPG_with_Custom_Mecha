@@ -44,6 +44,7 @@ namespace
 
 ASquadBattle::ASquadBattle()
 {
+	MissionTitle = NSLOCTEXT("SquadBattle", "DefaultMissionTitle", "Standard squad battle");
 	Readout = CreateDefaultSubobject<UTextRenderComponent>(TEXT("SquadReadout"));
 	SetRootComponent(Readout);
 	Readout->SetHorizontalAlignment(EHTA_Center);
@@ -498,7 +499,7 @@ void ASquadBattle::ShowBattleResult(const TCHAR* ReturnInstruction, bool bReward
 {
 	const TCHAR* Outcome = Result == ESquadBattleResult::AlliesWin ? TEXT("Allies win")
 		: Result == ESquadBattleResult::EnemiesWin ? TEXT("Enemies win") : TEXT("Draw");
-	FString Text(Outcome);
+	FString Text = FString::Printf(TEXT("%s\n%s"), *MissionTitle.ToString(), Outcome);
 	if (Result == ESquadBattleResult::AlliesWin && (GetOutpostSortie() || bRewardsDelivered) && !VictoryRewards.IsEmpty())
 	{
 		TArray<FName> Resources;
@@ -567,8 +568,8 @@ void ASquadBattle::UpdateReadout(const TCHAR* Status)
 					FVector::Distance(Active->GetActorLocation(), Target->GetActorLocation()) / 100.0, Stats.Range / 100.0)
 				: TEXT("\nYour weapon is disabled");
 		}
-		const FString Text = FString::Printf(TEXT("%s | AP %d | %s\n%s\n%s%s"),
-			*FormatUnitName(Active), Active->GetActionPoints(), *FormatParts(*Active),
+		const FString Text = FString::Printf(TEXT("%s\n%s | AP %d | %s\n%s\n%s%s"),
+			*MissionTitle.ToString(), *FormatUnitName(Active), Active->GetActionPoints(), *FormatParts(*Active),
 			bPlayerTurn ? TEXT("[T] Ally  [Tab] Target  [1-3] Attack  [4] Cover\n[5] Weapon  [R] Reaction  [Arrows] Move  [Enter] End") : TEXT("Enemy turn"),
 			*FString::Printf(TEXT("%s%s%s"), *TargetName,
 				*Status ? TEXT("  ") : TEXT(""), Status), *RangeLine);
