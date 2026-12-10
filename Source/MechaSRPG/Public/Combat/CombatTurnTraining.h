@@ -81,6 +81,7 @@ private:
 	void ToggleOpponentTacticsFromInput();
 	bool TryApproachOpponent();
 	void FinishPlayerTurn();
+	void DiscoverTrainingParts();
 	void CycleTrainingAssembly(int32 Direction);
 	void CycleTrainingMount(int32 Direction);
 	void CycleTrainingPart(int32 Direction);
