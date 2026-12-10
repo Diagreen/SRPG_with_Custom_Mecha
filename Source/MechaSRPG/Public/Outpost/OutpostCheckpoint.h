@@ -9,6 +9,7 @@ class AFactoryConstructionSite;
 class AFactoryStation;
 class AOutpostSurveyDock;
 class ACombatTurnTraining;
+class UWorld;
 
 UCLASS()
 class MECHASRPG_API UOutpostCheckpointSave : public USaveGame
@@ -64,12 +65,16 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Outpost")
 	bool TrySaveCheckpoint();
 
+	UFUNCTION(BlueprintCallable, Category = "Outpost")
+	bool TryLaunchSquadSortie();
+
 protected:
 	virtual void BeginPlay() override;
 
 private:
 	bool RestoreCheckpoint();
 	void SaveFromInput();
+	void LaunchSquadFromInput();
 
 	UPROPERTY(EditInstanceOnly, Category = "Outpost")
 	FString SaveSlot;
@@ -85,4 +90,10 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Outpost")
 	TObjectPtr<ACombatTurnTraining> Training;
+
+	UPROPERTY(EditInstanceOnly, Category = "Outpost")
+	TSoftObjectPtr<UWorld> SquadLevel;
+
+	UPROPERTY(EditInstanceOnly, Category = "Outpost")
+	TSoftObjectPtr<UWorld> ReturnLevel;
 };

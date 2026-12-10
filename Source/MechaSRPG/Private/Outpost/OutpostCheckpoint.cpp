@@ -1,13 +1,16 @@
 #include "Outpost/OutpostCheckpoint.h"
+#include "Misc/PackageName.h"
 #include "Assembly/AssemblyLoadoutSave.h"
 #include "Combat/CombatTurnTraining.h"
 #include "Components/InputComponent.h"
 #include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Outpost/OutpostSurveyDock.h"
+#include "Outpost/OutpostSortie.h"
 #include "Production/FactoryConstructionSite.h"
 #include "Production/FactoryStation.h"
 #include "Production/ResourceInventoryComponent.h"
@@ -21,6 +24,13 @@ AOutpostCheckpoint::AOutpostCheckpoint()
 void AOutpostCheckpoint::BeginPlay()
 {
 	Super::BeginPlay();
+	if (UGameInstance* Instance = GetGameInstance())
+	{
+		if (UOutpostSortie* Sortie = Instance->GetSubsystem<UOutpostSortie>())
+		{
+			Sortie->CompleteReturn(SaveSlot);
+		}
+	}
 	GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this, [this]
 	{
 		if (!SaveSlot.IsEmpty() && UGameplayStatics::DoesSaveGameExist(SaveSlot, 0) && !RestoreCheckpoint())
@@ -34,7 +44,35 @@ void AOutpostCheckpoint::BeginPlay()
 		if (InputComponent)
 		{
 			InputComponent->BindKey(EKeys::F5, IE_Pressed, this, &AOutpostCheckpoint::SaveFromInput);
+			if (!SquadLevel.IsNull() && !ReturnLevel.IsNull())
+			{
+				InputComponent->BindKey(EKeys::M, IE_Pressed, this, &AOutpostCheckpoint::LaunchSquadFromInput);
+			}
 		}
+	}
+}
+
+bool AOutpostCheckpoint::TryLaunchSquadSortie()
+{
+	const UAssemblyDefinition* Assembly = IsValid(Training) ? Training->GetDeployableAssembly() : nullptr;
+	UGameInstance* Instance = GetGameInstance();
+	UOutpostSortie* Sortie = Instance ? Instance->GetSubsystem<UOutpostSortie>() : nullptr;
+	if (!Assembly || !Sortie || Sortie->IsActive()
+		|| !FPackageName::DoesPackageExist(UWorld::RemovePIEPrefix(SquadLevel.ToSoftObjectPath().GetLongPackageName()))
+		|| !FPackageName::DoesPackageExist(UWorld::RemovePIEPrefix(ReturnLevel.ToSoftObjectPath().GetLongPackageName()))
+		|| !TrySaveCheckpoint() || !Sortie->BeginSortie(SaveSlot, ReturnLevel, *Assembly, Training->GetSortiePilot()))
+	{
+		return false;
+	}
+	UGameplayStatics::OpenLevelBySoftObjectPtr(this, SquadLevel);
+	return true;
+}
+
+void AOutpostCheckpoint::LaunchSquadFromInput()
+{
+	if (!TryLaunchSquadSortie() && GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(INDEX_NONE, 3.0f, FColor::Yellow, TEXT("Squad sortie unavailable. Prepare a valid loadout and try again."));
 	}
 }
 

@@ -6,6 +6,7 @@
 
 class AFactoryStation;
 class UTextRenderComponent;
+class UOutpostSortie;
 
 UENUM(BlueprintType)
 enum class ESquadBattleResult : uint8
@@ -45,6 +46,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Squad Combat")
 	bool TryEndPlayerTurn();
 
+	UFUNCTION(BlueprintCallable, Category = "Squad Combat")
+	bool TryReturnToOutpost();
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
@@ -62,6 +66,7 @@ private:
 	void UpdateReadout(const TCHAR* Status = TEXT(""));
 	void CycleTargetFromInput();
 	void CycleAllyFromInput();
+	UOutpostSortie* GetOutpostSortie() const;
 	void EndTurnFromInput();
 	void AttackLeft();
 	void AttackRight();

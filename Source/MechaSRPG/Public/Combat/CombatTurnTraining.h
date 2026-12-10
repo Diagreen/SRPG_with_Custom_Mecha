@@ -58,6 +58,8 @@ public:
 
 	bool CaptureTrainingLoadout(UAssemblyLoadoutSave& Save) const;
 	bool TryRestoreTrainingLoadout(const UAssemblyLoadoutSave& Save);
+	const UAssemblyDefinition* GetDeployableAssembly() const;
+	UPilotDefinition* GetSortiePilot() const;
 
 protected:
 	virtual void BeginPlay() override;

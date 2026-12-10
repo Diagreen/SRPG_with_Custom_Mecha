@@ -1,9 +1,12 @@
 #include "Combat/SquadBattle.h"
+#include "Assembly/WeaponPartDefinition.h"
 #include "Components/InputComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/World.h"
+#include "Engine/GameInstance.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
+#include "Outpost/OutpostSortie.h"
 #include "Production/FactoryStation.h"
 #include "Production/ResourceInventoryComponent.h"
 #include "TimerManager.h"
@@ -11,14 +14,23 @@
 
 namespace
 {
-	constexpr int32 AttackCost = 1;
-	constexpr int32 Damage = 10;
-	constexpr float Range = 600.0f;
 	constexpr float MoveDistance = 150.0f;
+	const FName WeaponMount(TEXT("Weapon"));
 
 	bool IsAvailable(const FCombatTurnEntry& Entry)
 	{
 		return IsValid(Entry.Unit) && !Entry.Unit->IsActorBeingDestroyed() && !Entry.Unit->IsCombatDisabled();
+	}
+
+	FWeaponAttackStats GetAttackStats(const ACombatUnit& Shooter)
+	{
+		const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Shooter.GetEquippedPart(WeaponMount));
+		if (!Weapon)
+		{
+			return {};
+		}
+		int32 Health = 0;
+		return Shooter.GetPartHealth(WeaponMount, Health) && Health > 0 ? Weapon->AttackStats : FWeaponAttackStats{0, 0, 0.0f};
 	}
 }
 
@@ -33,29 +45,6 @@ ASquadBattle::ASquadBattle()
 void ASquadBattle::BeginPlay()
 {
 	Super::BeginPlay();
-	if (!Allies.ContainsByPredicate(IsAvailable) || !Enemies.ContainsByPredicate(IsAvailable)
-		|| Allies.ContainsByPredicate([this](const FCombatTurnEntry& Ally)
-		{
-			return Ally.Unit && Enemies.ContainsByPredicate([&Ally](const FCombatTurnEntry& Enemy) { return Enemy.Unit == Ally.Unit; });
-		}))
-	{
-		Result = ESquadBattleResult::Draw;
-		Readout->SetText(FText::FromString(TEXT("Squad roster unavailable")));
-		return;
-	}
-	TArray<FCombatTurnEntry> Roster = Allies;
-	Roster.Append(Enemies);
-	for (const FCombatTurnEntry& Entry : Roster)
-	{
-		if (IsAvailable(Entry))
-		{
-			Entry.Unit->OnCombatDisabled.AddUniqueDynamic(this, &ASquadBattle::HandleUnitDisabled);
-		}
-	}
-	if (StartCombat(Roster))
-	{
-		EnterActiveTurn();
-	}
 	if (APlayerController* Player = GetWorld()->GetFirstPlayerController(); Player && Player->IsLocalController())
 	{
 		EnableInput(Player);
@@ -79,6 +68,47 @@ void ASquadBattle::BeginPlay()
 			BindMove(EKeys::Right, FVector2D(0, -1));
 		}
 	}
+	if (!Allies.ContainsByPredicate(IsAvailable) || !Enemies.ContainsByPredicate(IsAvailable)
+		|| Allies.ContainsByPredicate([this](const FCombatTurnEntry& Ally)
+		{
+			return Ally.Unit && Enemies.ContainsByPredicate([&Ally](const FCombatTurnEntry& Enemy) { return Enemy.Unit == Ally.Unit; });
+		}))
+	{
+		Result = ESquadBattleResult::Draw;
+		Readout->SetText(FText::FromString(GetOutpostSortie()
+			? TEXT("Squad roster unavailable. [Enter] Return to outpost") : TEXT("Squad roster unavailable")));
+		return;
+	}
+	TArray<FCombatTurnEntry> Roster = Allies;
+	Roster.Append(Enemies);
+	if (UOutpostSortie* Sortie = GetOutpostSortie())
+	{
+		ACombatUnit* Leader = Allies[0].Unit.Get();
+		if (!IsValid(Leader) || !Leader->TryEquipAssembly(Sortie->GetAssembly())
+			|| (Sortie->GetPilot() && !Leader->TryAssignPilot(Sortie->GetPilot())))
+		{
+			Result = ESquadBattleResult::Draw;
+			Readout->SetText(FText::FromString(TEXT("Loadout unavailable. [Enter] Return to outpost")));
+		}
+	}
+	for (const FCombatTurnEntry& Entry : Roster)
+	{
+		if (IsAvailable(Entry))
+		{
+			Entry.Unit->OnCombatDisabled.AddUniqueDynamic(this, &ASquadBattle::HandleUnitDisabled);
+		}
+	}
+	if (Result == ESquadBattleResult::InProgress && StartCombat(Roster))
+	{
+		EnterActiveTurn();
+	}
+}
+
+UOutpostSortie* ASquadBattle::GetOutpostSortie() const
+{
+	UGameInstance* Instance = GetGameInstance();
+	UOutpostSortie* Sortie = Instance ? Instance->GetSubsystem<UOutpostSortie>() : nullptr;
+	return Sortie && Sortie->IsActive() ? Sortie : nullptr;
 }
 
 void ASquadBattle::EndPlay(const EEndPlayReason::Type Reason)
@@ -125,7 +155,9 @@ bool ASquadBattle::TryPlayerAttack(FName Mount)
 	{
 		return false;
 	}
-	const EDirectAttackResult Attack = TryDirectAttack(GetActiveUnit(), GetSelectedTarget(), Mount, AttackCost, Damage, Range);
+	ACombatUnit* Active = GetActiveUnit();
+	const FWeaponAttackStats Stats = GetAttackStats(*Active);
+	const EDirectAttackResult Attack = TryDirectAttack(Active, GetSelectedTarget(), Mount, Stats.ActionPointCost, Stats.Damage, Stats.Range);
 	if (Result == ESquadBattleResult::InProgress)
 	{
 		UpdateReadout(Attack == EDirectAttackResult::Hit ? TEXT("Hit") : TEXT("Attack unavailable"));
@@ -173,6 +205,21 @@ bool ASquadBattle::TryEndPlayerTurn()
 	return IsPlayerTurn() && AdvanceSquadTurn();
 }
 
+bool ASquadBattle::TryReturnToOutpost()
+{
+	UOutpostSortie* Sortie = GetOutpostSortie();
+	if (!Sortie || Result == ESquadBattleResult::InProgress)
+	{
+		return false;
+	}
+	if (Sortie->TryReturn(*GetWorld(), Result == ESquadBattleResult::AlliesWin ? VictoryRewards : TMap<FName, int32>()))
+	{
+		return true;
+	}
+	Readout->SetText(FText::FromString(TEXT("Could not save outpost rewards. [Enter] Retry return")));
+	return false;
+}
+
 bool ASquadBattle::AdvanceSquadTurn()
 {
 	if (CheckBattleResult() || !AdvanceTurn())
@@ -208,13 +255,15 @@ void ASquadBattle::ExecuteEnemyTurn()
 	}
 	if (Active->GetActionPoints() > 0)
 	{
+		const FWeaponAttackStats Stats = GetAttackStats(*Active);
 		for (const FCombatTurnEntry& Ally : Allies)
 		{
 			if (!IsAvailable(Ally))
 			{
 				continue;
 			}
-			if (TryDirectAttack(Active, Ally.Unit, APartDamageTarget::BodyMount, AttackCost, Damage, Range) == EDirectAttackResult::Hit)
+			if (TryDirectAttack(Active, Ally.Unit, APartDamageTarget::BodyMount, Stats.ActionPointCost, Stats.Damage, Stats.Range)
+				== EDirectAttackResult::Hit)
 			{
 				if (Result == ESquadBattleResult::InProgress)
 				{
@@ -272,7 +321,11 @@ bool ASquadBattle::CheckBattleResult()
 	const TCHAR* Outcome = Result == ESquadBattleResult::AlliesWin ? TEXT("Allies win")
 		: Result == ESquadBattleResult::EnemiesWin ? TEXT("Enemies win") : TEXT("Draw");
 	FString Text(Outcome);
-	if (Result == ESquadBattleResult::AlliesWin && IsValid(RewardStation) && !VictoryRewards.IsEmpty())
+	if (GetOutpostSortie())
+	{
+		Text += TEXT("\n[Enter] Return to outpost");
+	}
+	else if (Result == ESquadBattleResult::AlliesWin && IsValid(RewardStation) && !VictoryRewards.IsEmpty())
 	{
 		UResourceInventoryComponent* Inventory = RewardStation->GetProductionInventory();
 		Text += Inventory && Inventory->TryExchange({}, VictoryRewards) ? TEXT("\nRewards delivered") : TEXT("\nReward deposit failed");
@@ -298,7 +351,17 @@ void ASquadBattle::UpdateReadout(const TCHAR* Status)
 
 void ASquadBattle::CycleTargetFromInput() { SelectNextTarget(); }
 void ASquadBattle::CycleAllyFromInput() { SelectNextAlly(); }
-void ASquadBattle::EndTurnFromInput() { TryEndPlayerTurn(); }
+void ASquadBattle::EndTurnFromInput()
+{
+	if (Result == ESquadBattleResult::InProgress)
+	{
+		TryEndPlayerTurn();
+	}
+	else
+	{
+		TryReturnToOutpost();
+	}
+}
 void ASquadBattle::AttackLeft() { TryPlayerAttack(APartDamageTarget::LeftMount); }
 void ASquadBattle::AttackRight() { TryPlayerAttack(APartDamageTarget::RightMount); }
 void ASquadBattle::AttackBody() { TryPlayerAttack(APartDamageTarget::BodyMount); }

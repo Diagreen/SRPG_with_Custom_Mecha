@@ -243,6 +243,17 @@ bool ACombatTurnTraining::IsDevelopedRegionPilotAvailable() const
 	return IsValid(PilotUnlockDock) && IsValid(DevelopedRegionPilot) && PilotUnlockDock->HasDevelopedPrimaryRegion();
 }
 
+const UAssemblyDefinition* ACombatTurnTraining::GetDeployableAssembly() const
+{
+	return bSelectingAssembly && IsValid(SelectedAssembly) && HasFabricatedParts(*SelectedAssembly)
+		? SelectedAssembly.Get() : nullptr;
+}
+
+UPilotDefinition* ACombatTurnTraining::GetSortiePilot() const
+{
+	return IsDevelopedRegionPilotAvailable() ? DevelopedRegionPilot.Get() : nullptr;
+}
+
 bool ACombatTurnTraining::HasFabricatedParts(const UAssemblyDefinition& Assembly) const
 {
 	const UResourceInventoryComponent* Inventory = ObservedPartsStock.Get();
