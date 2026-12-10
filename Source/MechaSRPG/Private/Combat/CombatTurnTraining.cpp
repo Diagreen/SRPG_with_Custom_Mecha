@@ -833,7 +833,8 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 	const TCHAR* Label = Active == UnitA ? TEXT("A") : TEXT("B");
 	FString Controls = IsAutomatedOpponentTurn() ? TEXT("Opponent turn")
 		: TEXT("[Arrows] Move  [1-3] Attack  [4] Cover  [R] React  [Enter] End");
-	if (!TrainingWeaponMount.IsNone() && !IsAutomatedOpponentTurn())
+	const ACombatUnit* Target = GetOpponent(Active);
+	if (!TrainingWeaponMount.IsNone() && Target && Target->GetEquippedPart(TrainingWeaponMount) && !IsAutomatedOpponentTurn())
 	{
 		Controls += TEXT("\n[5] Target weapon");
 	}
