@@ -5,6 +5,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
+#include "TimerManager.h"
 #include "Units/PartDamageTarget.h"
 
 ACombatTurnTraining::ACombatTurnTraining()
@@ -27,6 +28,7 @@ void ACombatTurnTraining::BeginPlay()
 		UnitB->OnCombatDisabled.AddDynamic(this, &ACombatTurnTraining::HandleTrainingDefeat);
 	}
 	UpdateReadout();
+	ScheduleOpponentAction();
 
 	APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	if (!Player || !Player->IsLocalController())
@@ -40,7 +42,7 @@ void ACombatTurnTraining::BeginPlay()
 		InputComponent->BindKey(EKeys::One, IE_Pressed, this, &ACombatTurnTraining::AttackLeft);
 		InputComponent->BindKey(EKeys::Two, IE_Pressed, this, &ACombatTurnTraining::AttackRight);
 		InputComponent->BindKey(EKeys::Three, IE_Pressed, this, &ACombatTurnTraining::AttackBody);
-		InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ACombatTurnTraining::FinishTrainingTurn);
+		InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ACombatTurnTraining::FinishPlayerTurn);
 		InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ACombatTurnTraining::ReserveReaction);
 		const auto BindMove = [this](const FKey& Key, FVector2D Direction)
 		{
@@ -55,11 +57,80 @@ void ACombatTurnTraining::BeginPlay()
 	}
 }
 
+void ACombatTurnTraining::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	GetWorldTimerManager().ClearTimer(OpponentActionTimer);
+	Super::EndPlay(EndPlayReason);
+}
+
+bool ACombatTurnTraining::IsAutomatedOpponentTurn() const
+{
+	return bAutomateUnitB && IsValid(UnitB) && GetActiveUnit() == UnitB && !Winner;
+}
+
+void ACombatTurnTraining::ScheduleOpponentAction()
+{
+	if (IsAutomatedOpponentTurn())
+	{
+		GetWorldTimerManager().SetTimer(OpponentActionTimer, this, &ACombatTurnTraining::ExecuteOpponentAction,
+			FMath::Max(0.05f, OpponentActionDelay), false);
+	}
+}
+
+void ACombatTurnTraining::ExecuteOpponentAction()
+{
+	if (!IsAutomatedOpponentTurn())
+	{
+		return;
+	}
+
+	if (UnitB->GetActionPoints() > 0 && IsValid(UnitA))
+	{
+		for (const ETrainingOpponentCommand Command : OpponentCommands)
+		{
+			bool bPerformed = false;
+			switch (Command)
+			{
+			case ETrainingOpponentCommand::AttackBody:
+				bPerformed = TryAttackMount(APartDamageTarget::BodyMount);
+				break;
+			case ETrainingOpponentCommand::ApproachOpponent:
+				bPerformed = TryApproachOpponent();
+				break;
+			case ETrainingOpponentCommand::ReserveReaction:
+				bPerformed = TryReserveTrainingReaction();
+				break;
+			}
+			if (bPerformed)
+			{
+				ScheduleOpponentAction();
+				return;
+			}
+		}
+	}
+
+	FinishTrainingTurn();
+}
+
+bool ACombatTurnTraining::TryApproachOpponent()
+{
+	const FVector Offset = UnitA->GetActorLocation() - UnitB->GetActorLocation();
+	const bool bAlongX = FMath::Abs(Offset.X) >= FMath::Abs(Offset.Y);
+	const FVector2D Toward = bAlongX ? FVector2D(FMath::Sign(Offset.X), 0) : FVector2D(0, FMath::Sign(Offset.Y));
+	if (TryMoveDirection(Toward))
+	{
+		return true;
+	}
+
+	const FVector2D Side = bAlongX ? FVector2D(0, 1) : FVector2D(-1, 0);
+	return TryMoveDirection(Side) || TryMoveDirection(-Side);
+}
+
 bool ACombatTurnTraining::TryAttackMount(FName Mount)
 {
 	ACombatUnit* Attacker = GetActiveUnit();
 	APartDamageTarget* Defender = GetOpponent(Attacker);
-	if (!Defender)
+	if (!Defender || AttackCost <= 0)
 	{
 		return false;
 	}
@@ -156,21 +227,39 @@ void ACombatTurnTraining::FinishTrainingTurn()
 {
 	AdvanceTurn();
 	UpdateReadout();
+	ScheduleOpponentAction();
+}
+
+void ACombatTurnTraining::FinishPlayerTurn()
+{
+	if (!IsAutomatedOpponentTurn())
+	{
+		FinishTrainingTurn();
+	}
 }
 
 void ACombatTurnTraining::AttackLeft()
 {
-	TryAttackMount(APartDamageTarget::LeftMount);
+	if (!IsAutomatedOpponentTurn())
+	{
+		TryAttackMount(APartDamageTarget::LeftMount);
+	}
 }
 
 void ACombatTurnTraining::AttackRight()
 {
-	TryAttackMount(APartDamageTarget::RightMount);
+	if (!IsAutomatedOpponentTurn())
+	{
+		TryAttackMount(APartDamageTarget::RightMount);
+	}
 }
 
 void ACombatTurnTraining::AttackBody()
 {
-	TryAttackMount(APartDamageTarget::BodyMount);
+	if (!IsAutomatedOpponentTurn())
+	{
+		TryAttackMount(APartDamageTarget::BodyMount);
+	}
 }
 
 void ACombatTurnTraining::HandleTrainingDefeat(ACombatUnit* Unit)
@@ -181,18 +270,25 @@ void ACombatTurnTraining::HandleTrainingDefeat(ACombatUnit* Unit)
 		return;
 	}
 	Winner = Opponent;
+	GetWorldTimerManager().ClearTimer(OpponentActionTimer);
 	EndCombat();
 	UpdateReadout();
 }
 
 void ACombatTurnTraining::ReserveReaction()
 {
-	TryReserveTrainingReaction();
+	if (!IsAutomatedOpponentTurn())
+	{
+		TryReserveTrainingReaction();
+	}
 }
 
 void ACombatTurnTraining::MoveByDirection(FVector2D Direction)
 {
-	TryMoveDirection(Direction);
+	if (!IsAutomatedOpponentTurn())
+	{
+		TryMoveDirection(Direction);
+	}
 }
 
 void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
@@ -204,6 +300,8 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 	}
 	const ACombatUnit* Active = GetActiveUnit();
 	const TCHAR* Label = Active == UnitA ? TEXT("A") : TEXT("B");
+	const TCHAR* Controls = IsAutomatedOpponentTurn() ? TEXT("Opponent turn")
+		: TEXT("[Arrows] Move  [1-3] Attack  [R] React  [Enter] End");
 	FString Status = Feedback;
 	if (HasDirectReaction(UnitA))
 	{
@@ -214,8 +312,8 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 		Status += Status.IsEmpty() ? TEXT("B ready") : TEXT(" | B ready");
 	}
 	const FText Text = Active
-		? FText::FromString(FString::Printf(TEXT("Unit %s  |  AP %d\n[Arrows] Move  [1-3] Attack  [R] React  [Enter] End%s%s"),
-			Label, Active->GetActionPoints(), Status.IsEmpty() ? TEXT("") : TEXT("\n"), *Status))
+		? FText::FromString(FString::Printf(TEXT("Unit %s  |  AP %d\n%s%s%s"),
+			Label, Active->GetActionPoints(), Controls, Status.IsEmpty() ? TEXT("") : TEXT("\n"), *Status))
 		: FText::FromString(TEXT("No active unit"));
 	Readout->SetText(Text);
 }

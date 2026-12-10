@@ -1,11 +1,20 @@
 #pragma once
 
 #include "Combat/CombatTurnManager.h"
+#include "Engine/TimerHandle.h"
 #include "CombatTurnTraining.generated.h"
 
 class APartDamageTarget;
 class UCurveFloat;
 class UTextRenderComponent;
+
+UENUM(BlueprintType)
+enum class ETrainingOpponentCommand : uint8
+{
+	AttackBody,
+	ApproachOpponent,
+	ReserveReaction
+};
 
 UCLASS()
 class MECHASRPG_API ACombatTurnTraining : public ACombatTurnManager
@@ -30,9 +39,15 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void OnDirectReactionResolved(ACombatUnit* Shooter, ACombatUnit* Target, EDirectAttackResult Result) override;
 
 private:
+	bool IsAutomatedOpponentTurn() const;
+	void ScheduleOpponentAction();
+	void ExecuteOpponentAction();
+	bool TryApproachOpponent();
+	void FinishPlayerTurn();
 	APartDamageTarget* GetOpponent(const ACombatUnit* Unit) const;
 	void AttackLeft();
 	void AttackRight();
@@ -49,6 +64,19 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Training")
 	TObjectPtr<APartDamageTarget> UnitB;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training|Opponent")
+	bool bAutomateUnitB = false;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training|Opponent")
+	TArray<ETrainingOpponentCommand> OpponentCommands{
+		ETrainingOpponentCommand::AttackBody,
+		ETrainingOpponentCommand::ApproachOpponent,
+		ETrainingOpponentCommand::ReserveReaction
+	};
+
+	UPROPERTY(EditInstanceOnly, Category = "Training|Opponent", meta = (ClampMin = "0.05", Units = "s"))
+	float OpponentActionDelay = 0.35f;
 
 	UPROPERTY(EditInstanceOnly, Category = "Training", meta = (ClampMin = "1"))
 	int32 AttackCost = 1;
@@ -78,4 +106,5 @@ private:
 	TObjectPtr<APartDamageTarget> Winner;
 
 	EDirectAttackResult LastReactionResult = EDirectAttackResult::InvalidAttack;
+	FTimerHandle OpponentActionTimer;
 };
