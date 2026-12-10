@@ -14,6 +14,8 @@ class MECHASRPG_API APartDamageTarget : public ACombatUnit
 
 public:
 	APartDamageTarget();
+	static const FName LeftMount;
+	static const FName RightMount;
 
 protected:
 	virtual void BeginPlay() override;
@@ -36,4 +38,7 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category="Training", meta=(ClampMin="1"))
 	int32 DamagePerHit = 10;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training")
+	bool bEnableDirectTrainingInput = true;
 };

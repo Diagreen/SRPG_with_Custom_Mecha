@@ -9,11 +9,8 @@
 #include "UObject/ConstructorHelpers.h"
 #include "MechaSRPG.h"
 
-namespace
-{
-	const FName LeftMount(TEXT("Arm_Left"));
-	const FName RightMount(TEXT("Arm_Right"));
-}
+const FName APartDamageTarget::LeftMount(TEXT("Arm_Left"));
+const FName APartDamageTarget::RightMount(TEXT("Arm_Right"));
 
 APartDamageTarget::APartDamageTarget()
 {
@@ -44,6 +41,10 @@ void APartDamageTarget::BeginPlay()
 {
 	Super::BeginPlay();
 	UpdateDisplay();
+	if (!bEnableDirectTrainingInput)
+	{
+		return;
+	}
 	APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	if (!Player || !Player->IsLocalController()) return;
 	EnableInput(Player);
