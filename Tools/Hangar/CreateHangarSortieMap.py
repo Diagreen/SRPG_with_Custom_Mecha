@@ -27,5 +27,8 @@ for name in ("Atlas", "Kestrel", "Rook", "Vale"):
     assert assets.save_loaded_asset(pilot)
     pilots.append(pilot)
 training.set_editor_property("hangar_pilots", pilots)
+limited_part = assets.load_asset("/Game/MechaSRPG/Mecha/Modular/Allied/Parts/DA_Part_Allied_A_Head_Armored")
+assert limited_part
+training.set_editor_property("hangar_part_stock", {limited_part.get_editor_property("part_id"): 1})
 assert levels.save_current_level()
 unreal.log("HANGAR_SORTIE_MAP_SAVED")

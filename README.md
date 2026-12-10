@@ -57,6 +57,8 @@ cd SRPG_with_Custom_Mecha
 
 `L_Test_Hangar`에서 `Tab`으로 기체 1~5번을 전환하고, 각 기체의 프레임·파츠를 조립합니다. `P`로 파일럿을 바꾸며, 이미 배정된 파일럿을 고르면 두 기체의 배정을 맞바꿉니다. `Enter`는 5기 편성을 저장하고 `L_Test_CombatSlice`로 출격합니다. 결과 화면에서 `Enter`를 누르면 격납고로 돌아와 편성을 다시 불러옵니다.
 
+격납고 액터의 `HangarPartStock`에는 수량 제한을 적용할 파츠 ID와 분대 보유 수량을 지정합니다. 5기의 장착 수량을 합산하며, 제한에 도달하면 다른 기체에서 해당 파츠를 해제해 재배정할 수 있습니다. 시험 맵에는 `SM_Allied_A_Head_Armored`가 1개 있습니다.
+
 `L_Test_ModularCombat`에서는 같은 모듈 에셋을 사용한 5대5 진영 턴을 플레이할 수 있습니다. 원주생물 프레임 18종과 공격기관 6종을 결합한 프리셋 108개는 `Content/MechaSRPG/Mecha/Modular/Native/Presets`에 있습니다. 장착 위치와 메시 조합을 확인할 수 있으며 무장 수치는 기본 테스트 값을 사용합니다.
 
 `L_Test_WeaponLoadout`에서는 출격 준비 중 **Weapon** 슬롯에서 Rifle과 Cannon을 교체합니다. Rifle은 1 AP로 6m 안에 12 피해를 주고, Cannon은 2 AP로 2m 안에 24 피해를 줍니다. 같은 수치가 직접 공격, 엄폐물 공격, 반응 사격에 적용됩니다. `5`로 상대 무기를 공격할 수 있으며, 무기가 파괴되면 해당 유닛은 사격할 수 없고 예약한 반응 사격도 취소됩니다.

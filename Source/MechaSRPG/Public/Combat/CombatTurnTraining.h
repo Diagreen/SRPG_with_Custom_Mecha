@@ -88,6 +88,7 @@ private:
 	void CycleHangarPilot();
 	void StoreHangarSelection();
 	bool SaveHangarRoster();
+	FString GetHangarStockIssue(const UAssemblyDefinition* Replacement = nullptr) const;
 	void CycleTrainingAssembly(int32 Direction);
 	void CycleTrainingMount(int32 Direction);
 	void CycleTrainingPart(int32 Direction);
@@ -131,6 +132,9 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")
 	TArray<TObjectPtr<UPilotDefinition>> HangarPilots;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")
+	TMap<FName, int32> HangarPartStock;
 
 	UPROPERTY(Transient)
 	TArray<FHangarMember> HangarRoster;

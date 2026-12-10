@@ -187,6 +187,11 @@ bool ACombatTurnTraining::TrySelectTrainingAssembly(int32 Index)
 		UpdateReadout(TEXT("Required parts unavailable"));
 		return false;
 	}
+	if (const FString Issue = GetHangarStockIssue(Assembly); !Issue.IsEmpty())
+	{
+		UpdateReadout(*Issue);
+		return false;
+	}
 	if (!UnitA->TryEquipAssembly(Assembly))
 	{
 		return false;
@@ -237,6 +242,11 @@ bool ACombatTurnTraining::TrySelectTrainingPart(FName MountId, UPartDefinition* 
 	if (!HasFabricatedParts(*Draft))
 	{
 		UpdateReadout(TEXT("Produce more matching parts first"));
+		return false;
+	}
+	if (const FString Issue = GetHangarStockIssue(Draft); !Issue.IsEmpty())
+	{
+		UpdateReadout(*Issue);
 		return false;
 	}
 	if (!UnitA->TryEquipAssembly(Draft))
@@ -295,6 +305,11 @@ bool ACombatTurnTraining::TryBeginTrainingCombat()
 	}
 	if (!HangarCombatLevel.IsNull())
 	{
+		if (const FString Issue = GetHangarStockIssue(); !Issue.IsEmpty())
+		{
+			UpdateReadout(*Issue);
+			return false;
+		}
 		UGameInstance* Instance = GetGameInstance();
 		UHangarSortie* Sortie = Instance ? Instance->GetSubsystem<UHangarSortie>() : nullptr;
 		if (!Sortie || !SaveHangarRoster() || !Sortie->Queue(*GetWorld(), HangarCombatLevel, HangarRoster))
@@ -556,6 +571,57 @@ void ACombatTurnTraining::CycleHangarPilot()
 	}
 	Selected.Pilot = Next;
 	UpdateReadout();
+}
+
+FString ACombatTurnTraining::GetHangarStockIssue(const UAssemblyDefinition* Replacement) const
+{
+	if (HangarRoster.IsEmpty() || (HangarPartStock.IsEmpty() && FabricatedPartIds.IsEmpty()))
+	{
+		return {};
+	}
+
+	const auto CountParts = [this](const UAssemblyDefinition* Active)
+	{
+		TMap<FName, int32> Counts;
+		for (int32 Index = 0; Index < HangarRoster.Num(); ++Index)
+		{
+			const UAssemblyDefinition* Assembly = Index == SelectedHangarMember ? Active : HangarRoster[Index].Assembly.Get();
+			if (IsValid(Assembly))
+			{
+				for (const FAssemblyMount& Mount : Assembly->Mounts)
+				{
+					if (IsValid(Mount.Part))
+					{
+						++Counts.FindOrAdd(Mount.Part->PartId);
+					}
+				}
+			}
+		}
+		return Counts;
+	};
+
+	const TMap<FName, int32> Current = CountParts(SelectedAssembly.Get());
+	const TMap<FName, int32> Proposed = Replacement ? CountParts(Replacement) : Current;
+	TArray<FName> PartIds;
+	Proposed.GetKeys(PartIds);
+	PartIds.Sort(FNameLexicalLess());
+	const UResourceInventoryComponent* Inventory = ObservedPartsStock.Get();
+	for (FName PartId : PartIds)
+	{
+		const int32* Stock = HangarPartStock.Find(PartId);
+		int32 Available = Stock ? FMath::Max(0, *Stock) : MAX_int32;
+		if (FabricatedPartIds.Contains(PartId))
+		{
+			Available = FMath::Min(Available, Inventory ? Inventory->GetStock(PartId) : 0);
+		}
+		const int32 Count = Proposed.FindChecked(PartId);
+		// A previously saved roster can be repaired even if the available stock has since decreased.
+		if (Count > Available && (!Replacement || Count > Current.FindRef(PartId)))
+		{
+			return FString::Printf(TEXT("Squad stock: %s requires %d, available %d"), *PartId.ToString(), Count, Available);
+		}
+	}
+	return {};
 }
 
 bool ACombatTurnTraining::SaveHangarRoster()
