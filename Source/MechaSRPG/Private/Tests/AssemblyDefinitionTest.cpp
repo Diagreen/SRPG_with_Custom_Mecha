@@ -36,6 +36,7 @@ bool FAssemblyDefinitionTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Build creates distinct left and right mounts"), Health.Num(), 2);
 	Assembly->Mounts[1].MountId = TEXT("Arm_Left");
 	TestFalse(TEXT("Duplicate mount IDs are invalid"), Assembly->TryBuildStartingHealth(Health));
+	TestEqual(TEXT("Duplicate reason identifies the mount"), Assembly->DescribeMountIssue(), FString(TEXT("Duplicate part mount: Arm_Left")));
 	TestEqual(TEXT("Invalid build leaves the old result intact"), Health.FindRef(TEXT("Arm_Right")), 35);
 	Assembly->Mounts[1] = Right;
 	Assembly->Mounts[1].Slot = EPartSlot::Body;
@@ -191,6 +192,14 @@ bool FAssemblyPreviewStatsTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Replacing a sensor recomputes the preview"), Assembly->TryBuildPreviewStats(Stats));
 	TestEqual(TEXT("Only the changed part's HP affects the total"), Stats.TotalPartHealth, int64(147));
 	TestTrue(TEXT("Preview uses the replacement sensor"), Stats.Sensor == Replacement);
+	Replacement->CompatibleInterfaces.Reset();
+	TestEqual(TEXT("A mismatched interface identifies the mount"), Assembly->DescribeMountIssue(),
+		FString(TEXT("Part is incompatible with the frame interface: Head")));
+	Replacement->CompatibleInterfaces.Add(InterfaceId);
+	const FAssemblyMount SavedWeapon = Assembly->Mounts.Pop();
+	TestEqual(TEXT("Missing required mount is reported by name"), Assembly->DescribeMountIssue(),
+		FString(TEXT("Missing required mount: Weapon")));
+	Assembly->Mounts.Add(SavedWeapon);
 	TestEqual(TEXT("Changing one part changes total mass"), Stats.MassKg, 1475.0);
 	Replacement->MassKg = 0.0f;
 	TestTrue(TEXT("Older assemblies with unknown mass still preview"), Assembly->TryBuildPreviewStats(Stats));

@@ -194,6 +194,8 @@ bool ACombatTurnTraining::TrySelectTrainingAssembly(int32 Index)
 	}
 	if (!UnitA->TryEquipAssembly(Assembly))
 	{
+		const FString Issue = Assembly->DescribeMountIssue();
+		UpdateReadout(Issue.IsEmpty() ? TEXT("Loadout cannot be equipped") : *Issue);
 		return false;
 	}
 	SelectedAssemblyIndex = Index;
@@ -229,8 +231,14 @@ bool ACombatTurnTraining::TrySelectTrainingPart(FName MountId, UPartDefinition* 
 	{
 		return Mount.MountId == MountId;
 	});
-	if (MountIndex == INDEX_NONE || SelectedAssembly->Mounts[MountIndex].Slot != Part->Slot)
+	if (MountIndex == INDEX_NONE)
 	{
+		UpdateReadout(*FString::Printf(TEXT("Unknown mount: %s"), *MountId.ToString()));
+		return false;
+	}
+	if (SelectedAssembly->Mounts[MountIndex].Slot != Part->Slot)
+	{
+		UpdateReadout(*FString::Printf(TEXT("Part has the wrong slot type: %s"), *MountId.ToString()));
 		return false;
 	}
 
@@ -251,6 +259,8 @@ bool ACombatTurnTraining::TrySelectTrainingPart(FName MountId, UPartDefinition* 
 	}
 	if (!UnitA->TryEquipAssembly(Draft))
 	{
+		const FString Issue = Draft->DescribeMountIssue();
+		UpdateReadout(Issue.IsEmpty() ? TEXT("Loadout cannot be equipped") : *Issue);
 		return false;
 	}
 
@@ -279,13 +289,20 @@ void ACombatTurnTraining::CycleTrainingPart(int32 Direction)
 	}
 
 	const FAssemblyMount& Mount = SelectedAssembly->Mounts[SelectedMountIndex];
+	const UUnitFrameDefinition* Frame = SelectedAssembly->Frame.Get();
+	const FUnitFrameMount* FrameMount = Frame ? Frame->Mounts.FindByPredicate([&Mount](const FUnitFrameMount& Entry)
+	{
+		return Entry.MountId == Mount.MountId;
+	}) : nullptr;
 	int32 Index = AvailableTrainingParts.IndexOfByKey(Mount.Part);
 	const int32 Count = AvailableTrainingParts.Num();
 	for (int32 Checked = 0; Checked < Count; ++Checked)
 	{
 		Index = Index == INDEX_NONE ? (Direction > 0 ? 0 : Count - 1) : (Index + Direction + Count) % Count;
 		UPartDefinition* Part = AvailableTrainingParts[Index].Get();
-		if (Part != Mount.Part && TrySelectTrainingPart(Mount.MountId, Part))
+		if (IsValid(Part) && Part != Mount.Part && Part->Slot == Mount.Slot
+			&& (!Frame || (FrameMount && Part->CompatibleInterfaces.Contains(FrameMount->InterfaceId)))
+			&& TrySelectTrainingPart(Mount.MountId, Part))
 		{
 			return;
 		}
