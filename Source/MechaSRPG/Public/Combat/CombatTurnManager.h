@@ -57,6 +57,7 @@ struct FCombatDirectReaction
 	TWeakObjectPtr<ACombatUnit> Shooter;
 	TWeakObjectPtr<ACombatUnit> Target;
 	FName Mount;
+	FName RequiredShooterMount;
 	int32 Damage = 0;
 	float MaxRange = 0.0f;
 	float BaseHitChance = 1.0f;
@@ -98,7 +99,7 @@ public:
 
 	// Pays AP up front. The reservation can fire once after the target moves and expires at the shooter's next turn.
 	bool ReserveDirectReaction(ACombatUnit* Shooter, ACombatUnit* Target, FName Mount, int32 Cost, int32 Damage,
-		float MaxRange, float BaseHitChance = 1.0f, UCurveFloat* ElevationPenalty = nullptr);
+		float MaxRange, float BaseHitChance = 1.0f, UCurveFloat* ElevationPenalty = nullptr, FName RequiredShooterMount = NAME_None);
 
 	bool HasDirectReaction(const ACombatUnit* Shooter) const;
 

@@ -1,6 +1,7 @@
 #include "Combat/CombatTurnTraining.h"
 #include "Assembly/AssemblyDefinition.h"
 #include "Assembly/AssemblyLoadoutSave.h"
+#include "Assembly/WeaponPartDefinition.h"
 #include "Combat/DestructibleCover.h"
 #include "Components/InputComponent.h"
 #include "Components/TextRenderComponent.h"
@@ -68,6 +69,10 @@ void ACombatTurnTraining::BeginPlay()
 		InputComponent->BindKey(EKeys::Two, IE_Pressed, this, &ACombatTurnTraining::AttackRight);
 		InputComponent->BindKey(EKeys::Three, IE_Pressed, this, &ACombatTurnTraining::AttackBody);
 		InputComponent->BindKey(EKeys::Four, IE_Pressed, this, &ACombatTurnTraining::AttackCover);
+		if (!TrainingWeaponMount.IsNone())
+		{
+			InputComponent->BindKey(EKeys::Five, IE_Pressed, this, &ACombatTurnTraining::AttackWeapon);
+		}
 		InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ACombatTurnTraining::FinishPlayerTurn);
 		InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ACombatTurnTraining::ReserveReaction);
 		if (bAllowOpponentTacticsSelection)
@@ -479,28 +484,61 @@ bool ACombatTurnTraining::TryApproachOpponent()
 	return TryMoveDirection(Side) || TryMoveDirection(-Side);
 }
 
+bool ACombatTurnTraining::ResolveAttackStats(const ACombatUnit* Attacker, FWeaponAttackStats& OutStats, FName& OutWeaponMount)
+{
+	if (!IsValid(Attacker))
+	{
+		return false;
+	}
+	OutWeaponMount = NAME_None;
+	OutStats = {AttackCost, DamagePerHit, AttackRange};
+	if (const UPartDefinition* Part = Attacker->GetEquippedPart(TrainingWeaponMount))
+	{
+		int32 Health = 0;
+		const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Part);
+		if (!IsValid(Weapon) || !Attacker->GetPartHealth(TrainingWeaponMount, Health) || Health <= 0)
+		{
+			UpdateReadout(TEXT("Weapon unavailable"));
+			return false;
+		}
+		OutStats = Weapon->AttackStats;
+		OutWeaponMount = TrainingWeaponMount;
+	}
+	return OutStats.ActionPointCost > 0 && OutStats.Damage > 0 && FMath::IsFinite(OutStats.Range) && OutStats.Range > 0.0f;
+}
+
 bool ACombatTurnTraining::TryAttackMount(FName Mount)
 {
 	ACombatUnit* Attacker = GetActiveUnit();
 	APartDamageTarget* Defender = GetOpponent(Attacker);
-	if (!Defender || AttackCost <= 0)
+	FWeaponAttackStats Stats;
+	FName WeaponMount;
+	if (!Defender || !ResolveAttackStats(Attacker, Stats, WeaponMount))
 	{
 		return false;
 	}
 
-	const EDirectAttackResult Result = TryDirectAttack(Attacker, Defender, Mount, AttackCost, DamagePerHit, AttackRange, BaseHitChance, ElevationHitPenalty);
+	const EDirectAttackResult Result = TryDirectAttack(Attacker, Defender, Mount, Stats.ActionPointCost, Stats.Damage,
+		Stats.Range, BaseHitChance, ElevationHitPenalty);
 	return ShowAttackResult(Result);
 }
 
 bool ACombatTurnTraining::TryAttackTrainingCover()
 {
-	if (!IsValid(TrainingCover) || TrainingCover->GetCoverHealth() == 0 || AttackCost <= 0)
+	if (!IsValid(TrainingCover) || TrainingCover->GetCoverHealth() == 0)
 	{
 		UpdateReadout(TEXT("Cover unavailable"));
 		return false;
 	}
-	const EDirectAttackResult Result = TryDirectAttackCover(GetActiveUnit(), TrainingCover, AttackCost, DamagePerHit,
-		AttackRange, BaseHitChance, ElevationHitPenalty);
+	ACombatUnit* Attacker = GetActiveUnit();
+	FWeaponAttackStats Stats;
+	FName WeaponMount;
+	if (!ResolveAttackStats(Attacker, Stats, WeaponMount))
+	{
+		return false;
+	}
+	const EDirectAttackResult Result = TryDirectAttackCover(Attacker, TrainingCover, Stats.ActionPointCost, Stats.Damage,
+		Stats.Range, BaseHitChance, ElevationHitPenalty);
 	return ShowAttackResult(Result, TrainingCover->GetCoverHealth() == 0 ? TEXT("Cover destroyed") : TEXT(""));
 }
 
@@ -549,8 +587,14 @@ APartDamageTarget* ACombatTurnTraining::GetOpponent(const ACombatUnit* Unit) con
 bool ACombatTurnTraining::TryReserveTrainingReaction()
 {
 	ACombatUnit* Shooter = GetActiveUnit();
+	FWeaponAttackStats Stats;
+	FName WeaponMount;
+	if (!ResolveAttackStats(Shooter, Stats, WeaponMount))
+	{
+		return false;
+	}
 	const bool bReserved = ReserveDirectReaction(Shooter, GetOpponent(Shooter), APartDamageTarget::LeftMount,
-		AttackCost, DamagePerHit, AttackRange, BaseHitChance, ElevationHitPenalty);
+		Stats.ActionPointCost, Stats.Damage, Stats.Range, BaseHitChance, ElevationHitPenalty, WeaponMount);
 	UpdateReadout(bReserved ? TEXT("Reaction reserved") : TEXT("Reaction unavailable"));
 	return bReserved;
 }
@@ -648,6 +692,14 @@ void ACombatTurnTraining::AttackCover()
 	}
 }
 
+void ACombatTurnTraining::AttackWeapon()
+{
+	if (!IsAutomatedOpponentTurn())
+	{
+		TryAttackMount(TrainingWeaponMount);
+	}
+}
+
 void ACombatTurnTraining::HandleTrainingDefeat(ACombatUnit* Unit)
 {
 	APartDamageTarget* Opponent = GetOpponent(Unit);
@@ -711,6 +763,12 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 			{
 				MountText = FString::Printf(TEXT("\n%s: %s (%d HP)"),
 					*Mount.MountId.ToString(), *Mount.Part->PartId.ToString(), Mount.Part->MaxHealth);
+				if (const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Mount.Part))
+				{
+					const FWeaponAttackStats& Stats = Weapon->AttackStats;
+					MountText += FString::Printf(TEXT("\n%d AP | %d damage | %.1f m"),
+						Stats.ActionPointCost, Stats.Damage, Stats.Range / 100.0f);
+				}
 			}
 		}
 		const bool bCustomized = Choice && PlayerAssemblies.IsValidIndex(SelectedAssemblyIndex)
@@ -773,8 +831,12 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 	}
 	const ACombatUnit* Active = GetActiveUnit();
 	const TCHAR* Label = Active == UnitA ? TEXT("A") : TEXT("B");
-	const TCHAR* Controls = IsAutomatedOpponentTurn() ? TEXT("Opponent turn")
+	FString Controls = IsAutomatedOpponentTurn() ? TEXT("Opponent turn")
 		: TEXT("[Arrows] Move  [1-3] Attack  [4] Cover  [R] React  [Enter] End");
+	if (!TrainingWeaponMount.IsNone() && !IsAutomatedOpponentTurn())
+	{
+		Controls += TEXT("\n[5] Target weapon");
+	}
 	FString Status = Feedback;
 	if (IsValid(TrainingCover))
 	{
@@ -799,7 +861,7 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 	}
 	const FText Text = Active
 		? FText::FromString(FString::Printf(TEXT("%s  |  AP %d\n%s%s%s"),
-			*UnitLabel, Active->GetActionPoints(), Controls, Status.IsEmpty() ? TEXT("") : TEXT("\n"), *Status))
+			*UnitLabel, Active->GetActionPoints(), *Controls, Status.IsEmpty() ? TEXT("") : TEXT("\n"), *Status))
 		: FText::FromString(TEXT("No active unit"));
 	Readout->SetText(Text);
 }

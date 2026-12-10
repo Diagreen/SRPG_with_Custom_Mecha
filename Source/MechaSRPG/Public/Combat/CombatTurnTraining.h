@@ -15,6 +15,7 @@ class UPartDefinition;
 class UPilotDefinition;
 class UResourceInventoryComponent;
 class UTextRenderComponent;
+struct FWeaponAttackStats;
 
 UCLASS()
 class MECHASRPG_API ACombatTurnTraining : public ACombatTurnManager
@@ -86,6 +87,8 @@ private:
 	void AttackRight();
 	void AttackBody();
 	void AttackCover();
+	void AttackWeapon();
+	bool ResolveAttackStats(const ACombatUnit* Attacker, FWeaponAttackStats& OutStats, FName& OutWeaponMount);
 	void ReserveReaction();
 	void MoveByDirection(FVector2D Direction);
 	void UpdateReadout(const TCHAR* Feedback = TEXT(""));
@@ -160,6 +163,9 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Training", meta = (ClampMin = "1", Units = "cm"))
 	float AttackRange = 600.0f;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training")
+	FName TrainingWeaponMount;
 
 	UPROPERTY(EditInstanceOnly, Category = "Training", meta = (ClampMin = "0", ClampMax = "1"))
 	float BaseHitChance = 1.0f;

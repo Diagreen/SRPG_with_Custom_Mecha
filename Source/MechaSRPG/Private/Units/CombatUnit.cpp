@@ -42,6 +42,11 @@ bool ACombatUnit::TryEquipAssembly(const UAssemblyDefinition* Assembly)
 		return false;
 	}
 	PartHealth = MoveTemp(NewHealth);
+	EquippedParts.Reset();
+	for (const FAssemblyMount& Mount : Assembly->Mounts)
+	{
+		EquippedParts.Add(Mount.MountId, Mount.Part);
+	}
 	OnAssemblyChanged();
 	return true;
 }
@@ -68,6 +73,7 @@ void ACombatUnit::ResetForTraining()
 	ActionPoints = 0;
 	bAssemblyLocked = false;
 	PartHealth.Reset();
+	EquippedParts.Reset();
 	if (StartingAssembly)
 	{
 		if (TryEquipAssembly(StartingAssembly))

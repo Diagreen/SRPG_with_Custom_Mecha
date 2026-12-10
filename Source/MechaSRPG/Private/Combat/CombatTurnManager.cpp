@@ -15,6 +15,12 @@ namespace
 	{
 		return IsValid(Unit) && !Unit->IsActorBeingDestroyed() && !Unit->IsCombatDisabled();
 	}
+
+	bool HasOperationalMount(const ACombatUnit* Unit, FName Mount)
+	{
+		int32 Health = 0;
+		return Mount.IsNone() || (Unit && Unit->GetPartHealth(Mount, Health) && Health > 0);
+	}
 }
 
 ACombatTurnManager::ACombatTurnManager()
@@ -203,10 +209,11 @@ EDirectAttackResult ACombatTurnManager::TryDirectAttackCover(ACombatUnit* Attack
 }
 
 bool ACombatTurnManager::ReserveDirectReaction(ACombatUnit* Shooter, ACombatUnit* Target, FName Mount, int32 Cost, int32 Damage,
-	float MaxRange, float BaseHitChance, UCurveFloat* ElevationPenalty)
+	float MaxRange, float BaseHitChance, UCurveFloat* ElevationPenalty, FName RequiredShooterMount)
 {
 	if (!Shooter || Shooter != GetActiveUnit() || Cost <= 0 || Damage <= 0 || !FMath::IsFinite(BaseHitChance)
-		|| HasDirectReaction(Shooter) || !TurnOrder.ContainsByPredicate([Target](const FCombatTurnEntry& Entry) { return Entry.Unit == Target; }))
+		|| !HasOperationalMount(Shooter, RequiredShooterMount) || HasDirectReaction(Shooter)
+		|| !TurnOrder.ContainsByPredicate([Target](const FCombatTurnEntry& Entry) { return Entry.Unit == Target; }))
 	{
 		return false;
 	}
@@ -222,6 +229,7 @@ bool ACombatTurnManager::ReserveDirectReaction(ACombatUnit* Shooter, ACombatUnit
 	Reaction.Shooter = Shooter;
 	Reaction.Target = Target;
 	Reaction.Mount = Mount;
+	Reaction.RequiredShooterMount = RequiredShooterMount;
 	Reaction.Damage = Damage;
 	Reaction.MaxRange = MaxRange;
 	Reaction.BaseHitChance = BaseHitChance;
@@ -233,7 +241,8 @@ bool ACombatTurnManager::HasDirectReaction(const ACombatUnit* Shooter) const
 {
 	return CanTakeCombatTurn(Shooter) && DirectReactions.ContainsByPredicate([Shooter](const FCombatDirectReaction& Reaction)
 	{
-		return Reaction.Shooter.Get() == Shooter && CanTakeCombatTurn(Reaction.Target.Get());
+		return Reaction.Shooter.Get() == Shooter && CanTakeCombatTurn(Reaction.Target.Get())
+			&& HasOperationalMount(Shooter, Reaction.RequiredShooterMount);
 	});
 }
 
@@ -243,7 +252,7 @@ void ACombatTurnManager::ResolveDirectReactions(ACombatUnit* Mover)
 	{
 		const FCombatDirectReaction Reaction = DirectReactions[Index];
 		ACombatUnit* Shooter = Reaction.Shooter.Get();
-		if (!Shooter || !Reaction.Target.IsValid())
+		if (!Shooter || !Reaction.Target.IsValid() || !HasOperationalMount(Shooter, Reaction.RequiredShooterMount))
 		{
 			DirectReactions.RemoveAt(Index);
 			continue;

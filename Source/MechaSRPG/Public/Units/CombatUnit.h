@@ -6,6 +6,7 @@
 
 class USceneComponent;
 class UAssemblyDefinition;
+class UPartDefinition;
 class UPilotDefinition;
 class ACombatUnit;
 
@@ -28,6 +29,7 @@ public:
 
 	// A loadout can only be replaced before this unit enters combat or takes damage.
 	bool TryEquipAssembly(const UAssemblyDefinition* Assembly);
+	const UPartDefinition* GetEquippedPart(FName MountId) const { return EquippedParts.FindRef(MountId).Get(); }
 
 	void ResetForTraining();
 
@@ -82,6 +84,9 @@ private:
 
 	UPROPERTY(Transient)
 	TMap<FName, int32> PartHealth;
+
+	UPROPERTY(Transient)
+	TMap<FName, TObjectPtr<UPartDefinition>> EquippedParts;
 
 	UPROPERTY(Transient)
 	int32 ActionPoints = 0;
