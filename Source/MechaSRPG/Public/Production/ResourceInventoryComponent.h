@@ -12,6 +12,12 @@ struct FResourceInventoryExchange
 	const TMap<FName, int32>& Outputs;
 };
 
+struct FResourceInventoryRestore
+{
+	UResourceInventoryComponent* Inventory;
+	const TMap<FName, int32>& Stock;
+};
+
 DECLARE_MULTICAST_DELEGATE(FResourceStockChangedSignature);
 
 UCLASS(ClassGroup = (Production), meta = (BlueprintSpawnableComponent))
@@ -27,6 +33,9 @@ public:
 
 	const TMap<FName, int32>& GetStockSnapshot() const { return Stock; }
 	bool RestoreStock(const TMap<FName, int32>& Snapshot);
+	bool CanRestoreStock(const TMap<FName, int32>& Snapshot) const;
+	static bool CanRestoreAll(TConstArrayView<FResourceInventoryRestore> Restores);
+	static bool TryRestoreAll(TConstArrayView<FResourceInventoryRestore> Restores);
 	static bool TryApplyExchanges(TConstArrayView<FResourceInventoryExchange> Exchanges);
 
 	// Applies all inputs and outputs together, or leaves stock unchanged.

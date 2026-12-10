@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 
 class UResourceInventoryComponent;
+struct FConveyorSavedCell;
 
 enum class EConveyorOutputState : uint8
 {
@@ -27,6 +28,8 @@ public:
 	FIntPoint GetItemDirection(FIntPoint Location, int32 Slot) const;
 	bool IsExternalPort(FIntPoint Location, bool bSupply) const;
 	EConveyorOutputState GetOutputState(FIntPoint Location) const;
+	void CaptureCells(TArray<FConveyorSavedCell>& SavedCells) const;
+	bool RestoreCells(const TArray<FConveyorSavedCell>& SavedCells);
 
 private:
 	struct FSlot

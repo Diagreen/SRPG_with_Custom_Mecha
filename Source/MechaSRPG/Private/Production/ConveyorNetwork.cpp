@@ -1,4 +1,5 @@
 #include "Production/ConveyorNetwork.h"
+#include "Production/ConveyorCheckpointSave.h"
 
 #include "Production/ResourceInventoryComponent.h"
 
@@ -247,4 +248,58 @@ EConveyorOutputState FConveyorNetwork::GetOutputState(FIntPoint Location) const
 	}
 	return !Cell->Items[SlotsPerCell - 1].Resource.IsNone() && ChooseOutput(Location, *Cell) == INDEX_NONE
 		? EConveyorOutputState::Blocked : EConveyorOutputState::Clear;
+}
+
+void FConveyorNetwork::CaptureCells(TArray<FConveyorSavedCell>& SavedCells) const
+{
+	SavedCells.Reset(Cells.Num());
+	for (const TPair<FIntPoint, FCell>& Entry : Cells)
+	{
+		const FCell& Cell = Entry.Value;
+		FConveyorSavedCell& State = SavedCells.AddDefaulted_GetRef();
+		State.Location = Entry.Key;
+		State.Incoming.Append(Cell.Incoming, Cell.InputCount);
+		State.Outgoing.Append(Cell.Outgoing, Cell.OutputCount);
+		State.NextInput = Cell.PreferredInput;
+		State.NextOutput = Cell.PreferredOutput;
+		for (const FSlot& Item : Cell.Items)
+		{
+			State.Slots.Add({Item.Resource, Item.Incoming});
+		}
+	}
+}
+
+bool FConveyorNetwork::RestoreCells(const TArray<FConveyorSavedCell>& SavedCells)
+{
+	if (bExchangingWithPort || SavedCells.Num() != Cells.Num())
+	{
+		return false;
+	}
+	TSet<FIntPoint> Seen;
+	FCellMap Candidate = Cells;
+	for (const FConveyorSavedCell& State : SavedCells)
+	{
+		FCell* Cell = Candidate.Find(State.Location);
+		if (!Cell || Seen.Contains(State.Location) || State.Slots.Num() != SlotsPerCell
+			|| State.Incoming != TArray<FIntPoint>(Cell->Incoming, Cell->InputCount)
+			|| State.Outgoing != TArray<FIntPoint>(Cell->Outgoing, Cell->OutputCount)
+			|| State.NextInput >= Cell->InputCount || State.NextOutput >= Cell->OutputCount)
+		{
+			return false;
+		}
+		Seen.Add(State.Location);
+		Cell->PreferredInput = State.NextInput;
+		Cell->PreferredOutput = State.NextOutput;
+		for (int32 Index = 0; Index < SlotsPerCell; ++Index)
+		{
+			const FConveyorSavedSlot& Saved = State.Slots[Index];
+			if (!Saved.Resource.IsNone() && Cell->InputIndex(Saved.Incoming) == INDEX_NONE)
+			{
+				return false;
+			}
+			Cell->Items[Index] = Saved.Resource.IsNone() ? FSlot{} : FSlot{Saved.Resource, Saved.Incoming};
+		}
+	}
+	Cells = MoveTemp(Candidate);
+	return true;
 }

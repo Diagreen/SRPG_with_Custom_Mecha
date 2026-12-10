@@ -4,6 +4,7 @@
 #include "Components/TextRenderComponent.h"
 #include "MechaSRPG.h"
 #include "Production/ConveyorProcessor.h"
+#include "Production/FactoryStation.h"
 #include "Production/ResourceInventoryComponent.h"
 
 namespace
@@ -91,6 +92,7 @@ void AConveyorLine::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 void AConveyorLine::AdvanceLine()
 {
+	TGuardValue<bool> Advancing(bAdvancingLine, true);
 	UResourceInventoryComponent* Supply = FindPortInventory(SupplyPort, EntryCell, true);
 	UResourceInventoryComponent* Delivery = FindPortInventory(DeliveryPort, ExitCell, false);
 
@@ -135,6 +137,10 @@ UResourceInventoryComponent* AConveyorLine::FindPortInventory(AActor* Facility, 
 	if (AConveyorProcessor* Processor = Cast<AConveyorProcessor>(Facility))
 	{
 		return bSupply ? Processor->GetOutputInventory() : Processor->GetInputInventory();
+	}
+	if (AFactoryStation* Station = Cast<AFactoryStation>(Facility))
+	{
+		return Station->GetProductionInventory();
 	}
 	return Facility->FindComponentByClass<UResourceInventoryComponent>();
 }

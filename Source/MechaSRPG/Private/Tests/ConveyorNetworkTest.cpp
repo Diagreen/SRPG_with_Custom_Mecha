@@ -1,6 +1,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Misc/AutomationTest.h"
+#include "Kismet/GameplayStatics.h"
+#include "Production/ConveyorCheckpointSave.h"
 #include "Production/ConveyorNetwork.h"
 #include "Production/ResourceInventoryComponent.h"
 
@@ -193,6 +195,73 @@ bool FConveyorJunctionTest::RunTest(const FString& Parameters)
 	}
 	const TArray<FName> ExpectedMerge{Ore, Alloy, Ore, Alloy, Ore, Alloy};
 	TestTrue(TEXT("Competing inputs alternate without loss or duplication"), Merged == ExpectedMerge);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FConveyorCheckpointCellsTest, "MechaSRPG.Logistics.BeltCheckpoint",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FConveyorCheckpointCellsTest::RunTest(const FString& Parameters)
+{
+	const FIntPoint Junction = FIntPoint::ZeroValue;
+	const FIntPoint East(1, 0);
+	const FIntPoint North(0, 1);
+	const FName Ore(TEXT("Ore"));
+	const auto BuildLine = [&](FConveyorNetwork& Belt)
+	{
+		Belt.AddCell(Junction, East, East, FIntPoint::ZeroValue, North);
+		Belt.AddCell(East, East, East);
+		Belt.AddCell(North, North, North);
+	};
+	FConveyorNetwork Original;
+	BuildLine(Original);
+	UResourceInventoryComponent* Source = NewObject<UResourceInventoryComponent>();
+	Source->TryExchange({}, {{Ore, 2}});
+	for (int32 Tick = 0; Tick < 6; ++Tick)
+	{
+		Original.TryLoadFrom(Junction, Ore, *Source);
+		Original.Advance();
+	}
+	UConveyorCheckpointSave* Saved = NewObject<UConveyorCheckpointSave>();
+	const FName BeltId(TEXT("TestBelt"));
+	Original.CaptureCells(Saved->Lines.Add(BeltId).Cells);
+	TArray<uint8> Bytes;
+	if (!TestTrue(TEXT("Serialize a belt checkpoint"), UGameplayStatics::SaveGameToMemory(Saved, Bytes)))
+	{
+		return false;
+	}
+	UConveyorCheckpointSave* Loaded = Cast<UConveyorCheckpointSave>(UGameplayStatics::LoadGameFromMemory(Bytes));
+	if (!TestNotNull(TEXT("Deserialize a belt checkpoint"), Loaded))
+	{
+		return false;
+	}
+	FConveyorNetwork Restored;
+	BuildLine(Restored);
+	TArray<FConveyorSavedCell>& SavedCells = Loaded->Lines.FindChecked(BeltId).Cells;
+	TestTrue(TEXT("Restore occupied slots and junction state"), Restored.RestoreCells(SavedCells));
+
+	const int32 OutputBefore = SavedCells[0].NextOutput;
+	SavedCells[0].NextOutput = 255;
+	TestFalse(TEXT("A corrupt junction rejects the entire snapshot"), Restored.RestoreCells(SavedCells));
+	SavedCells[0].NextOutput = OutputBefore;
+
+	for (int32 Tick = 0; Tick < 12; ++Tick)
+	{
+		for (const FIntPoint Cell : {Junction, East, North})
+		{
+			for (int32 Slot = 0; Slot < FConveyorNetwork::SlotsPerCell; ++Slot)
+			{
+				TestEqual(TEXT("Restored execution matches uninterrupted execution"),
+					Restored.GetItem(Cell, Slot), Original.GetItem(Cell, Slot));
+				TestEqual(TEXT("Restored route matches uninterrupted execution"),
+					Restored.GetItemDirection(Cell, Slot), Original.GetItemDirection(Cell, Slot));
+			}
+		}
+		Original.Advance();
+		Restored.Advance();
+	}
+	TestEqual(TEXT("First item remains in east delivery slot"), Restored.GetItem(East, 3), Ore);
+	TestEqual(TEXT("Second item resumes at the next branch"), Restored.GetItem(North, 3), Ore);
 	return true;
 }
 

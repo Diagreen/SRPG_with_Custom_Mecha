@@ -44,6 +44,7 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
+	friend class AConveyorCheckpoint;
 	void AdvanceLine();
 	bool UpdateItems();
 	void UpdateDiagnostics(const UResourceInventoryComponent* Supply, const UResourceInventoryComponent* Delivery,
@@ -94,4 +95,5 @@ private:
 	FConveyorNetwork Network;
 	TSet<FIntPoint> PreviouslyBlocked;
 	bool bInputEmptyLastStep = false;
+	bool bAdvancingLine = false;
 };
