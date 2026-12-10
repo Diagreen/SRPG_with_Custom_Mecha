@@ -63,10 +63,10 @@ void APartDamageTarget::HitLeft()
 
 void APartDamageTarget::OnAssemblyChanged()
 {
-	Body->SetVisibility(!IsCombatDisabled());
+	Body->SetVisibility(!IsCombatDisabled() && !HasFrameVisual() && !HasMountVisual(BodyMount));
 	int32 HP = 0;
-	LeftArm->SetVisibility(GetPartHealth(LeftMount, HP));
-	RightArm->SetVisibility(GetPartHealth(RightMount, HP));
+	LeftArm->SetVisibility(!HasMountVisual(LeftMount) && GetPartHealth(LeftMount, HP));
+	RightArm->SetVisibility(!HasMountVisual(RightMount) && GetPartHealth(RightMount, HP));
 	UpdateDisplay();
 }
 
@@ -96,11 +96,11 @@ void APartDamageTarget::OnPartHealthChanged(FName PartId, int32 CurrentHP)
 	}
 	else if (PartId == LeftMount)
 	{
-		LeftArm->SetVisibility(CurrentHP > 0);
+		LeftArm->SetVisibility(CurrentHP > 0 && !HasMountVisual(LeftMount));
 	}
 	else if (PartId == RightMount)
 	{
-		RightArm->SetVisibility(CurrentHP > 0);
+		RightArm->SetVisibility(CurrentHP > 0 && !HasMountVisual(RightMount));
 	}
 	UpdateDisplay();
 }

@@ -3,6 +3,8 @@
 #include "Assembly/PartDefinition.h"
 #include "AssemblyDefinition.generated.h"
 
+class UUnitFrameDefinition;
+
 USTRUCT(BlueprintType)
 struct FAssemblyMount
 {
@@ -30,6 +32,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly")
 	FText DisplayName;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly")
+	TObjectPtr<UUnitFrameDefinition> Frame;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly")
 	TArray<FAssemblyMount> Mounts;

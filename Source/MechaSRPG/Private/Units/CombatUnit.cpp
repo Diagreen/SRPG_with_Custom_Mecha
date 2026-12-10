@@ -1,7 +1,9 @@
 #include "Units/CombatUnit.h"
 #include "Units/PilotDefinition.h"
 #include "Assembly/AssemblyDefinition.h"
+#include "Assembly/UnitFrameDefinition.h"
 #include "Components/SceneComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "MechaSRPG.h"
 
 ACombatUnit::ACombatUnit()
@@ -47,8 +49,51 @@ bool ACombatUnit::TryEquipAssembly(const UAssemblyDefinition* Assembly)
 	{
 		EquippedParts.Add(Mount.MountId, Mount.Part);
 	}
+	RebuildAssemblyVisuals(Assembly);
 	OnAssemblyChanged();
 	return true;
+}
+
+void ACombatUnit::RebuildAssemblyVisuals(const UAssemblyDefinition* Assembly)
+{
+	for (const auto& Entry : MountVisuals)
+	{
+		Entry.Value->DestroyComponent();
+	}
+	MountVisuals.Reset();
+	if (FrameVisual)
+	{
+		FrameVisual->DestroyComponent();
+		FrameVisual = nullptr;
+	}
+
+	const UUnitFrameDefinition* Frame = Assembly ? Assembly->Frame.Get() : nullptr;
+	if (!Frame)
+	{
+		return;
+	}
+	const auto CreateVisual = [this](UStaticMesh* Mesh, const FTransform& Transform)
+	{
+		UStaticMeshComponent* Visual = NewObject<UStaticMeshComponent>(this);
+		Visual->SetupAttachment(UnitRoot);
+		Visual->SetRelativeTransform(Transform);
+		Visual->SetStaticMesh(Mesh);
+		Visual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Visual->RegisterComponent();
+		return Visual;
+	};
+	if (Frame->Mesh)
+	{
+		FrameVisual = CreateVisual(Frame->Mesh, Frame->MeshTransform);
+	}
+	for (const FUnitFrameMount& Mount : Frame->Mounts)
+	{
+		const UPartDefinition* Part = GetEquippedPart(Mount.MountId);
+		if (Part && Part->Mesh)
+		{
+			MountVisuals.Add(Mount.MountId, CreateVisual(Part->Mesh, Mount.RelativeTransform));
+		}
+	}
 }
 
 bool ACombatUnit::TrySpendActionPoints(int32 Cost)
@@ -84,6 +129,7 @@ void ACombatUnit::ResetForTraining()
 		UE_LOG(LogMechaSRPG, Warning, TEXT("Invalid starting assembly '%s' on '%s'. Using instance part health."),
 			*GetNameSafe(StartingAssembly), *GetName());
 	}
+	RebuildAssemblyVisuals(nullptr);
 	for (const TPair<FName, int32>& Part : StartingPartHealth)
 	{
 		if (!Part.Key.IsNone() && Part.Value > 0)
@@ -123,6 +169,21 @@ int32 ACombatUnit::ApplyPartDamage(FName PartId, int32 Damage)
 	if (bCombatDisabled)
 	{
 		ActionPoints = 0;
+		if (FrameVisual)
+		{
+			FrameVisual->SetVisibility(false);
+		}
+		for (const auto& Entry : MountVisuals)
+		{
+			Entry.Value->SetVisibility(false);
+		}
+	}
+	else if (RemainingHealth == 0)
+	{
+		if (UStaticMeshComponent* Visual = MountVisuals.FindRef(PartId).Get())
+		{
+			Visual->SetVisibility(false);
+		}
 	}
 	OnPartHealthChanged(PartId, RemainingHealth);
 	if (bCombatDisabled)

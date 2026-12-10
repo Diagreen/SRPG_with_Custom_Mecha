@@ -4,6 +4,8 @@
 #include "Engine/DataAsset.h"
 #include "PartDefinition.generated.h"
 
+class UStaticMesh;
+
 UENUM(BlueprintType)
 enum class EPartSlot : uint8
 {
@@ -25,6 +27,12 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly")
 	FName PartId;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly")
+	TArray<FName> CompatibleInterfaces;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly")
+	TObjectPtr<UStaticMesh> Mesh;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly")
 	EPartSlot Slot = EPartSlot::Body;

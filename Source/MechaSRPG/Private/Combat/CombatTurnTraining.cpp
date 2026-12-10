@@ -161,6 +161,7 @@ bool ACombatTurnTraining::TrySelectTrainingPart(FName MountId, UPartDefinition* 
 
 	UAssemblyDefinition* Draft = NewObject<UAssemblyDefinition>(this, NAME_None, RF_Transient);
 	Draft->DisplayName = SelectedAssembly->DisplayName;
+	Draft->Frame = SelectedAssembly->Frame;
 	Draft->Mounts = SelectedAssembly->Mounts;
 	Draft->Mounts[MountIndex].Part = Part;
 	if (!HasFabricatedParts(*Draft))
