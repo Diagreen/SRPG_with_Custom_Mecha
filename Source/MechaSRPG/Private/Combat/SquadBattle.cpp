@@ -67,6 +67,7 @@ void ASquadBattle::BeginPlay()
 			InputComponent->BindKey(EKeys::Three, IE_Pressed, this, &ASquadBattle::AttackBody);
 			InputComponent->BindKey(EKeys::Four, IE_Pressed, this, &ASquadBattle::AttackCover);
 			InputComponent->BindKey(EKeys::Five, IE_Pressed, this, &ASquadBattle::AttackWeapon);
+			InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ASquadBattle::ReserveReactionFromInput);
 			const auto BindMove = [this](FKey Key, FVector2D Direction)
 			{
 				FInputKeyBinding Binding(FInputChord(Key), IE_Pressed);
@@ -229,6 +230,21 @@ bool ASquadBattle::TryPlayerAttackCover()
 	const TCHAR* HitFeedback = BattlefieldCover->GetCoverHealth() == 0 ? TEXT("Cover destroyed") : TEXT("Cover hit");
 	UpdateReadout(DescribeAttackResult(Attack, HitFeedback));
 	return Attack == EDirectAttackResult::Hit || Attack == EDirectAttackResult::Miss;
+}
+
+bool ASquadBattle::TryPlayerReserveReaction()
+{
+	if (!IsPlayerTurn())
+	{
+		return false;
+	}
+	ACombatUnit* Active = GetActiveUnit();
+	const FWeaponAttackStats Stats = GetAttackStats(*Active);
+	const FName RequiredMount = Active->GetEquippedPart(WeaponMount) ? WeaponMount : NAME_None;
+	const bool bReserved = ReserveDirectReaction(Active, GetSelectedTarget(), APartDamageTarget::LeftMount,
+		Stats.ActionPointCost, Stats.Damage, Stats.Range, 1.0f, nullptr, RequiredMount);
+	UpdateReadout(bReserved ? TEXT("Reaction reserved") : TEXT("Reaction unavailable"));
+	return bReserved;
 }
 
 bool ASquadBattle::SelectNextAlly()
@@ -518,7 +534,7 @@ void ASquadBattle::UpdateReadout(const TCHAR* Status)
 		}
 		const FString Text = FString::Printf(TEXT("%s | AP %d\n%s\n%s"),
 			*Active->GetActorNameOrLabel(), Active->GetActionPoints(),
-			IsPlayerTurn() ? TEXT("[T] Ally  [Tab] Target  [1-3] Attack  [4] Cover\n[5] Weapon  [Arrows] Move  [Enter] End") : TEXT("Enemy turn"),
+			IsPlayerTurn() ? TEXT("[T] Ally  [Tab] Target  [1-3] Attack  [4] Cover\n[5] Weapon  [R] Reaction  [Arrows] Move  [Enter] End") : TEXT("Enemy turn"),
 			*FString::Printf(TEXT("%s%s%s"), *TargetName,
 				*Status ? TEXT("  ") : TEXT(""), Status));
 		Readout->SetText(FText::FromString(Text));
@@ -543,4 +559,5 @@ void ASquadBattle::AttackRight() { TryPlayerAttack(APartDamageTarget::RightMount
 void ASquadBattle::AttackBody() { TryPlayerAttack(APartDamageTarget::BodyMount); }
 void ASquadBattle::AttackCover() { TryPlayerAttackCover(); }
 void ASquadBattle::AttackWeapon() { TryPlayerAttack(WeaponMount); }
+void ASquadBattle::ReserveReactionFromInput() { TryPlayerReserveReaction(); }
 void ASquadBattle::MoveFromInput(FVector2D Direction) { TryPlayerMove(Direction); }

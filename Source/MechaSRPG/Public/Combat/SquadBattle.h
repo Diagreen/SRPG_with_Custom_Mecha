@@ -47,6 +47,9 @@ public:
 	bool TryPlayerAttackCover();
 
 	UFUNCTION(BlueprintCallable, Category = "Squad Combat")
+	bool TryPlayerReserveReaction();
+
+	UFUNCTION(BlueprintCallable, Category = "Squad Combat")
 	bool TryPlayerMove(FVector2D Direction);
 
 	UFUNCTION(BlueprintCallable, Category = "Squad Combat")
@@ -82,6 +85,7 @@ private:
 	void AttackBody();
 	void AttackCover();
 	void AttackWeapon();
+	void ReserveReactionFromInput();
 	void MoveFromInput(FVector2D Direction);
 
 	UPROPERTY(EditInstanceOnly, Category = "Squad Combat")
