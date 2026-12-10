@@ -8,6 +8,7 @@
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "MechaSRPG.h"
+#include "Production/FactoryStation.h"
 #include "Production/ProductionRecipe.h"
 #include "Production/ResourceInventoryComponent.h"
 
@@ -90,12 +91,12 @@ void AConveyorProcessor::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 }
 
-void AConveyorProcessor::StartCycleTimer()
+void AConveyorProcessor::StartCycleTimer(float FirstDelay)
 {
 	if (CurrentRecipe)
 	{
 		GetWorldTimerManager().SetTimer(CycleTimer, this, &AConveyorProcessor::RunCycle,
-			CurrentRecipe->CycleSeconds, true);
+			CurrentRecipe->CycleSeconds, true, FirstDelay);
 	}
 }
 
@@ -121,6 +122,19 @@ void AConveyorProcessor::RunCycle()
 		return;
 	}
 	ShowStatus(TEXT("Produced"));
+}
+
+UResourceInventoryComponent* AConveyorProcessor::FindReturnInventory() const
+{
+	if (!IsValid(ReturnWarehouse))
+	{
+		return nullptr;
+	}
+	if (AFactoryStation* Station = Cast<AFactoryStation>(ReturnWarehouse))
+	{
+		return Station->GetProductionInventory();
+	}
+	return ReturnWarehouse->FindComponentByClass<UResourceInventoryComponent>();
 }
 
 bool AConveyorProcessor::TrySelectRecipe(UProductionRecipe* Recipe)
@@ -156,8 +170,7 @@ bool AConveyorProcessor::TrySelectRecipe(UProductionRecipe* Recipe)
 
 	if (!Returned.IsEmpty())
 	{
-		UResourceInventoryComponent* Warehouse = IsValid(ReturnWarehouse)
-			? ReturnWarehouse->FindComponentByClass<UResourceInventoryComponent>() : nullptr;
+		UResourceInventoryComponent* Warehouse = FindReturnInventory();
 		const FResourceInventoryExchange Exchanges[] = {
 			{Input, Materials, NoStock},
 			{Output, Products, NoStock},

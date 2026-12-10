@@ -1,0 +1,46 @@
+#pragma once
+
+#include "GameFramework/Actor.h"
+#include "ConveyorCheckpoint.generated.h"
+
+class AConveyorLine;
+class AConveyorProcessor;
+class AFactoryStation;
+class UConveyorCheckpointSave;
+
+UCLASS()
+class MECHASRPG_API AConveyorCheckpoint : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	UFUNCTION(BlueprintCallable, Category = "Logistics")
+	bool SaveLogistics();
+
+	UFUNCTION(BlueprintCallable, Category = "Logistics")
+	bool RestoreLogistics();
+
+protected:
+	virtual void BeginPlay() override;
+
+private:
+	bool ValidateBindings() const;
+	bool Capture(UConveyorCheckpointSave& Snapshot) const;
+	bool Apply(const UConveyorCheckpointSave& Snapshot);
+	void SaveFromInput();
+	void RestoreFromInput();
+
+	UPROPERTY(EditInstanceOnly, Category = "Logistics")
+	FString SaveSlot = TEXT("ConveyorCheckpoint");
+
+	UPROPERTY(EditInstanceOnly, Category = "Logistics")
+	TArray<TObjectPtr<AConveyorLine>> Lines;
+
+	UPROPERTY(EditInstanceOnly, Category = "Logistics")
+	TArray<TObjectPtr<AConveyorProcessor>> Processors;
+
+	UPROPERTY(EditInstanceOnly, Category = "Logistics")
+	TArray<TObjectPtr<AFactoryStation>> Warehouses;
+
+	bool bTransferring = false;
+};

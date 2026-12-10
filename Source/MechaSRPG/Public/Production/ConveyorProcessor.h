@@ -29,9 +29,12 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
+	friend class AConveyorCheckpoint;
+
 	void RunCycle();
-	void StartCycleTimer();
+	void StartCycleTimer(float FirstDelay = -1.0f);
 	void CycleRecipeFromInput();
+	UResourceInventoryComponent* FindReturnInventory() const;
 	void ShowStatus(const TCHAR* Status, FColor Color = FColor::White);
 
 	UPROPERTY(VisibleAnywhere, Category = "Production")

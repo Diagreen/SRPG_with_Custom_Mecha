@@ -20,6 +20,17 @@ bool UResourceInventoryComponent::CanExchange(const TMap<FName, int32>& Inputs, 
 
 bool UResourceInventoryComponent::RestoreStock(const TMap<FName, int32>& Snapshot)
 {
+	if (!CanRestoreStock(Snapshot))
+	{
+		return false;
+	}
+	Stock = Snapshot;
+	OnStockChanged.Broadcast();
+	return true;
+}
+
+bool UResourceInventoryComponent::CanRestoreStock(const TMap<FName, int32>& Snapshot) const
+{
 	if (!HasCapacityFor(Snapshot))
 	{
 		return false;
@@ -31,8 +42,46 @@ bool UResourceInventoryComponent::RestoreStock(const TMap<FName, int32>& Snapsho
 			return false;
 		}
 	}
-	Stock = Snapshot;
-	OnStockChanged.Broadcast();
+	return true;
+}
+
+bool UResourceInventoryComponent::CanRestoreAll(TConstArrayView<FResourceInventoryRestore> Restores)
+{
+	TSet<UResourceInventoryComponent*> Seen;
+	for (const FResourceInventoryRestore& Restore : Restores)
+	{
+		if (!IsValid(Restore.Inventory) || Seen.Contains(Restore.Inventory) || !Restore.Inventory->CanRestoreStock(Restore.Stock))
+		{
+			return false;
+		}
+		Seen.Add(Restore.Inventory);
+	}
+	return true;
+}
+
+bool UResourceInventoryComponent::TryRestoreAll(TConstArrayView<FResourceInventoryRestore> Restores)
+{
+	if (!CanRestoreAll(Restores))
+	{
+		return false;
+	}
+	TArray<TMap<FName, int32>> Candidates;
+	Candidates.Reserve(Restores.Num());
+	for (const FResourceInventoryRestore& Restore : Restores)
+	{
+		Candidates.Add(Restore.Stock);
+	}
+	for (int32 Index = 0; Index < Restores.Num(); ++Index)
+	{
+		Restores[Index].Inventory->Stock = MoveTemp(Candidates[Index]);
+	}
+	for (const FResourceInventoryRestore& Restore : Restores)
+	{
+		if (IsValid(Restore.Inventory))
+		{
+			Restore.Inventory->OnStockChanged.Broadcast();
+		}
+	}
 	return true;
 }
 

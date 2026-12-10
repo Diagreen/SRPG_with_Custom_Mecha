@@ -1,0 +1,321 @@
+#include "Production/ConveyorCheckpoint.h"
+
+#include "Components/InputComponent.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
+#include "Kismet/GameplayStatics.h"
+#include "MechaSRPG.h"
+#include "Misc/PackageName.h"
+#include "Production/ConveyorCheckpointSave.h"
+#include "Production/ConveyorLine.h"
+#include "Production/ConveyorProcessor.h"
+#include "Production/FactoryStation.h"
+#include "Production/ProductionRecipe.h"
+#include "Production/ResourceInventoryComponent.h"
+
+namespace
+{
+	FName ActorId(const AActor* Actor)
+	{
+		return IsValid(Actor) ? Actor->GetFName() : NAME_None;
+	}
+
+	bool IsTimerDelayValid(float Delay, float Period)
+	{
+		return FMath::IsFinite(Delay) && Delay >= 0 && Delay <= Period;
+	}
+
+	FName MapId(const AActor& Actor)
+	{
+		const FString Folder = FPackageName::GetLongPackagePath(Actor.GetWorld()->GetOutermost()->GetName());
+		return FName(*(Folder / UGameplayStatics::GetCurrentLevelName(&Actor)));
+	}
+
+	int64 CountBeltItems(const UConveyorCheckpointSave& Snapshot)
+	{
+		int64 Count = 0;
+		for (const auto& Line : Snapshot.Lines)
+		{
+			for (const FConveyorSavedCell& Cell : Line.Value.Cells)
+			{
+				for (const FConveyorSavedSlot& Slot : Cell.Slots)
+				{
+					Count += Slot.Resource.IsNone() ? 0 : 1;
+				}
+			}
+		}
+		return Count;
+	}
+
+	int64 CountStoredUnits(const UConveyorCheckpointSave& Snapshot)
+	{
+		int64 Count = 0;
+		TSet<FName> CountedOwners;
+		for (const auto& Warehouse : Snapshot.Warehouses)
+		{
+			if (CountedOwners.Contains(Warehouse.Value.InventoryOwner))
+			{
+				continue;
+			}
+			CountedOwners.Add(Warehouse.Value.InventoryOwner);
+			for (const auto& Resource : Warehouse.Value.Stock)
+			{
+				Count += Resource.Value;
+			}
+		}
+		return Count;
+	}
+}
+
+void AConveyorCheckpoint::BeginPlay()
+{
+	Super::BeginPlay();
+	if (APlayerController* Player = GetWorld()->GetFirstPlayerController(); Player && Player->IsLocalController())
+	{
+		EnableInput(Player);
+		if (InputComponent)
+		{
+			InputComponent->BindKey(EKeys::K, IE_Pressed, this, &AConveyorCheckpoint::SaveFromInput);
+			InputComponent->BindKey(EKeys::L, IE_Pressed, this, &AConveyorCheckpoint::RestoreFromInput);
+		}
+	}
+}
+
+bool AConveyorCheckpoint::ValidateBindings() const
+{
+	TSet<FName> BoundIds;
+	TSet<const UResourceInventoryComponent*> BoundStocks;
+	auto AddActor = [&](const AActor* Actor)
+	{
+		const FName Id = ActorId(Actor);
+		if (Id.IsNone() || BoundIds.Contains(Id) || Actor->GetWorld() != GetWorld())
+		{
+			return false;
+		}
+		BoundIds.Add(Id);
+		return true;
+	};
+	for (const AConveyorProcessor* Processor : Processors)
+	{
+		if (!AddActor(Processor) || Processor->bChangingStock)
+		{
+			return false;
+		}
+		BoundStocks.Add(Processor->Input.Get());
+		BoundStocks.Add(Processor->Output.Get());
+	}
+	for (const AFactoryStation* Warehouse : Warehouses)
+	{
+		if (!AddActor(Warehouse) || !Warehouse->GetProductionInventory()
+			|| Warehouse->IsProductionEnabled() || Warehouse->IsProducing())
+		{
+			return false;
+		}
+		BoundStocks.Add(Warehouse->GetProductionInventory());
+	}
+	for (const AConveyorProcessor* Processor : Processors)
+	{
+		if (Processor->ReturnWarehouse && !BoundStocks.Contains(Processor->FindReturnInventory()))
+		{
+			return false;
+		}
+	}
+	const TSet<FName> PortIds = BoundIds;
+	for (const AConveyorLine* Line : Lines)
+	{
+		if (!AddActor(Line) || Line->bAdvancingLine || !GetWorldTimerManager().IsTimerActive(Line->ConveyorTimer)
+			|| (Line->SupplyPort && !PortIds.Contains(ActorId(Line->SupplyPort)))
+			|| (Line->DeliveryPort && !PortIds.Contains(ActorId(Line->DeliveryPort))))
+		{
+			return false;
+		}
+	}
+	return !Lines.IsEmpty();
+}
+
+bool AConveyorCheckpoint::Capture(UConveyorCheckpointSave& Snapshot) const
+{
+	Snapshot.Map = MapId(*this);
+	for (const AConveyorLine* Line : Lines)
+	{
+		FConveyorSavedLine& State = Snapshot.Lines.Add(Line->GetFName());
+		Line->Network.CaptureCells(State.Cells);
+		State.Supply = ActorId(Line->SupplyPort);
+		State.Delivery = ActorId(Line->DeliveryPort);
+		State.Entry = Line->EntryCell;
+		State.Exit = Line->ExitCell;
+		State.Resource = Line->Resource;
+		State.SecondsRemaining = FMath::Max(0.0f, GetWorldTimerManager().GetTimerRemaining(Line->ConveyorTimer));
+	}
+	for (const AConveyorProcessor* Processor : Processors)
+	{
+		FConveyorSavedProcessor& State = Snapshot.Processors.Add(Processor->GetFName());
+		if (Processor->CurrentRecipe)
+		{
+			if (!Processor->CurrentRecipe->IsAsset())
+			{
+				return false;
+			}
+			State.Recipe = Processor->CurrentRecipe.Get();
+		}
+		State.Input = Processor->Input->GetStockSnapshot();
+		State.Output = Processor->Output->GetStockSnapshot();
+		if (const UResourceInventoryComponent* Return = Processor->FindReturnInventory())
+		{
+			State.ReturnOwner = ActorId(Return->GetOwner());
+			State.ReturnComponent = Return->GetFName();
+		}
+		State.SecondsRemaining = FMath::Max(0.0f, GetWorldTimerManager().GetTimerRemaining(Processor->CycleTimer));
+	}
+	for (const AFactoryStation* Warehouse : Warehouses)
+	{
+		const UResourceInventoryComponent* Inventory = Warehouse->GetProductionInventory();
+		FConveyorSavedWarehouse& State = Snapshot.Warehouses.Add(Warehouse->GetFName());
+		State.InventoryOwner = ActorId(Inventory->GetOwner());
+		State.Stock = Inventory->GetStockSnapshot();
+	}
+	return true;
+}
+
+bool AConveyorCheckpoint::Apply(const UConveyorCheckpointSave& Snapshot)
+{
+	if (Snapshot.Version != 1 || Snapshot.Map != MapId(*this)
+		|| Snapshot.Lines.Num() != Lines.Num() || Snapshot.Processors.Num() != Processors.Num()
+		|| Snapshot.Warehouses.Num() != Warehouses.Num())
+	{
+		return false;
+	}
+
+	TArray<FConveyorNetwork> Networks;
+	TArray<UProductionRecipe*> Recipes;
+	TArray<FResourceInventoryRestore> Stocks;
+	for (const AConveyorLine* Line : Lines)
+	{
+		const FConveyorSavedLine* State = Snapshot.Lines.Find(Line->GetFName());
+		if (!State || State->Supply != ActorId(Line->SupplyPort) || State->Delivery != ActorId(Line->DeliveryPort)
+			|| State->Entry != Line->EntryCell || State->Exit != Line->ExitCell || State->Resource != Line->Resource
+			|| !IsTimerDelayValid(State->SecondsRemaining, FMath::Max(0.02f, Line->StepSeconds))
+			|| !Networks.Add_GetRef(Line->Network).RestoreCells(State->Cells))
+		{
+			return false;
+		}
+	}
+	for (const AConveyorProcessor* Processor : Processors)
+	{
+		const FConveyorSavedProcessor* State = Snapshot.Processors.Find(Processor->GetFName());
+		if (!State)
+		{
+			return false;
+		}
+		UProductionRecipe* Recipe = State->Recipe.LoadSynchronous();
+		const UResourceInventoryComponent* Return = Processor->FindReturnInventory();
+		if ((!State->Recipe.IsNull() && (!IsValid(Recipe) || !Processor->Recipes.Contains(Recipe)
+			|| !FMath::IsFinite(Recipe->CycleSeconds) || Recipe->CycleSeconds < 0.05f))
+			|| State->ReturnOwner != (Return ? ActorId(Return->GetOwner()) : NAME_None)
+			|| State->ReturnComponent != (Return ? Return->GetFName() : NAME_None)
+			|| !IsTimerDelayValid(State->SecondsRemaining, Recipe ? Recipe->CycleSeconds : 0.0f))
+		{
+			return false;
+		}
+		Recipes.Add(Recipe);
+		Stocks.Add({Processor->Input.Get(), State->Input});
+		Stocks.Add({Processor->Output.Get(), State->Output});
+	}
+	for (const AFactoryStation* Warehouse : Warehouses)
+	{
+		const FConveyorSavedWarehouse* State = Snapshot.Warehouses.Find(Warehouse->GetFName());
+		UResourceInventoryComponent* Inventory = Warehouse->GetProductionInventory();
+		if (!State || State->InventoryOwner != ActorId(Inventory->GetOwner()))
+		{
+			return false;
+		}
+		const FResourceInventoryRestore* Existing = Stocks.FindByPredicate([Inventory](const FResourceInventoryRestore& Restore)
+		{
+			return Restore.Inventory == Inventory;
+		});
+		if (!Existing)
+		{
+			Stocks.Add({Inventory, State->Stock});
+		}
+		else if (!Existing->Stock.OrderIndependentCompareEqual(State->Stock))
+		{
+			return false;
+		}
+	}
+	if (!UResourceInventoryComponent::CanRestoreAll(Stocks))
+	{
+		return false;
+	}
+
+	for (int32 Index = 0; Index < Lines.Num(); ++Index)
+	{
+		AConveyorLine* Line = Lines[Index];
+		Line->Network = MoveTemp(Networks[Index]);
+		Line->PreviouslyBlocked.Reset();
+		Line->bInputEmptyLastStep = false;
+		GetWorldTimerManager().SetTimer(Line->ConveyorTimer, Line, &AConveyorLine::AdvanceLine,
+			FMath::Max(0.02f, Line->StepSeconds), true, Snapshot.Lines.FindChecked(Line->GetFName()).SecondsRemaining);
+		Line->UpdateItems();
+	}
+	for (int32 Index = 0; Index < Processors.Num(); ++Index)
+	{
+		AConveyorProcessor* Processor = Processors[Index];
+		GetWorldTimerManager().ClearTimer(Processor->CycleTimer);
+		Processor->CurrentRecipe = Recipes[Index];
+		Processor->SelectionFeedback.Reset();
+		Processor->StartCycleTimer(Snapshot.Processors.FindChecked(Processor->GetFName()).SecondsRemaining);
+		Processor->ShowStatus(TEXT("Restored"));
+	}
+	return UResourceInventoryComponent::TryRestoreAll(Stocks);
+}
+
+bool AConveyorCheckpoint::SaveLogistics()
+{
+	if (bTransferring || SaveSlot.IsEmpty() || !ValidateBindings())
+	{
+		return false;
+	}
+	TGuardValue<bool> Transferring(bTransferring, true);
+	UConveyorCheckpointSave* Snapshot = NewObject<UConveyorCheckpointSave>();
+	if (!Capture(*Snapshot) || !UGameplayStatics::SaveGameToSlot(Snapshot, SaveSlot, 0))
+	{
+		return false;
+	}
+	UE_LOG(LogMechaSRPG, Display, TEXT("Conveyor checkpoint saved beltItems=%lld warehouseUnits=%lld"),
+		CountBeltItems(*Snapshot), CountStoredUnits(*Snapshot));
+	return true;
+}
+
+bool AConveyorCheckpoint::RestoreLogistics()
+{
+	if (bTransferring || SaveSlot.IsEmpty() || !ValidateBindings())
+	{
+		return false;
+	}
+	TGuardValue<bool> Transferring(bTransferring, true);
+	const UConveyorCheckpointSave* Snapshot = Cast<UConveyorCheckpointSave>(UGameplayStatics::LoadGameFromSlot(SaveSlot, 0));
+	if (!Snapshot || !Apply(*Snapshot))
+	{
+		return false;
+	}
+	UE_LOG(LogMechaSRPG, Display, TEXT("Conveyor checkpoint restored beltItems=%lld warehouseUnits=%lld"),
+		CountBeltItems(*Snapshot), CountStoredUnits(*Snapshot));
+	return true;
+}
+
+void AConveyorCheckpoint::SaveFromInput()
+{
+	if (!SaveLogistics())
+	{
+		UE_LOG(LogMechaSRPG, Warning, TEXT("Conveyor checkpoint save failed"));
+	}
+}
+
+void AConveyorCheckpoint::RestoreFromInput()
+{
+	if (!RestoreLogistics())
+	{
+		UE_LOG(LogMechaSRPG, Warning, TEXT("Conveyor checkpoint restore failed"));
+	}
+}
