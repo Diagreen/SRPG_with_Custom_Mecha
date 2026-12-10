@@ -23,6 +23,9 @@ public:
 	bool bExtractorBuilt = false;
 
 	UPROPERTY()
+	bool bAlternateSmeltingRecipe = false;
+
+	UPROPERTY()
 	bool bVesselBuilt = false;
 
 	UPROPERTY()

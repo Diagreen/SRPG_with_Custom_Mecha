@@ -31,6 +31,12 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Production")
 	bool IsProductionEnabled() const { return bProductionEnabled; }
 
+	UFUNCTION(BlueprintCallable, Category = "Production")
+	bool TrySelectAlternateRecipe(bool bUseAlternate);
+
+	UFUNCTION(BlueprintPure, Category = "Production")
+	bool IsUsingAlternateRecipe() const { return bUsingAlternateRecipe; }
+
 	UFUNCTION(BlueprintPure, Category = "Production")
 	UResourceInventoryComponent* GetProductionInventory() const;
 
@@ -45,6 +51,8 @@ private:
 	void QueueCycle();
 	void CompleteCycle();
 	void ToggleProduction();
+	void ToggleRecipeFromInput();
+	const UProductionRecipe* GetActiveRecipe() const;
 	void UpdateReadout(const TCHAR* Status);
 	void RefreshReadout();
 	void HandleStockChanged();
@@ -61,6 +69,9 @@ private:
 	UPROPERTY(EditInstanceOnly, Category = "Production")
 	TObjectPtr<UProductionRecipe> Recipe;
 
+	UPROPERTY(EditInstanceOnly, Category = "Production")
+	TObjectPtr<UProductionRecipe> AlternateRecipe;
+
 	// Other stations may use this station's owned stock instead of their own.
 	UPROPERTY(EditInstanceOnly, Category = "Production")
 	TObjectPtr<AFactoryStation> StockSource;
@@ -76,6 +87,7 @@ private:
 
 	bool bProductionEnabled = false;
 	bool bCompletingCycle = false;
+	bool bUsingAlternateRecipe = false;
 
 	FTimerHandle CycleTimer;
 	TWeakObjectPtr<UResourceInventoryComponent> ObservedInventory;

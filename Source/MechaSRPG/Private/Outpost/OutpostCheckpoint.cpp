@@ -56,6 +56,7 @@ bool AOutpostCheckpoint::TrySaveCheckpoint()
 	}
 	Save->Stock = Inventory->GetStockSnapshot();
 	Save->bExtractorBuilt = IsValid(ExtractorSite->GetBuiltStation());
+	Save->bAlternateSmeltingRecipe = StockSource->IsUsingAlternateRecipe();
 	Save->bVesselBuilt = SurveyDock->HasBuiltVessel();
 	Save->bRegionSurveyed = SurveyDock->HasSurveyedRegion();
 	Save->bRegionDeveloped = SurveyDock->HasDevelopedRegion();
@@ -105,6 +106,10 @@ bool AOutpostCheckpoint::RestoreCheckpoint()
 	if (!Inventory->RestoreStock(Save->Stock))
 	{
 		return false;
+	}
+	if (Save->bAlternateSmeltingRecipe && !StockSource->TrySelectAlternateRecipe(true))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Outpost checkpoint %s restored with default smelting recipe"), *SaveSlot);
 	}
 	if (IsValid(Training) && !Save->LoadoutData.IsEmpty())
 	{

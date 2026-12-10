@@ -44,6 +44,10 @@ void AFactoryStation::BeginPlay()
 		{
 			InputComponent->BindKey(ToggleKey, IE_Pressed, this, &AFactoryStation::ToggleProduction);
 		}
+		if (InputComponent && IsValid(AlternateRecipe))
+		{
+			InputComponent->BindKey(EKeys::I, IE_Pressed, this, &AFactoryStation::ToggleRecipeFromInput);
+		}
 	}
 }
 
@@ -100,31 +104,33 @@ void AFactoryStation::StopProduction()
 
 void AFactoryStation::QueueCycle()
 {
-	if (!IsValid(Recipe) || Recipe->Outputs.IsEmpty()
-		|| !FMath::IsFinite(Recipe->CycleSeconds) || Recipe->CycleSeconds < 0.05f)
+	const UProductionRecipe* ActiveRecipe = GetActiveRecipe();
+	if (!IsValid(ActiveRecipe) || ActiveRecipe->Outputs.IsEmpty()
+		|| !FMath::IsFinite(ActiveRecipe->CycleSeconds) || ActiveRecipe->CycleSeconds < 0.05f)
 	{
 		bProductionEnabled = false;
 		UpdateReadout(TEXT("No valid recipe"));
 		return;
 	}
 	const UResourceInventoryComponent* Source = GetProductionInventory();
-	if (!Source || !Source->CanExchange(Recipe->Inputs, Recipe->Outputs))
+	if (!Source || !Source->CanExchange(ActiveRecipe->Inputs, ActiveRecipe->Outputs))
 	{
 		bProductionEnabled = Source && bRepeatProduction && bResumeWhenStockAvailable;
 		UpdateReadout(bProductionEnabled ? TEXT("Waiting for stock") : TEXT("Cannot produce with current stock"));
 		return;
 	}
-	GetWorldTimerManager().SetTimer(CycleTimer, this, &AFactoryStation::CompleteCycle, Recipe->CycleSeconds, false);
+	GetWorldTimerManager().SetTimer(CycleTimer, this, &AFactoryStation::CompleteCycle, ActiveRecipe->CycleSeconds, false);
 	UpdateReadout(TEXT("Producing"));
 }
 
 void AFactoryStation::CompleteCycle()
 {
 	TGuardValue<bool> Completing(bCompletingCycle, true);
+	const UProductionRecipe* ActiveRecipe = GetActiveRecipe();
 	UResourceInventoryComponent* Source = GetProductionInventory();
-	if (!IsValid(Recipe) || !Source || !Source->TryExchange(Recipe->Inputs, Recipe->Outputs))
+	if (!IsValid(ActiveRecipe) || !Source || !Source->TryExchange(ActiveRecipe->Inputs, ActiveRecipe->Outputs))
 	{
-		bProductionEnabled = Source && IsValid(Recipe) && bRepeatProduction && bResumeWhenStockAvailable;
+		bProductionEnabled = Source && IsValid(ActiveRecipe) && bRepeatProduction && bResumeWhenStockAvailable;
 		UpdateReadout(bProductionEnabled ? TEXT("Waiting for stock") : TEXT("Production stopped: stock changed"));
 		return;
 	}
@@ -140,6 +146,30 @@ void AFactoryStation::CompleteCycle()
 	{
 		bProductionEnabled = false;
 		UpdateReadout(TEXT("Cycle complete"));
+	}
+}
+
+const UProductionRecipe* AFactoryStation::GetActiveRecipe() const
+{
+	return bUsingAlternateRecipe ? AlternateRecipe.Get() : Recipe.Get();
+}
+
+bool AFactoryStation::TrySelectAlternateRecipe(bool bUseAlternate)
+{
+	if (bProductionEnabled || bCompletingCycle || !IsValid(bUseAlternate ? AlternateRecipe.Get() : Recipe.Get()))
+	{
+		return false;
+	}
+	bUsingAlternateRecipe = bUseAlternate;
+	UpdateReadout(TEXT("Recipe ready"));
+	return true;
+}
+
+void AFactoryStation::ToggleRecipeFromInput()
+{
+	if (!TrySelectAlternateRecipe(!bUsingAlternateRecipe) && bProductionEnabled)
+	{
+		UpdateReadout(TEXT("Stop production to change recipe"));
 	}
 }
 
@@ -173,21 +203,26 @@ void AFactoryStation::UpdateReadout(const TCHAR* Status)
 
 void AFactoryStation::RefreshReadout()
 {
+	const UProductionRecipe* ActiveRecipe = GetActiveRecipe();
 	FString Text = FString::Printf(TEXT("%s\n%s"),
-		Recipe ? *Recipe->DisplayName.ToString() : TEXT("Factory"), *ProductionStatus);
+		ActiveRecipe ? *ActiveRecipe->DisplayName.ToString() : TEXT("Factory"), *ProductionStatus);
 	if (ToggleKey.IsValid())
 	{
 		Text += FString::Printf(TEXT("  |  [%s] Start / Stop"), *ToggleKey.GetDisplayName().ToString());
 	}
+	if (IsValid(AlternateRecipe))
+	{
+		Text += TEXT("\n[I] Change recipe");
+	}
 	const UResourceInventoryComponent* Source = GetProductionInventory();
-	if (Recipe && Source)
+	if (ActiveRecipe && Source)
 	{
 		TSet<FName> Resources;
-		for (const TPair<FName, int32>& Entry : Recipe->Inputs)
+		for (const TPair<FName, int32>& Entry : ActiveRecipe->Inputs)
 		{
 			Resources.Add(Entry.Key);
 		}
-		for (const TPair<FName, int32>& Entry : Recipe->Outputs)
+		for (const TPair<FName, int32>& Entry : ActiveRecipe->Outputs)
 		{
 			Resources.Add(Entry.Key);
 		}
