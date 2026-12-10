@@ -31,4 +31,7 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly", meta = (ClampMin = "1"))
 	int32 MaxHealth = 1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly|M1", meta = (ClampMin = "0", Units = "cm"))
+	float M1SensorRangeCm = 720.0f;
 };
