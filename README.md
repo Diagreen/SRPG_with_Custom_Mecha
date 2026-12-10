@@ -20,6 +20,10 @@ cd SRPG_with_Custom_Mecha
 2. 생성된 솔루션에서 `MechaSRPGEditor` / `Development Editor` 구성으로 빌드합니다.
 3. `MechaSRPG.uproject`를 열어 에디터를 실행합니다.
 
+## 부위 피해 훈련 맵
+
+콘텐츠 브라우저에서 `MechaSRPG/Maps/Test/L_Test_PartDamage`를 열고, 플레이 시작 위치를 **기본 플레이어 시작 위치(Default Player Start)** 로 설정한 뒤 **Play**를 누릅니다. 게임 뷰포트에 입력이 잡히면 숫자열 `1`은 표적의 왼팔, `2`는 오른팔에 피해를 줍니다. 각 팔은 30 HP에서 시작하며 세 번 맞으면 해당 팔 메시가 사라집니다. 플레이를 다시 시작하면 표적이 초기 상태로 돌아옵니다.
+
 ## 디렉터리 구조
 
 ```
