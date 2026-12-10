@@ -4,20 +4,19 @@ import unreal
 ROOT = "/Game/MechaSRPG"
 ART = f"{ROOT}/Environment/BlenderCombat"
 MAPS = f"{ROOT}/Maps/Test"
-SOURCE = os.environ["MECHA_BLENDER_EXPORTS"]
 assets = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
 levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
 
 
-def import_mesh(filename, name):
-    existing = assets.load_asset(f"{ART}/{name}") if assets.does_asset_exist(f"{ART}/{name}") else None
+def import_mesh(filename, name, folder=ART, combine=True):
+    existing = assets.load_asset(f"{folder}/{name}") if assets.does_asset_exist(f"{folder}/{name}") else None
     if isinstance(existing, unreal.StaticMesh):
         return existing
     task = unreal.AssetImportTask()
     task.filename = filename
-    task.destination_path = ART
+    task.destination_path = folder
     task.destination_name = name
     task.automated = True
     task.save = True
@@ -27,7 +26,7 @@ def import_mesh(filename, name):
     options.set_editor_property("import_as_skeletal", False)
     options.set_editor_property("import_materials", True)
     options.set_editor_property("import_textures", False)
-    options.static_mesh_import_data.set_editor_property("combine_meshes", True)
+    options.static_mesh_import_data.set_editor_property("combine_meshes", combine)
     options.static_mesh_import_data.set_editor_property("auto_generate_collision", False)
     task.options = options
     asset_tools.import_asset_tasks([task])
@@ -36,7 +35,7 @@ def import_mesh(filename, name):
         raise RuntimeError(f"Expected one static mesh for {name}, got {meshes}")
     mesh = meshes[0]
     if mesh.get_name() != name:
-        if not assets.rename_asset(mesh.get_path_name(), f"{ART}/{name}"):
+        if not assets.rename_asset(mesh.get_path_name(), f"{folder}/{name}"):
             raise RuntimeError(f"Cannot rename static mesh {mesh.get_path_name()}")
     bounds = mesh.get_bounds()
     if bounds.box_extent.z <= 0:
@@ -102,11 +101,12 @@ def create_playable_previews(exports):
 
 
 def main():
+    source = os.environ["MECHA_BLENDER_EXPORTS"]
     exports = {}
     for side in ("Allied", "Native"):
         for family in ("A", "B", "C"):
             name = f"SM_{side}_{family}"
-            exports[(side, family)] = import_mesh(os.path.join(SOURCE, f"{side}_{family}.fbx"), name)
+            exports[(side, family)] = import_mesh(os.path.join(source, f"{side}_{family}.fbx"), name)
 
     name = f"{MAPS}/L_Test_BlenderCombatArt"
     if assets.does_asset_exist(name):
@@ -150,4 +150,5 @@ def main():
     create_playable_previews(exports)
 
 
-main()
+if __name__ == "__main__":
+    main()

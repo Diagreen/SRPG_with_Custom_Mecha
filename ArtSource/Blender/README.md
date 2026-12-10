@@ -21,3 +21,5 @@ Unreal에서는 프레임과 장착한 파츠마다 별도 메시 컴포넌트�
 NativeModules.blend는 18개 생물 프레임과 독립 메시 162개를 제공한다. NativeModulesManifest.json에서 프레임별 장착점, 기본 모듈, 호환 후보를 읽을 수 있다. 각 Organ 장착점에는 같은 기준점을 사용하는 교체 후보 6개가 있다. 이 파일과 프리뷰용 기존 Native.blend를 함께 보관한다.
 
 ModuleFBX에는 A·B·C 계열의 Runner와 Sentinel 프레임을 골라 단독 메시 60개를 내보냈다. 프레임은 바닥 기준, 각 모듈은 호환 장착점 기준으로 내보내며 장착점의 프레임 상대 좌표는 NativeModuleExports.json에 있다. export_native_modules.py는 NativeModules.blend를 연 상태에서 실행하며 --frame으로 내보낼 프레임을 선택할 수 있다.
+
+Unreal의 L_Test_NativeModules는 독립 메시 60개를 임포트하고 여섯 생물 프레임에 네 장착점씩 배치한다. 각 Sentinel에는 같은 프레임과 호환되는 대체 생체기관을 배치했다. 실시간 장착 UI와 저장 및 전투 피해 연동은 별도다.
