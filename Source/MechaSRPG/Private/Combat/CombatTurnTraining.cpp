@@ -1,11 +1,15 @@
 #include "Combat/CombatTurnTraining.h"
+#include "Algo/AnyOf.h"
 #include "Assembly/AssemblyDefinition.h"
 #include "Assembly/AssemblyLoadoutSave.h"
+#include "Assembly/UnitFrameDefinition.h"
 #include "Assembly/WeaponPartDefinition.h"
+#include "AssetRegistry/AssetData.h"
 #include "Combat/DestructibleCover.h"
 #include "Components/InputComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Curves/CurveFloat.h"
+#include "Engine/AssetManager.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
@@ -50,6 +54,7 @@ void ACombatTurnTraining::BeginPlay()
 				Inventory->OnStockChanged.AddUObject(this, &ACombatTurnTraining::RefreshFabricatedPartReadout);
 			}
 		}
+		DiscoverTrainingParts();
 		CycleTrainingAssembly(1);
 		RestoreTrainingAssembly();
 	}
@@ -103,6 +108,57 @@ void ACombatTurnTraining::BeginPlay()
 bool ACombatTurnTraining::ShouldStartCombatOnBeginPlay() const
 {
 	return PlayerAssemblies.IsEmpty();
+}
+
+void ACombatTurnTraining::DiscoverTrainingParts()
+{
+	TArray<const UUnitFrameDefinition*> Frames;
+	for (const UAssemblyDefinition* Preset : PlayerAssemblies)
+	{
+		if (IsValid(Preset) && IsValid(Preset->Frame))
+		{
+			Frames.AddUnique(Preset->Frame);
+		}
+	}
+	if (Frames.IsEmpty())
+	{
+		return;
+	}
+
+	TSet<FName> KnownPartIds;
+	for (const UPartDefinition* Part : AvailableTrainingParts)
+	{
+		if (IsValid(Part))
+		{
+			KnownPartIds.Add(Part->PartId);
+		}
+	}
+	TArray<FAssetData> Assets;
+	UAssetManager::Get().GetPrimaryAssetDataList(FPrimaryAssetType(TEXT("Part")), Assets);
+	Assets.Sort([](const FAssetData& Left, const FAssetData& Right)
+	{
+		return Left.PackageName.LexicalLess(Right.PackageName);
+	});
+	for (const FAssetData& Asset : Assets)
+	{
+		const FName PartId = Asset.GetPrimaryAssetId().PrimaryAssetName;
+		if (PartId.IsNone() || KnownPartIds.Contains(PartId))
+		{
+			continue;
+		}
+		UPartDefinition* Part = Cast<UPartDefinition>(Asset.GetAsset());
+		if (IsValid(Part) && Part->MaxHealth > 0 && Algo::AnyOf(Frames, [Part](const UUnitFrameDefinition* Frame)
+		{
+			return Frame->Mounts.ContainsByPredicate([Part](const FUnitFrameMount& Mount)
+			{
+				return Part->Slot == Mount.Slot && Part->CompatibleInterfaces.Contains(Mount.InterfaceId);
+			});
+		}))
+		{
+			AvailableTrainingParts.Add(Part);
+			KnownPartIds.Add(PartId);
+		}
+	}
 }
 
 bool ACombatTurnTraining::TrySelectTrainingAssembly(int32 Index)
