@@ -37,6 +37,8 @@ cd SRPG_with_Custom_Mecha
 
 훈련 맵의 기본 명중률은 100%입니다. 에디터에서 `CombatTurnTraining`의 **Base Hit Chance**를 바꾸거나 **Elevation Hit Penalty** 커브를 지정할 수 있습니다. 커브의 X는 공격자보다 높은 표적과의 높이 차이(cm), Y는 기본 명중률에서 뺄 값(0~1)입니다. 유효한 공격은 빗나가도 AP를 소비합니다.
 
+`L_Test_PilotBudget`에서는 유닛 A에 `DA_Pilot_Vanguard`가 배치됩니다. 파일럿의 보너스 1 AP가 턴 시작에 적용되어 유닛 A는 매 턴 3 AP를 받습니다. 에디터에서 유닛의 **Pilot** 슬롯에 다른 파일럿 에셋을 지정할 수 있습니다.
+
 혼자 연습하려면 같은 폴더의 `L_Test_CombatOpponent`를 엽니다. 플레이어는 유닛 A를 조작하고, 유닛 B는 에디터에 설정한 명령 순서대로 몸통 공격, 접근, 반응 사격 예약을 시도합니다. 행동을 마치면 자동으로 유닛 A의 턴으로 돌아갑니다.
 
 `L_Test_CombatCommandSet`에서는 유닛 B가 `DA_ChunkSet_Opportunist`의 규칙을 위에서부터 평가합니다. 유닛 A의 몸통 HP가 20 이하이면 몸통 공격을 우선합니다. 그 외에는 왼팔 공격부터 시도하고, 실행할 수 없는 행동은 건너뜁니다. 에디터에서 에셋의 **Rules**를 편집해 조건·행동·우선순위를 바꿀 수 있습니다.

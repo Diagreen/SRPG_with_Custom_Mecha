@@ -341,7 +341,7 @@ bool ACombatTurnManager::AdvanceTurn()
 			{
 				return !CanTakeCombatTurn(Reaction.Shooter.Get()) || !CanTakeCombatTurn(Reaction.Target.Get()) || Reaction.Shooter.Get() == Unit;
 			});
-			Unit->BeginTurn(TurnOrder[ActiveIndex].ActionPointBudget);
+			Unit->BeginTurn(Unit->GetTurnActionPointBudget(TurnOrder[ActiveIndex].ActionPointBudget));
 			return true;
 		}
 	}

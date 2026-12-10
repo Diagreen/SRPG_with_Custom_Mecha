@@ -6,6 +6,7 @@
 
 class USceneComponent;
 class UAssemblyDefinition;
+class UPilotDefinition;
 class ACombatUnit;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FCombatUnitDisabledSignature, ACombatUnit*, Unit);
@@ -20,6 +21,9 @@ public:
 
 	// The turn controller supplies the calculated budget for this unit.
 	void BeginTurn(int32 ActionPointBudget);
+
+	int32 GetTurnActionPointBudget(int32 BaseBudget) const;
+	const UPilotDefinition* GetPilot() const { return Pilot.Get(); }
 
 	// A loadout can only be replaced before this unit enters combat or takes damage.
 	bool TryEquipAssembly(const UAssemblyDefinition* Assembly);
@@ -60,6 +64,9 @@ protected:
 
 	UPROPERTY(EditAnywhere, Category = "Combat|Parts")
 	TObjectPtr<UAssemblyDefinition> StartingAssembly;
+
+	UPROPERTY(EditAnywhere, Category = "Combat|Pilot")
+	TObjectPtr<UPilotDefinition> Pilot;
 
 	// Leave unset for targets that are not removed from combat by mount damage.
 	UPROPERTY(EditAnywhere, Category = "Combat|Parts")

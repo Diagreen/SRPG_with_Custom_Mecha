@@ -1,4 +1,5 @@
 #include "Units/CombatUnit.h"
+#include "Units/PilotDefinition.h"
 #include "Assembly/AssemblyDefinition.h"
 #include "Components/SceneComponent.h"
 #include "MechaSRPG.h"
@@ -14,6 +15,12 @@ void ACombatUnit::BeginTurn(int32 ActionPointBudget)
 {
 	bAssemblyLocked = true;
 	ActionPoints = IsCombatDisabled() ? 0 : FMath::Max(0, ActionPointBudget);
+}
+
+int32 ACombatUnit::GetTurnActionPointBudget(int32 BaseBudget) const
+{
+	const int32 Bonus = IsValid(Pilot) ? FMath::Max(0, Pilot->TurnActionPointBonus) : 0;
+	return static_cast<int32>(FMath::Min<int64>(MAX_int32, static_cast<int64>(FMath::Max(0, BaseBudget)) + Bonus));
 }
 
 bool ACombatUnit::TryEquipAssembly(const UAssemblyDefinition* Assembly)

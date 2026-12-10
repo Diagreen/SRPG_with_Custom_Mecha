@@ -5,6 +5,7 @@
 #include "Misc/ScopeExit.h"
 #include "Units/CombatUnit.h"
 #include "Units/PartDamageTarget.h"
+#include "Units/PilotDefinition.h"
 #include "UObject/UnrealType.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCombatTurnOrderTest, "MechaSRPG.Combat.TurnOrder.ActionPointHandoff",
@@ -64,7 +65,23 @@ bool FCombatTurnOrderTest::RunTest(const FString& Parameters)
 	Manager->EndCombat();
 	TestEqual(TEXT("Ending combat clears the active budget"), Second->GetActionPoints(), 0);
 	TestNull(TEXT("Ending combat clears the active unit"), Manager->GetActiveUnit());
+	const FObjectProperty* PilotProperty = FindFProperty<FObjectProperty>(ACombatUnit::StaticClass(), TEXT("Pilot"));
+	if (!TestNotNull(TEXT("A pilot can be authored on a combat unit"), PilotProperty))
+	{
+		return false;
+	}
+	UPilotDefinition* Pilot = NewObject<UPilotDefinition>(Second);
+	Pilot->TurnActionPointBonus = 1;
+	PilotProperty->SetObjectPropertyValue_InContainer(Second, Pilot);
 	TestTrue(TEXT("A new roster can start after combat ends"), Manager->StartCombat({{Second, 3}}));
+	TestEqual(TEXT("Pilot bonus is applied on turn start"), Second->GetActionPoints(), 4);
+	TestTrue(TEXT("The pilot unit can spend AP"), Second->TrySpendActionPoints(1));
+	TestTrue(TEXT("The next turn starts"), Manager->AdvanceTurn());
+	TestEqual(TEXT("Pilot bonus is applied once per turn"), Second->GetActionPoints(), 4);
+	TestEqual(TEXT("The bonus cannot overflow the budget"), Second->GetTurnActionPointBudget(MAX_int32), MAX_int32);
+	Manager->EndCombat();
+	TestEqual(TEXT("The pilot bonus does not preserve AP off turn"), Second->GetActionPoints(), 0);
+	TestTrue(TEXT("The pilot unit can start another combat"), Manager->StartCombat({{Second, 3}}));
 	Second->Destroy();
 	TestFalse(TEXT("A roster without remaining units stops"), Manager->AdvanceTurn());
 	TestNull(TEXT("Removed active unit is never returned"), Manager->GetActiveUnit());

@@ -14,6 +14,7 @@
 #include "Production/ResourceInventoryComponent.h"
 #include "TimerManager.h"
 #include "Units/PartDamageTarget.h"
+#include "Units/PilotDefinition.h"
 
 ACombatTurnTraining::ACombatTurnTraining()
 {
@@ -775,9 +776,14 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 	{
 		Status += Status.IsEmpty() ? TEXT("B ready") : TEXT(" | B ready");
 	}
+	FString UnitLabel = FString::Printf(TEXT("Unit %s"), Label);
+	if (const UPilotDefinition* Pilot = Active ? Active->GetPilot() : nullptr; IsValid(Pilot) && !Pilot->DisplayName.IsEmpty())
+	{
+		UnitLabel += FString::Printf(TEXT(" (%s)"), *Pilot->DisplayName.ToString());
+	}
 	const FText Text = Active
-		? FText::FromString(FString::Printf(TEXT("Unit %s  |  AP %d\n%s%s%s"),
-			Label, Active->GetActionPoints(), Controls, Status.IsEmpty() ? TEXT("") : TEXT("\n"), *Status))
+		? FText::FromString(FString::Printf(TEXT("%s  |  AP %d\n%s%s%s"),
+			*UnitLabel, Active->GetActionPoints(), Controls, Status.IsEmpty() ? TEXT("") : TEXT("\n"), *Status))
 		: FText::FromString(TEXT("No active unit"));
 	Readout->SetText(Text);
 }
