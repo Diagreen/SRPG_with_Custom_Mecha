@@ -1,10 +1,15 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/LocalPlayer.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerInput.h"
+#include "GameFramework/WorldSettings.h"
+#include "InputKeyEventArgs.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/ScopeExit.h"
-#include "Engine/World.h"
-#include "GameFramework/WorldSettings.h"
 #include "Units/PartDamageTarget.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPartDamagePlayTest, "MechaSRPG.Combat.PartDamage.PlayWorld",
@@ -23,6 +28,17 @@ bool FPartDamagePlayTest::RunTest(const FString& Parameters)
 	};
 
 	World->InitializeActorsForPlay(FURL());
+	APlayerController* Controller = World->SpawnActor<APlayerController>();
+	if (!TestNotNull(TEXT("Local training controller spawned"), Controller))
+	{
+		return false;
+	}
+	Controller->SetPlayer(NewObject<ULocalPlayer>(GEngine));
+	if (!TestNotNull(TEXT("Local player input initialized"), Controller->PlayerInput.Get()))
+	{
+		return false;
+	}
+
 	APartDamageTarget* Target = World->SpawnActor<APartDamageTarget>();
 	if (!TestNotNull(TEXT("Training target spawned"), Target))
 	{
@@ -41,6 +57,14 @@ bool FPartDamagePlayTest::RunTest(const FString& Parameters)
 	}
 	const FName Left(TEXT("Arm_Left"));
 	const FName Right(TEXT("Arm_Right"));
+	const auto PressKey = [Controller](const FKey& Key)
+	{
+		const FInputDeviceId Device = FInputDeviceId::CreateFromInternalId(0);
+		Controller->InputKey(FInputKeyEventArgs(nullptr, Device, Key, IE_Pressed, FPlatformTime::Cycles64()));
+		Controller->PlayerTick(1.0f / 60.0f);
+		Controller->InputKey(FInputKeyEventArgs(nullptr, Device, Key, IE_Released, FPlatformTime::Cycles64()));
+		Controller->PlayerTick(1.0f / 60.0f);
+	};
 	int32 HP = 0;
 	TestTrue(TEXT("Left mount exists"), Target->GetPartHealth(Left, HP));
 	TestEqual(TEXT("Initial left HP"), HP, 30);
@@ -50,7 +74,9 @@ bool FPartDamagePlayTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Negative damage ignored"), Target->ApplyPartDamage(Left, -1), 0);
 	TestEqual(TEXT("Hit on missing mount ignored"), Target->ApplyPartDamage(NAME_None, 10), 0);
 	TestEqual(TEXT("Rejected hits preserve the readout"), Readout->Text.ToString(), FString(TEXT("[1] L: 30     [2] R: 30")));
-	TestEqual(TEXT("Ordinary hit"), Target->ApplyPartDamage(Left, 10), 10);
+	PressKey(EKeys::One);
+	TestTrue(TEXT("Left mount remains queryable after key 1"), Target->GetPartHealth(Left, HP));
+	TestEqual(TEXT("Key 1 removes 10 HP from the left arm"), HP, 20);
 	TestTrue(TEXT("Damaged arm remains visible"), LeftArm->IsVisible());
 	TestEqual(TEXT("Readout shows ordinary damage"), Readout->Text.ToString(), FString(TEXT("[1] L: 20     [2] R: 30")));
 	TestEqual(TEXT("Overkill is capped"), Target->ApplyPartDamage(Left, 100), 20);
@@ -62,6 +88,10 @@ bool FPartDamagePlayTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("Destroyed arm mesh is hidden"), LeftArm->IsVisible());
 	TestTrue(TEXT("Other arm mesh remains visible"), RightArm->IsVisible());
 	TestEqual(TEXT("Readout shows the destroyed arm"), Readout->Text.ToString(), FString(TEXT("[1] L: 0     [2] R: 30")));
+	PressKey(EKeys::Two);
+	TestTrue(TEXT("Right mount remains queryable after key 2"), Target->GetPartHealth(Right, HP));
+	TestEqual(TEXT("Key 2 removes 10 HP from the right arm"), HP, 20);
+	TestEqual(TEXT("Readout shows the right hit"), Readout->Text.ToString(), FString(TEXT("[1] L: 0     [2] R: 20")));
 	return true;
 }
 #endif
