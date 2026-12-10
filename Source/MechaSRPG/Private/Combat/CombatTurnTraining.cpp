@@ -2,6 +2,7 @@
 #include "Algo/AnyOf.h"
 #include "Assembly/AssemblyDefinition.h"
 #include "Assembly/AssemblyLoadoutSave.h"
+#include "Assembly/HangarSortie.h"
 #include "Assembly/UnitFrameDefinition.h"
 #include "Assembly/WeaponPartDefinition.h"
 #include "AssetRegistry/AssetData.h"
@@ -10,6 +11,7 @@
 #include "Components/TextRenderComponent.h"
 #include "Curves/CurveFloat.h"
 #include "Engine/AssetManager.h"
+#include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
@@ -279,6 +281,19 @@ bool ACombatTurnTraining::TryBeginTrainingCombat()
 		UpdateReadout(TEXT("Required parts unavailable"));
 		return false;
 	}
+	if (!HangarCombatLevel.IsNull())
+	{
+		UGameInstance* Instance = GetGameInstance();
+		UHangarSortie* Sortie = Instance ? Instance->GetSubsystem<UHangarSortie>() : nullptr;
+		if (!Sortie || !SaveTrainingAssembly() || !Sortie->Queue(*GetWorld(), HangarCombatLevel, *SelectedAssembly))
+		{
+			UpdateReadout(TEXT("Could not prepare hangar sortie"));
+			return false;
+		}
+		bSelectingAssembly = false;
+		UGameplayStatics::OpenLevelBySoftObjectPtr(this, HangarCombatLevel);
+		return true;
+	}
 	if (IsDevelopedRegionPilotAvailable() && (!IsValid(UnitA) || !UnitA->TryAssignPilot(DevelopedRegionPilot)))
 	{
 		UpdateReadout(TEXT("Pilot assignment unavailable"));
@@ -459,17 +474,19 @@ bool ACombatTurnTraining::CaptureTrainingLoadout(UAssemblyLoadoutSave& Save) con
 	return IsValid(Preset) && IsValid(SelectedAssembly) && Save.Capture(*Preset, *SelectedAssembly);
 }
 
-void ACombatTurnTraining::SaveTrainingAssembly() const
+bool ACombatTurnTraining::SaveTrainingAssembly() const
 {
 	if (LoadoutSaveSlot.IsEmpty() || !SelectedAssembly || !PlayerAssemblies.IsValidIndex(SelectedAssemblyIndex))
 	{
-		return;
+		return false;
 	}
 	UAssemblyLoadoutSave* Save = NewObject<UAssemblyLoadoutSave>();
 	if (!CaptureTrainingLoadout(*Save) || !UGameplayStatics::SaveGameToSlot(Save, LoadoutSaveSlot, 0))
 	{
 		UE_LOG(LogMechaSRPG, Warning, TEXT("Could not save training loadout '%s'."), *LoadoutSaveSlot);
+		return false;
 	}
+	return true;
 }
 
 void ACombatTurnTraining::EndPlay(const EEndPlayReason::Type EndPlayReason)

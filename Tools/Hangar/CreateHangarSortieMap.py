@@ -1,0 +1,20 @@
+"""Create the modular hangar and connect it to the faction-turn combat slice."""
+
+import unreal
+
+ROOT = "/Game/MechaSRPG/Maps/Test"
+hangar = f"{ROOT}/L_Test_Hangar"
+assets = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
+levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+training_class = unreal.load_class(None, "/Script/MechaSRPG.CombatTurnTraining")
+if not assets.does_asset_exist(hangar):
+    assert assets.duplicate_asset(f"{ROOT}/L_Test_ModularLoadout", hangar)
+assert levels.load_level(hangar)
+training, = [actor for actor in actors.get_all_level_actors() if actor.get_class() == training_class]
+destination = assets.load_asset(f"{ROOT}/L_Test_CombatSlice")
+assert destination
+training.set_editor_property("hangar_combat_level", destination)
+training.set_editor_property("loadout_save_slot", "HangarSortie")
+assert levels.save_current_level()
+unreal.log("HANGAR_SORTIE_MAP_SAVED")
