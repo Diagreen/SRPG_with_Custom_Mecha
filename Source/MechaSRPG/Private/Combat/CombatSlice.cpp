@@ -277,7 +277,7 @@ void ACombatSlice::Tick(float DeltaSeconds)
 	FCollisionQueryParams Query(SCENE_QUERY_STAT(CombatSliceMove), false, Unit);
 	const FVector ProbeHeight(0, 0, 52);
 	const bool bBlocked = GetWorld()->SweepSingleByChannel(Hit, Start + ProbeHeight, Next + ProbeHeight,
-		FQuat::Identity, ECC_Visibility, FCollisionShape::MakeSphere(24), Query);
+		FQuat::Identity, ECC_Visibility, FCollisionShape::MakeCapsule(24, 51), Query);
 	FHitResult Ground;
 	const bool bHasGround = GetWorld()->LineTraceSingleByChannel(Ground, Next + ProbeHeight,
 		Next - ProbeHeight, ECC_Visibility, Query) && Ground.ImpactNormal.Z >= 0.7;
