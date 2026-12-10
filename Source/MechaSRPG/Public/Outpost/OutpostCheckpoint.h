@@ -91,6 +91,7 @@ private:
 	bool SaveCheckpointStock(const TMap<FName, int32>& Stock, const TMap<FName, int64>& PendingRewards);
 	void CollectSortieRewardsFromInput();
 
+	bool bCheckpointReady = false;
 	TMap<FName, int64> PendingSortieRewards;
 	void SaveFromInput();
 	void LaunchSquadFromInput();

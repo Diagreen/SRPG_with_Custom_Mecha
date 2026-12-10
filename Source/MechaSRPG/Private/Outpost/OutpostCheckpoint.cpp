@@ -38,11 +38,14 @@ void AOutpostCheckpoint::BeginPlay()
 	}
 	GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this, [this]
 	{
-		if (!SaveSlot.IsEmpty() && UGameplayStatics::DoesSaveGameExist(SaveSlot, 0) && !RestoreCheckpoint())
+		const bool bHasSave = !SaveSlot.IsEmpty() && UGameplayStatics::DoesSaveGameExist(SaveSlot, 0);
+		const bool bCanSave = !bHasSave || RestoreCheckpoint();
+		if (!bCanSave)
 		{
 			UE_LOG(LogTemp, Warning, TEXT("Could not restore outpost checkpoint %s"), *SaveSlot);
 		}
 		RefreshSortieDestination();
+		bCheckpointReady = bCanSave;
 	}));
 	if (APlayerController* Player = GetWorld()->GetFirstPlayerController(); Player && Player->IsLocalController())
 	{
@@ -103,7 +106,7 @@ void AOutpostCheckpoint::LaunchSquadFromInput()
 bool AOutpostCheckpoint::TryCollectSortieRewards()
 {
 	UResourceInventoryComponent* Inventory = IsValid(StockSource) ? StockSource->GetProductionInventory() : nullptr;
-	if (!Inventory || PendingSortieRewards.IsEmpty())
+	if (!bCheckpointReady || !Inventory || PendingSortieRewards.IsEmpty())
 	{
 		return false;
 	}
@@ -152,7 +155,7 @@ bool AOutpostCheckpoint::TrySaveCheckpoint()
 
 bool AOutpostCheckpoint::SaveCheckpointStock(const TMap<FName, int32>& Stock, const TMap<FName, int64>& PendingRewards)
 {
-	if (SaveSlot.IsEmpty() || !IsValid(StockSource) || !IsValid(ExtractorSite) || !IsValid(SurveyDock))
+	if (!bCheckpointReady || SaveSlot.IsEmpty() || !IsValid(StockSource) || !IsValid(ExtractorSite) || !IsValid(SurveyDock))
 	{
 		return false;
 	}

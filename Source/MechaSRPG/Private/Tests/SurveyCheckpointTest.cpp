@@ -8,8 +8,10 @@
 #include "Outpost/OutpostSurveyDock.h"
 #include "Outpost/SurveyRegion.h"
 #include "Outpost/SurveyVesselPlan.h"
+#include "Production/FactoryConstructionSite.h"
 #include "Production/FactoryStation.h"
 #include "Production/ResourceInventoryComponent.h"
+#include "TimerManager.h"
 #include "UObject/UnrealType.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSurveyCheckpointTest, "MechaSRPG.Outpost.Checkpoint.SurveyCargo",
@@ -105,6 +107,39 @@ bool FSurveyCheckpointTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("No second delivery is possible"), Dock->TryDispatchSurvey());
 	TestTrue(TEXT("Delivered cargo is cleared from the next checkpoint"),
 		Dock->CaptureCargoProgress(Save->PendingSurveyCargo, Save->SurveySecondsRemaining) && Save->PendingSurveyCargo.IsEmpty());
+
+	AFactoryConstructionSite* Site = World->SpawnActor<AFactoryConstructionSite>();
+	AOutpostCheckpoint* Checkpoint = World->SpawnActor<AOutpostCheckpoint>();
+	if (!TestNotNull(TEXT("Construction site"), Site) || !TestNotNull(TEXT("Checkpoint actor"), Checkpoint))
+	{
+		return false;
+	}
+	const FString SlotName = TEXT("SurveyCheckpointAutomation_") + FGuid::NewGuid().ToString();
+	ON_SCOPE_EXIT { UGameplayStatics::DeleteGameInSlot(SlotName, 0); };
+	const UClass* CheckpointClass = AOutpostCheckpoint::StaticClass();
+	const FStrProperty* SlotProperty = FindFProperty<FStrProperty>(CheckpointClass, TEXT("SaveSlot"));
+	const FObjectProperty* StockProperty = FindFProperty<FObjectProperty>(CheckpointClass, TEXT("StockSource"));
+	const FObjectProperty* ExtractorProperty = FindFProperty<FObjectProperty>(CheckpointClass, TEXT("ExtractorSite"));
+	const FObjectProperty* DockProperty = FindFProperty<FObjectProperty>(CheckpointClass, TEXT("SurveyDock"));
+	if (!SlotProperty || !StockProperty || !ExtractorProperty || !DockProperty)
+	{
+		AddError(TEXT("Could not configure the checkpoint actor"));
+		return false;
+	}
+	SlotProperty->SetPropertyValue_InContainer(Checkpoint, SlotName);
+	StockProperty->SetObjectPropertyValue_InContainer(Checkpoint, Station);
+	ExtractorProperty->SetObjectPropertyValue_InContainer(Checkpoint, Site);
+	DockProperty->SetObjectPropertyValue_InContainer(Checkpoint, Dock);
+	Save->Stock = {{Ore, 17}};
+	if (!TestTrue(TEXT("Seed checkpoint with prior stock"), UGameplayStatics::SaveGameToSlot(Save, SlotName, 0)))
+	{
+		return false;
+	}
+	Checkpoint->DispatchBeginPlay();
+	TestFalse(TEXT("Saving waits for startup restoration"), Checkpoint->TrySaveCheckpoint());
+	World->GetTimerManager().Tick(0.01f);
+	TestEqual(TEXT("Startup restores the original stock"), Inventory->GetStock(Ore), 17);
+	TestTrue(TEXT("Saving is available after restoration"), Checkpoint->TrySaveCheckpoint());
 	return true;
 }
 #endif
