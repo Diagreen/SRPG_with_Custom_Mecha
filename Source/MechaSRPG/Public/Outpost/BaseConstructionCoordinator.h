@@ -2,6 +2,7 @@
 
 #include "GameFramework/Actor.h"
 #include "Outpost/BaseFacilityState.h"
+#include "Outpost/BaseSurvival.h"
 #include "Outpost/PlanetResearchSubsystem.h"
 #include "TimerManager.h"
 #include "BaseConstructionCoordinator.generated.h"
@@ -139,6 +140,8 @@ private:
 	void RequestUpgrade();
 	void RequestResearch();
 	void AdvanceWorkforce();
+	void AdvanceSurvival();
+	int32 GetEffectiveWork(int32 AssignedWorkers, double& Remainder) const;
 	void ToggleWorkforcePanel();
 
 	UPROPERTY(EditInstanceOnly, Category = "Workforce")
@@ -147,6 +150,15 @@ private:
 	UPROPERTY(EditInstanceOnly, Category = "Workforce")
 	FBaseWorkforceRules WorkforceRules;
 
+	UPROPERTY(EditInstanceOnly, Category = "Survival")
+	TObjectPtr<AActor> MealStockOwner;
+
+	UPROPERTY(EditInstanceOnly, Category = "Survival")
+	FBaseSurvivalRules SurvivalRules;
+
+	FBaseSurvivalState Survival;
+	double ConstructionWorkRemainder = 0.0f;
+	double ResearchWorkRemainder = 0.0f;
 	int32 ManagerCount = 0;
 	int32 ResearchPercent = 0;
 	TSharedPtr<SWidget> WorkforcePanel;
