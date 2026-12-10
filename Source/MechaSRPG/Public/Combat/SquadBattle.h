@@ -1,0 +1,85 @@
+#pragma once
+
+#include "Combat/CombatTurnManager.h"
+#include "Engine/TimerHandle.h"
+#include "SquadBattle.generated.h"
+
+class AFactoryStation;
+class UTextRenderComponent;
+
+UENUM(BlueprintType)
+enum class ESquadBattleResult : uint8
+{
+	InProgress,
+	AlliesWin,
+	EnemiesWin,
+	Draw
+};
+
+UCLASS()
+class MECHASRPG_API ASquadBattle : public ACombatTurnManager
+{
+	GENERATED_BODY()
+
+public:
+	ASquadBattle();
+
+	UFUNCTION(BlueprintPure, Category = "Squad Combat")
+	ESquadBattleResult GetBattleResult() const { return Result; }
+
+	UFUNCTION(BlueprintPure, Category = "Squad Combat")
+	ACombatUnit* GetSelectedTarget() const;
+
+	UFUNCTION(BlueprintCallable, Category = "Squad Combat")
+	bool SelectNextTarget();
+
+	UFUNCTION(BlueprintCallable, Category = "Squad Combat")
+	bool TryPlayerAttack(FName Mount);
+
+	UFUNCTION(BlueprintCallable, Category = "Squad Combat")
+	bool TryPlayerMove(FVector2D Direction);
+
+	UFUNCTION(BlueprintCallable, Category = "Squad Combat")
+	bool TryEndPlayerTurn();
+
+protected:
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	virtual bool ShouldStartCombatOnBeginPlay() const override { return false; }
+
+private:
+	UFUNCTION()
+	void HandleUnitDisabled(ACombatUnit* Unit);
+
+	void EnterActiveTurn();
+	void ExecuteEnemyTurn();
+	bool AdvanceSquadTurn();
+	bool CheckBattleResult();
+	bool IsPlayerTurn() const;
+	void UpdateReadout(const TCHAR* Status = TEXT(""));
+	void CycleTargetFromInput();
+	void EndTurnFromInput();
+	void AttackLeft();
+	void AttackRight();
+	void AttackBody();
+	void MoveFromInput(FVector2D Direction);
+
+	UPROPERTY(EditInstanceOnly, Category = "Squad Combat")
+	TArray<FCombatTurnEntry> Allies;
+
+	UPROPERTY(EditInstanceOnly, Category = "Squad Combat")
+	TArray<FCombatTurnEntry> Enemies;
+
+	UPROPERTY(EditInstanceOnly, Category = "Squad Combat|Rewards")
+	TObjectPtr<AFactoryStation> RewardStation;
+
+	UPROPERTY(EditInstanceOnly, Category = "Squad Combat|Rewards")
+	TMap<FName, int32> VictoryRewards;
+
+	UPROPERTY(VisibleAnywhere, Category = "Squad Combat")
+	TObjectPtr<UTextRenderComponent> Readout;
+
+	FTimerHandle EnemyTimer;
+	int32 SelectedEnemyIndex = INDEX_NONE;
+	ESquadBattleResult Result = ESquadBattleResult::InProgress;
+};
