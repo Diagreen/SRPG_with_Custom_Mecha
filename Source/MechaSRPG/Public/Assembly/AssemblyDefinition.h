@@ -42,6 +42,8 @@ public:
 
 	bool TryBuildPreviewStats(FAssemblyPreviewStats& OutStats) const;
 
+	FString DescribeMountIssue() const;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly")
 	FText DisplayName;
 
@@ -50,4 +52,7 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly")
 	TArray<FAssemblyMount> Mounts;
+
+private:
+	bool ValidateAndBuildStartingHealth(TMap<FName, int32>& OutHealth, FString* OutIssue) const;
 };
