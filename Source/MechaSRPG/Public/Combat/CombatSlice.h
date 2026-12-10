@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Combat/FactionTurnState.h"
+#include "Combat/M1WeaponMagazine.h"
 #include "GameFramework/Actor.h"
 #include "TimerManager.h"
 #include "CombatSlice.generated.h"
@@ -26,6 +27,8 @@ private:
 	void EndAllyCommand();
 	void IssueAllyCommand(FKey Key);
 	void MoveSelectedAlly();
+	void SelectNextEnemy();
+	void FireSelectedAlly();
 	void StopMovement();
 	void CompleteAutomaticPhase(EFactionTurnPhase ExpectedPhase, int32 ExpectedTurn);
 	void ShowPhase();
@@ -42,6 +45,9 @@ private:
 	UPROPERTY(EditInstanceOnly, Category = "Combat Slice")
 	TArray<TObjectPtr<ACombatUnit>> Allies;
 
+	UPROPERTY(EditInstanceOnly, Category = "Combat Slice")
+	TArray<TObjectPtr<ACombatUnit>> Enemies;
+
 	UPROPERTY(EditInstanceOnly, Category = "Combat Slice", meta = (ClampMin = "1"))
 	float BaseMovementCm = 600.0f;
 
@@ -53,4 +59,6 @@ private:
 	TWeakObjectPtr<ACombatUnit> SelectedAlly;
 	FVector MoveDestination = FVector::ZeroVector;
 	double MovementRemainingCm = 0.0;
+	int32 SelectedEnemyIndex = 0;
+	TMap<TWeakObjectPtr<ACombatUnit>, FM1WeaponMagazine> Magazines;
 };

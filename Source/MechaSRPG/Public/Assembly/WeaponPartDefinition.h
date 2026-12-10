@@ -28,4 +28,10 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
 	FWeaponAttackStats AttackStats;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon|M1", meta = (ClampMin = "0"))
+	int32 M1AmmoCapacity = 10;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon|M1", meta = (ClampMin = "0"))
+	int32 M1ShotsPerTurn = 2;
 };
