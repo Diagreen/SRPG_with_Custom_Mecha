@@ -43,17 +43,29 @@ bool ACombatTurnTraining::TryAttackMount(FName Mount)
 	}
 
 	APartDamageTarget* Defender = Attacker == UnitA ? UnitB.Get() : UnitA.Get();
-	int32 Health = 0;
-	if (!IsValid(Defender) || Defender->GetWorld() != GetWorld() || Defender->IsActorBeingDestroyed()
-		|| DamagePerHit <= 0 || AttackCost <= 0 || !Defender->GetPartHealth(Mount, Health) || Health <= 0
-		|| !TrySpendActiveUnitActionPoints(Attacker, AttackCost))
+	const EDirectAttackResult Result = TryDirectAttack(Attacker, Defender, Mount, AttackCost, DamagePerHit, AttackRange);
+	switch (Result)
 	{
-		return false;
+	case EDirectAttackResult::Hit:
+		UpdateReadout();
+		return true;
+	case EDirectAttackResult::InvalidMount:
+		UpdateReadout(TEXT("Part unavailable"));
+		break;
+	case EDirectAttackResult::OutOfRange:
+		UpdateReadout(TEXT("Target out of range"));
+		break;
+	case EDirectAttackResult::Blocked:
+		UpdateReadout(TEXT("Line of sight blocked"));
+		break;
+	case EDirectAttackResult::InsufficientActionPoints:
+		UpdateReadout(TEXT("Not enough AP"));
+		break;
+	default:
+		UpdateReadout(TEXT("Cannot attack"));
+		break;
 	}
-
-	Defender->ApplyPartDamage(Mount, DamagePerHit);
-	UpdateReadout();
-	return true;
+	return false;
 }
 
 void ACombatTurnTraining::FinishTrainingTurn()
@@ -72,12 +84,13 @@ void ACombatTurnTraining::AttackRight()
 	TryAttackMount(APartDamageTarget::RightMount);
 }
 
-void ACombatTurnTraining::UpdateReadout()
+void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 {
 	const ACombatUnit* Active = GetActiveUnit();
 	const TCHAR* Label = Active == UnitA ? TEXT("A") : TEXT("B");
 	const FText Text = Active
-		? FText::FromString(FString::Printf(TEXT("Unit %s  |  AP %d\n[1] Left  [2] Right  [Enter] End Turn"), Label, Active->GetActionPoints()))
+		? FText::FromString(FString::Printf(TEXT("Unit %s  |  AP %d\n[1] Left  [2] Right  [Enter] End Turn%s%s"),
+			Label, Active->GetActionPoints(), *Feedback ? TEXT("\n") : TEXT(""), Feedback))
 		: FText::FromString(TEXT("No active unit"));
 	Readout->SetText(Text);
 }

@@ -26,7 +26,7 @@ protected:
 private:
 	void AttackLeft();
 	void AttackRight();
-	void UpdateReadout();
+	void UpdateReadout(const TCHAR* Feedback = TEXT(""));
 
 	UPROPERTY(EditInstanceOnly, Category = "Training")
 	TObjectPtr<APartDamageTarget> UnitA;
@@ -39,6 +39,9 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Training", meta = (ClampMin = "1"))
 	int32 DamagePerHit = 10;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training", meta = (ClampMin = "1", Units = "cm"))
+	float AttackRange = 600.0f;
 
 	UPROPERTY(VisibleAnywhere, Category = "Training")
 	TObjectPtr<UTextRenderComponent> Readout;
