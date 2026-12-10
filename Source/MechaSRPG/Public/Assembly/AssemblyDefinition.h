@@ -9,6 +9,8 @@ class UWeaponPartDefinition;
 struct FAssemblyPreviewStats
 {
 	int64 TotalPartHealth = 0;
+	double MassKg = 0.0;
+	int32 MissingMassCount = 0;
 	const UPartDefinition* Sensor = nullptr;
 	const UWeaponPartDefinition* Weapon = nullptr;
 };

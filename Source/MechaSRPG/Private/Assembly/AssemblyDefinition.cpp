@@ -68,9 +68,25 @@ bool UAssemblyDefinition::TryBuildPreviewStats(FAssemblyPreviewStats& OutStats) 
 	static const FName SensorMount(TEXT("Head"));
 	static const FName WeaponMount(TEXT("Weapon"));
 	FAssemblyPreviewStats Stats;
+	const auto AddMass = [&Stats](float MassKg)
+	{
+		if (FMath::IsFinite(MassKg) && MassKg > 0.0f)
+		{
+			Stats.MassKg += MassKg;
+		}
+		else
+		{
+			++Stats.MissingMassCount;
+		}
+	};
+	if (Frame)
+	{
+		AddMass(Frame->MassKg);
+	}
 	for (const FAssemblyMount& Mount : Mounts)
 	{
 		Stats.TotalPartHealth += StartingHealth.FindChecked(Mount.MountId);
+		AddMass(Mount.Part->MassKg);
 		if (Mount.MountId == SensorMount)
 		{
 			Stats.Sensor = Mount.Part.Get();

@@ -1080,6 +1080,9 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 			{
 				AssemblyStats += FString::Printf(TEXT(" | Sensor: %.1f m"), Preview.Sensor->M1SensorRangeCm / 100.0f);
 			}
+			AssemblyStats += Preview.MissingMassCount == 0
+				? FString::Printf(TEXT("\nMass: %.1f kg"), Preview.MassKg)
+				: FString::Printf(TEXT("\nMass: incomplete (%d missing)"), Preview.MissingMassCount);
 			if (const UWeaponPartDefinition* Weapon = Preview.Weapon)
 			{
 				AssemblyStats += FString::Printf(TEXT("\nWeapon: %d damage | %.1f m | %d shots/turn | %d ammo"),

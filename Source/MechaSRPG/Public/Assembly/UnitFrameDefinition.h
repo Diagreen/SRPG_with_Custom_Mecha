@@ -35,6 +35,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Frame")
 	FName FrameId;
 
+	// Zero marks assets whose mass has not been authored.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Frame", meta = (ClampMin = "0", Units = "kg"))
+	float MassKg = 0.0f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Frame")
 	TObjectPtr<UStaticMesh> Mesh;
 
