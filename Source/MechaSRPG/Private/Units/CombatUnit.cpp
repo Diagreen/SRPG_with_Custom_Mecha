@@ -38,7 +38,9 @@ int32 ACombatUnit::ApplyPartDamage(FName PartId, int32 Damage)
 
 	const int32 AppliedDamage = FMath::Min(Damage, *Health);
 	*Health -= AppliedDamage;
-	if (*Health == 0)
+	const int32 RemainingHealth = *Health;
+	OnPartHealthChanged(PartId, RemainingHealth);
+	if (RemainingHealth == 0)
 	{
 		K2_OnPartDestroyed(PartId);
 	}

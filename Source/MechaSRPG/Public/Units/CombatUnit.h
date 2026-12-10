@@ -25,6 +25,9 @@ public:
 protected:
 	virtual void PostInitializeComponents() override;
 
+	// Called after a hit removes HP, including the hit that destroys a part.
+	virtual void OnPartHealthChanged(FName PartId, int32 CurrentHP) {}
+
 	// Use a distinct mount ID for each part, including left and right arms.
 	UPROPERTY(EditAnywhere, Category = "Combat|Parts", meta = (ClampMin = "1"))
 	TMap<FName, int32> StartingPartHealth;

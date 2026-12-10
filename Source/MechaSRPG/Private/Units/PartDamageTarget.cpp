@@ -54,16 +54,37 @@ void APartDamageTarget::BeginPlay()
 	}
 }
 
-void APartDamageTarget::HitLeft() { FireAt(LeftMount, LeftArm); }
-void APartDamageTarget::HitRight() { FireAt(RightMount, RightArm); }
+void APartDamageTarget::HitLeft()
+{
+	FireAt(LeftMount);
+}
 
-void APartDamageTarget::FireAt(FName Mount, UStaticMeshComponent* Mesh)
+void APartDamageTarget::HitRight()
+{
+	FireAt(RightMount);
+}
+
+void APartDamageTarget::FireAt(FName Mount)
 {
 	const int32 Applied = ApplyPartDamage(Mount, DamagePerHit);
 	int32 Remaining = 0;
-	if (!GetPartHealth(Mount, Remaining)) return;
-	Mesh->SetVisibility(Remaining > 0);
-	UE_LOG(LogMechaSRPG, Display, TEXT("Training hit %s damage=%d remaining=%d"), *Mount.ToString(), Applied, Remaining);
+	if (GetPartHealth(Mount, Remaining))
+	{
+		UE_LOG(LogMechaSRPG, Display, TEXT("Training hit %s damage=%d remaining=%d"), *Mount.ToString(), Applied, Remaining);
+	}
+}
+
+void APartDamageTarget::OnPartHealthChanged(FName PartId, int32 CurrentHP)
+{
+	Super::OnPartHealthChanged(PartId, CurrentHP);
+	if (PartId == LeftMount)
+	{
+		LeftArm->SetVisibility(CurrentHP > 0);
+	}
+	else if (PartId == RightMount)
+	{
+		RightArm->SetVisibility(CurrentHP > 0);
+	}
 	UpdateDisplay();
 }
 

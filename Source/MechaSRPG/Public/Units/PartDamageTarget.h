@@ -17,11 +17,12 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void OnPartHealthChanged(FName PartId, int32 CurrentHP) override;
 
 private:
 	void HitLeft();
 	void HitRight();
-	void FireAt(FName Mount, UStaticMeshComponent* Mesh);
+	void FireAt(FName Mount);
 	void UpdateDisplay();
 
 	UPROPERTY(VisibleAnywhere, Category="Training")
