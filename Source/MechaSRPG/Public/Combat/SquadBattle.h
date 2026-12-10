@@ -4,6 +4,7 @@
 #include "Engine/TimerHandle.h"
 #include "SquadBattle.generated.h"
 
+class ADestructibleCover;
 class AFactoryStation;
 class UTextRenderComponent;
 class UOutpostSortie;
@@ -41,6 +42,9 @@ public:
 	bool TryPlayerAttack(FName Mount);
 
 	UFUNCTION(BlueprintCallable, Category = "Squad Combat")
+	bool TryPlayerAttackCover();
+
+	UFUNCTION(BlueprintCallable, Category = "Squad Combat")
 	bool TryPlayerMove(FVector2D Direction);
 
 	UFUNCTION(BlueprintCallable, Category = "Squad Combat")
@@ -71,6 +75,7 @@ private:
 	void AttackLeft();
 	void AttackRight();
 	void AttackBody();
+	void AttackCover();
 	void MoveFromInput(FVector2D Direction);
 
 	UPROPERTY(EditInstanceOnly, Category = "Squad Combat")
@@ -78,6 +83,9 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Squad Combat")
 	TArray<FCombatTurnEntry> Enemies;
+
+	UPROPERTY(EditInstanceOnly, Category = "Squad Combat")
+	TObjectPtr<ADestructibleCover> BattlefieldCover;
 
 	UPROPERTY(EditInstanceOnly, Category = "Squad Combat|Rewards")
 	TObjectPtr<AFactoryStation> RewardStation;

@@ -1,4 +1,5 @@
 #include "Combat/SquadBattle.h"
+#include "Combat/DestructibleCover.h"
 #include "Assembly/WeaponPartDefinition.h"
 #include "Components/InputComponent.h"
 #include "Components/TextRenderComponent.h"
@@ -56,6 +57,7 @@ void ASquadBattle::BeginPlay()
 			InputComponent->BindKey(EKeys::One, IE_Pressed, this, &ASquadBattle::AttackLeft);
 			InputComponent->BindKey(EKeys::Two, IE_Pressed, this, &ASquadBattle::AttackRight);
 			InputComponent->BindKey(EKeys::Three, IE_Pressed, this, &ASquadBattle::AttackBody);
+			InputComponent->BindKey(EKeys::Four, IE_Pressed, this, &ASquadBattle::AttackCover);
 			const auto BindMove = [this](FKey Key, FVector2D Direction)
 			{
 				FInputKeyBinding Binding(FInputChord(Key), IE_Pressed);
@@ -163,6 +165,24 @@ bool ASquadBattle::TryPlayerAttack(FName Mount)
 		UpdateReadout(Attack == EDirectAttackResult::Hit ? TEXT("Hit") : TEXT("Attack unavailable"));
 	}
 	return Attack == EDirectAttackResult::Hit || Attack == EDirectAttackResult::Miss;
+}
+
+bool ASquadBattle::TryPlayerAttackCover()
+{
+	if (!IsPlayerTurn() || !IsValid(BattlefieldCover) || BattlefieldCover->GetCoverHealth() <= 0)
+	{
+		return false;
+	}
+	ACombatUnit* Active = GetActiveUnit();
+	const FWeaponAttackStats Stats = GetAttackStats(*Active);
+	const EDirectAttackResult Attack = TryDirectAttackCover(Active, BattlefieldCover, Stats.ActionPointCost, Stats.Damage, Stats.Range);
+	if (Attack == EDirectAttackResult::Hit)
+	{
+		UpdateReadout(BattlefieldCover->GetCoverHealth() == 0 ? TEXT("Cover destroyed") : TEXT("Cover hit"));
+		return true;
+	}
+	UpdateReadout(Attack == EDirectAttackResult::Miss ? TEXT("Cover shot missed") : TEXT("Cover attack unavailable"));
+	return Attack == EDirectAttackResult::Miss;
 }
 
 bool ASquadBattle::SelectNextAlly()
@@ -358,7 +378,7 @@ void ASquadBattle::UpdateReadout(const TCHAR* Status)
 		const ACombatUnit* Target = GetSelectedTarget();
 		const FString Text = FString::Printf(TEXT("%s | AP %d\n%s\n%s"),
 			*Active->GetActorNameOrLabel(), Active->GetActionPoints(),
-			IsPlayerTurn() ? TEXT("[T] Ally  [Tab] Target  [1-3] Attack\n[Arrows] Move  [Enter] End") : TEXT("Enemy turn"),
+			IsPlayerTurn() ? TEXT("[T] Ally  [Tab] Target  [1-3] Attack  [4] Cover\n[Arrows] Move  [Enter] End") : TEXT("Enemy turn"),
 			*FString::Printf(TEXT("%s%s%s"), Target ? *Target->GetActorNameOrLabel() : TEXT(""),
 				*Status ? TEXT("  ") : TEXT(""), Status));
 		Readout->SetText(FText::FromString(Text));
@@ -381,4 +401,5 @@ void ASquadBattle::EndTurnFromInput()
 void ASquadBattle::AttackLeft() { TryPlayerAttack(APartDamageTarget::LeftMount); }
 void ASquadBattle::AttackRight() { TryPlayerAttack(APartDamageTarget::RightMount); }
 void ASquadBattle::AttackBody() { TryPlayerAttack(APartDamageTarget::BodyMount); }
+void ASquadBattle::AttackCover() { TryPlayerAttackCover(); }
 void ASquadBattle::MoveFromInput(FVector2D Direction) { TryPlayerMove(Direction); }
