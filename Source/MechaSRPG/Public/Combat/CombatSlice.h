@@ -8,6 +8,7 @@
 
 class UTextRenderComponent;
 class ACombatUnit;
+class UWeaponPartDefinition;
 struct FKey;
 
 UCLASS()
@@ -29,6 +30,8 @@ private:
 	void MoveSelectedAlly();
 	void SelectNextEnemy();
 	void FireSelectedAlly();
+	const UWeaponPartDefinition* FindReadyWeapon(const ACombatUnit& Shooter, const ACombatUnit& Target) const;
+	void ResolveReactions(ACombatUnit& Mover, const TArray<TObjectPtr<ACombatUnit>>& Opponents);
 	void StopMovement();
 	void CompleteAutomaticPhase(EFactionTurnPhase ExpectedPhase, int32 ExpectedTurn);
 	void ShowPhase();
@@ -61,4 +64,6 @@ private:
 	double MovementRemainingCm = 0.0;
 	int32 SelectedEnemyIndex = 0;
 	TMap<TWeakObjectPtr<ACombatUnit>, FM1WeaponMagazine> Magazines;
+	TMap<TWeakObjectPtr<ACombatUnit>, int32> MovementReactionCounts;
+	TSet<TWeakObjectPtr<ACombatUnit>> ObservingMovers;
 };

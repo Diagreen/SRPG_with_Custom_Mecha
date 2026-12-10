@@ -34,4 +34,10 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon|M1", meta = (ClampMin = "0"))
 	int32 M1ShotsPerTurn = 2;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon|M1", meta = (ClampMin = "0"))
+	int32 M1ReactionsPerMovement = 1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon|M1", meta = (ClampMin = "0", Units = "cm"))
+	float M1SuppressionCm = 80.0f;
 };

@@ -19,6 +19,11 @@ bool FM1WeaponMagazineTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Next turn can spend remaining ammo"), Weapon.TryFire(2, 2));
 	TestFalse(TEXT("Empty magazine cannot fire under quota"), Weapon.TryFire(2, 2));
 	TestEqual(TEXT("Magazine never becomes negative"), Weapon.GetAmmo(), 0);
+	FM1WeaponMagazine SharedAmmo(2);
+	TestTrue(TEXT("Reaction spends shared ammo"), SharedAmmo.TryFireReaction());
+	TestEqual(TEXT("Reaction leaves direct quota unchanged"), SharedAmmo.GetShotsUsed(1), 0);
+	TestTrue(TEXT("Direct fire can follow reaction"), SharedAmmo.TryFire(1, 1));
+	TestFalse(TEXT("Reaction cannot fire with an empty magazine"), SharedAmmo.TryFireReaction());
 	return true;
 }
 #endif
