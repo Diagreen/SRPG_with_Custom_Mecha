@@ -124,3 +124,6 @@ PR #44에서 `L_Test_BaseBuild`에 건설 시계를 공유하는 습격 일정 �
 
 
 [PR #46](https://github.com/Diagreen/SRPG_with_Custom_Mecha/pull/46)에서 시험용 거점 승급 3단계를 추가했다. `L_Test_BaseBuild`의 U 키는 물류 창고 합금 2개와 3개를 단계별로 소비한다. 건설 인프라 등급 상한은 1→2→3으로 오르며, 2단계에 시험용 연구 ImprovedPower가 열린다. 현재 거점 등급은 건설 저장에 포함된다. Win64 Development Editor 및 자동화 29개가 통과했다. agent-desktop PIE에서 합금 입고 전 승급 거부, 입고 후 2·3단계 승급, 최대 단계 거부와 플레이 종료를 확인했다. 송전 구역 확장은 구역 모양 승인에 달려 있다. 연구 수행, 인력, 생존 및 10일 통합 검증은 남아 있다.
+
+
+[PR #47](https://github.com/Diagreen/SRPG_with_Custom_Mecha/pull/47)에서 `L_Test_BaseBuild`의 R 키로 시험용 연구 ImprovedPower를 시작한다. 거점 2단계 이상에서 창고 합금 2개를 쓰고, 연구 인원 1명이 공용 시계의 4틱을 투입하면 완료된다. 같은 행성 월드의 거점들이 진행 중인 연구와 완료 상태를 공유한다. Win64 Development Editor와 통합 자동화 30개가 통과했다. agent-desktop PIE에서 승급 전 연구 거부, 승급 후 20배속에서 연구 시작·완료, 중복 신청 거부와 플레이 종료를 확인했다. 맵 이동 시 연구 상태 유지, 연구 효과 적용, 인력 배분과 10일 통합 검증은 남아 있다.
