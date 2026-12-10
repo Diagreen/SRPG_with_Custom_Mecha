@@ -32,7 +32,7 @@ private:
 	void RunCycle();
 	void StartCycleTimer();
 	void CycleRecipeFromInput();
-	void ShowStatus(const TCHAR* Status);
+	void ShowStatus(const TCHAR* Status, FColor Color = FColor::White);
 
 	UPROPERTY(VisibleAnywhere, Category = "Production")
 	TObjectPtr<UResourceInventoryComponent> Input;

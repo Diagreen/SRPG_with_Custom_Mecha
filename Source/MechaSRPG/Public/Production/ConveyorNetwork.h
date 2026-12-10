@@ -4,6 +4,14 @@
 
 class UResourceInventoryComponent;
 
+enum class EConveyorOutputState : uint8
+{
+	Unconnected,
+	PartiallyConnected,
+	Clear,
+	Blocked
+};
+
 // Each cell advances at most one slot per tick in its direction of travel.
 class MECHASRPG_API FConveyorNetwork
 {
@@ -17,6 +25,8 @@ public:
 	void Advance();
 	FName GetItem(FIntPoint Location, int32 Slot) const;
 	FIntPoint GetItemDirection(FIntPoint Location, int32 Slot) const;
+	bool IsExternalPort(FIntPoint Location, bool bSupply) const;
+	EConveyorOutputState GetOutputState(FIntPoint Location) const;
 
 private:
 	struct FSlot
@@ -42,7 +52,7 @@ private:
 	using FCellMap = TMap<FIntPoint, FCell>;
 
 	int32 ChooseOutput(FIntPoint Location, const FCell& Source) const;
-	bool HasDownstream(FIntPoint Location, const FCell& Source) const;
+	int32 CountDownstream(FIntPoint Location, const FCell& Source) const;
 	bool HasUpstream(FIntPoint Location, const FCell& Destination) const;
 
 	FCellMap Cells;

@@ -14,6 +14,8 @@
 namespace
 {
 	const TMap<FName, int32> NoStock;
+	const FColor WaitingColor(255, 197, 92);
+	const FColor RejectedColor(255, 100, 95);
 
 	bool IsUsableRecipe(const UProductionRecipe* Recipe)
 	{
@@ -106,7 +108,7 @@ void AConveyorProcessor::RunCycle()
 	TGuardValue<bool> Changing(bChangingStock, true);
 	if (!Input->CanExchange(CurrentRecipe->Inputs, NoStock))
 	{
-		ShowStatus(TEXT("Waiting for input"));
+		ShowStatus(TEXT("Waiting for input"), WaitingColor);
 		return;
 	}
 	const FResourceInventoryExchange Work[] = {
@@ -115,7 +117,7 @@ void AConveyorProcessor::RunCycle()
 	};
 	if (!UResourceInventoryComponent::TryApplyExchanges(Work))
 	{
-		ShowStatus(TEXT("Output buffer full"));
+		ShowStatus(TEXT("Output buffer full"), WaitingColor);
 		return;
 	}
 	ShowStatus(TEXT("Produced"));
@@ -145,7 +147,7 @@ bool AConveyorProcessor::TrySelectRecipe(UProductionRecipe* Recipe)
 			if (Product.Value > MAX_int32 - Available)
 			{
 				SelectionFeedback = TEXT("Return stock exceeds warehouse capacity");
-				ShowStatus(TEXT("Recipe unchanged"));
+				ShowStatus(TEXT("Recipe unchanged"), RejectedColor);
 				return false;
 			}
 			Available += Product.Value;
@@ -167,7 +169,7 @@ bool AConveyorProcessor::TrySelectRecipe(UProductionRecipe* Recipe)
 		{
 			CurrentRecipe = PreviousRecipe;
 			SelectionFeedback = Warehouse ? TEXT("Warehouse full") : TEXT("Return warehouse unavailable");
-			ShowStatus(TEXT("Recipe unchanged"));
+			ShowStatus(TEXT("Recipe unchanged"), RejectedColor);
 			UE_LOG(LogMechaSRPG, Display, TEXT("Conveyor processor recipe unchanged: %s"), *SelectionFeedback);
 			return false;
 		}
@@ -200,7 +202,7 @@ void AConveyorProcessor::CycleRecipeFromInput()
 	}
 }
 
-void AConveyorProcessor::ShowStatus(const TCHAR* Status)
+void AConveyorProcessor::ShowStatus(const TCHAR* Status, FColor Color)
 {
 	const FString Name = CurrentRecipe ? CurrentRecipe->DisplayName.ToString() : TEXT("Processor");
 	FString Text = FString::Printf(TEXT("%s | %s"), *Name, Status);
@@ -214,7 +216,15 @@ void AConveyorProcessor::ShowStatus(const TCHAR* Status)
 	}
 	if (!SelectionFeedback.IsEmpty())
 	{
-		Text += TEXT("\n") + SelectionFeedback;
+		Text += TEXT("\nLast recipe change: ") + SelectionFeedback;
 	}
-	Readout->SetText(FText::FromString(Text));
+	Readout->SetTextRenderColor(Color);
+	if (Readout->Text.ToString() != Text)
+	{
+		Readout->SetText(FText::FromString(Text));
+		if (Color == WaitingColor)
+		{
+			UE_LOG(LogMechaSRPG, Display, TEXT("Conveyor processor diagnostic: %s"), Status);
+		}
+	}
 }
