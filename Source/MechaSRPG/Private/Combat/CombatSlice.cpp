@@ -2,6 +2,7 @@
 
 #include "Assembly/WeaponPartDefinition.h"
 #include "Combat/M1Ballistics.h"
+#include "Combat/M1EncounterRules.h"
 #include "Combat/Chunks/M1CommandSet.h"
 #include "Components/InputComponent.h"
 #include "Components/TextRenderComponent.h"
@@ -32,7 +33,15 @@ ACombatSlice::ACombatSlice()
 void ACombatSlice::BeginPlay()
 {
 	Super::BeginPlay();
+	EncounterTurnLimit = M1EncounterRules::TurnLimit(Enemies.FilterByPredicate([](const ACombatUnit* Unit)
+	{
+		return IsValid(Unit) && !Unit->IsCombatDisabled();
+	}).Num());
 	Turns.Start(false, CommandPointsPerTurn);
+	if (UpdateEncounterResult())
+	{
+		return;
+	}
 	ShowPhase();
 	if (APlayerController* Player = GetWorld()->GetFirstPlayerController(); Player && Player->IsLocalController())
 	{
@@ -99,7 +108,10 @@ void ACombatSlice::FireSelectedAlly()
 	const int32 Damage = ResolveShotDamage(*Shooter, *Target, *Weapon);
 	UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice shot damage=%d ammo=%d moveCm=%.2f indirect=%d"),
 		Damage, Magazine.GetAmmo(), MovementRemainingCm, Weapon->bM1IndirectFire);
-	ShowPhase();
+	if (!UpdateEncounterResult())
+	{
+		ShowPhase();
+	}
 }
 
 const UWeaponPartDefinition* ACombatSlice::FindReadyWeapon(const ACombatUnit& Shooter, const ACombatUnit& Target) const
@@ -282,6 +294,10 @@ void ACombatSlice::Tick(float DeltaSeconds)
 	}
 	MovementRemainingCm = FMath::Max(0.0, MovementRemainingCm - Distance);
 	ResolveReactions(*Unit, GetAutomaticOpponents());
+	if (UpdateEncounterResult())
+	{
+		return;
+	}
 	if (Unit->IsCombatDisabled() || MovementRemainingCm <= UE_KINDA_SMALL_NUMBER
 		|| FVector::DistSquared(Next, MoveDestination) <= 1.0)
 	{
@@ -376,6 +392,10 @@ void ACombatSlice::RunNextAutomaticUnit()
 	}
 	if (!AutomaticQueue.IsValidIndex(AutomaticIndex))
 	{
+		if (UpdateEncounterResult(Phase == EFactionTurnPhase::EnemyAutomatic))
+		{
+			return;
+		}
 		Turns.TryCompletePhase(Phase, Turns.GetTurnNumber());
 		if (Turns.GetPhase() == EFactionTurnPhase::AllyCommand)
 		{
@@ -451,7 +471,44 @@ void ACombatSlice::FinishAutomaticUnit()
 	}
 	AutomaticUnit.Reset();
 	MovementRemainingCm = 0.0;
-	ScheduleAutomaticUnit();
+	if (!UpdateEncounterResult())
+	{
+		ScheduleAutomaticUnit();
+	}
+}
+
+bool ACombatSlice::UpdateEncounterResult(bool bTurnEnded)
+{
+	if (Turns.GetPhase() == EFactionTurnPhase::Inactive)
+	{
+		return true;
+	}
+
+	const auto IsCombatReady = [](const ACombatUnit* Unit) { return IsValid(Unit) && !Unit->IsCombatDisabled(); };
+	const int32 Turn = Turns.GetTurnNumber();
+	const EM1EncounterResult Result = M1EncounterRules::Evaluate(
+		Allies.ContainsByPredicate(IsCombatReady), Enemies.ContainsByPredicate(IsCombatReady),
+		bTurnEnded && Turn >= EncounterTurnLimit);
+	const TCHAR* Label;
+	switch (Result)
+	{
+	case EM1EncounterResult::Victory: Label = TEXT("Victory"); break;
+	case EM1EncounterResult::Defeat: Label = TEXT("Defeat"); break;
+	case EM1EncounterResult::Retreat: Label = TEXT("Retreat"); break;
+	default: return false;
+	}
+
+	GetWorldTimerManager().ClearTimer(PhaseTimer);
+	StopMovement();
+	Turns.Stop();
+	AutomaticQueue.Reset();
+	AutomaticUnit.Reset();
+	SelectedAlly.Reset();
+	MovementRemainingCm = 0.0;
+	DisableInput(GetWorld()->GetFirstPlayerController());
+	Readout->SetText(FText::FromString(FString::Printf(TEXT("%s | Turn %d/%d"), Label, Turn, EncounterTurnLimit)));
+	UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice result=%s turn=%d limit=%d"), Label, Turn, EncounterTurnLimit);
+	return true;
 }
 
 void ACombatSlice::ShowPhase()
@@ -474,8 +531,8 @@ void ACombatSlice::ShowPhase()
 		return;
 	}
 
-	FString Text = FString::Printf(TEXT("Turn %d | %s\nCommand points: %.2f | Move: %.2f m"),
-		Number, *Description, Turns.GetRemainingCommandPoints(), MovementRemainingCm / 100.0);
+	FString Text = FString::Printf(TEXT("Turn %d/%d | %s\nCommand points: %.2f | Move: %.2f m"),
+		Number, EncounterTurnLimit, *Description, Turns.GetRemainingCommandPoints(), MovementRemainingCm / 100.0);
 	if (const ACombatUnit* Shooter = SelectedAlly.Get())
 	{
 		if (const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Shooter->GetEquippedPart(WeaponMount)))
