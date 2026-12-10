@@ -31,6 +31,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Production")
 	UResourceInventoryComponent* GetProductionInventory() const;
 
+	// Set configuration before finishing a deferred spawn so BeginPlay binds the right controls and stock.
+	void ConfigureDuringSpawn(UProductionRecipe* InRecipe, AFactoryStation* InStockSource, FKey InToggleKey, bool bRepeat);
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;

@@ -66,6 +66,15 @@ UResourceInventoryComponent* AFactoryStation::GetProductionInventory() const
 	return IsValid(StockSource) && StockSource->GetWorld() == GetWorld() ? StockSource->Inventory.Get() : nullptr;
 }
 
+void AFactoryStation::ConfigureDuringSpawn(UProductionRecipe* InRecipe, AFactoryStation* InStockSource, FKey InToggleKey, bool bRepeat)
+{
+	check(!HasActorBegunPlay());
+	Recipe = InRecipe;
+	StockSource = InStockSource;
+	ToggleKey = InToggleKey;
+	bRepeatProduction = bRepeat;
+}
+
 bool AFactoryStation::IsProducing() const
 {
 	return GetWorldTimerManager().IsTimerActive(CycleTimer);
@@ -84,7 +93,7 @@ void AFactoryStation::StopProduction()
 
 bool AFactoryStation::QueueCycle()
 {
-	if (!IsValid(Recipe) || Recipe->Inputs.IsEmpty() || Recipe->Outputs.IsEmpty()
+	if (!IsValid(Recipe) || Recipe->Outputs.IsEmpty()
 		|| !FMath::IsFinite(Recipe->CycleSeconds) || Recipe->CycleSeconds < 0.05f)
 	{
 		UpdateReadout(TEXT("No valid recipe"));
