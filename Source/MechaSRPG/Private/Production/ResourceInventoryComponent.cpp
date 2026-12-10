@@ -20,6 +20,10 @@ bool UResourceInventoryComponent::CanExchange(const TMap<FName, int32>& Inputs, 
 
 bool UResourceInventoryComponent::RestoreStock(const TMap<FName, int32>& Snapshot)
 {
+	if (!HasCapacityFor(Snapshot))
+	{
+		return false;
+	}
 	for (const TPair<FName, int32>& Entry : Snapshot)
 	{
 		if (Entry.Key.IsNone() || Entry.Value <= 0)
@@ -29,6 +33,34 @@ bool UResourceInventoryComponent::RestoreStock(const TMap<FName, int32>& Snapsho
 	}
 	Stock = Snapshot;
 	OnStockChanged.Broadcast();
+	return true;
+}
+
+bool UResourceInventoryComponent::TryApplyExchanges(TConstArrayView<FResourceInventoryExchange> Exchanges)
+{
+	TMap<UResourceInventoryComponent*, TMap<FName, int32>> Candidates;
+	for (const FResourceInventoryExchange& Exchange : Exchanges)
+	{
+		if (!IsValid(Exchange.Inventory) || Candidates.Contains(Exchange.Inventory))
+		{
+			return false;
+		}
+		if (!Exchange.Inventory->BuildExchange(Exchange.Inputs, Exchange.Outputs, Candidates.Add(Exchange.Inventory)))
+		{
+			return false;
+		}
+	}
+	for (const FResourceInventoryExchange& Exchange : Exchanges)
+	{
+		Exchange.Inventory->Stock = MoveTemp(Candidates.FindChecked(Exchange.Inventory));
+	}
+	for (const FResourceInventoryExchange& Exchange : Exchanges)
+	{
+		if (IsValid(Exchange.Inventory))
+		{
+			Exchange.Inventory->OnStockChanged.Broadcast();
+		}
+	}
 	return true;
 }
 
@@ -42,6 +74,20 @@ bool UResourceInventoryComponent::TryExchange(const TMap<FName, int32>& Inputs, 
 	Stock = MoveTemp(Candidate);
 	OnStockChanged.Broadcast();
 	return true;
+}
+
+bool UResourceInventoryComponent::HasCapacityFor(const TMap<FName, int32>& Candidate) const
+{
+	if (MaximumUnits <= 0)
+	{
+		return true;
+	}
+	int64 Count = 0;
+	for (const TPair<FName, int32>& Entry : Candidate)
+	{
+		Count += Entry.Value;
+	}
+	return Count <= MaximumUnits;
 }
 
 bool UResourceInventoryComponent::BuildExchange(const TMap<FName, int32>& Inputs, const TMap<FName, int32>& Outputs,
@@ -73,5 +119,5 @@ bool UResourceInventoryComponent::BuildExchange(const TMap<FName, int32>& Inputs
 		}
 		Result.Add(Output.Key, Available + Output.Value);
 	}
-	return true;
+	return HasCapacityFor(Result);
 }

@@ -3,6 +3,15 @@
 #include "Components/ActorComponent.h"
 #include "ResourceInventoryComponent.generated.h"
 
+class UResourceInventoryComponent;
+
+struct FResourceInventoryExchange
+{
+	UResourceInventoryComponent* Inventory;
+	const TMap<FName, int32>& Inputs;
+	const TMap<FName, int32>& Outputs;
+};
+
 DECLARE_MULTICAST_DELEGATE(FResourceStockChangedSignature);
 
 UCLASS(ClassGroup = (Production), meta = (BlueprintSpawnableComponent))
@@ -18,6 +27,7 @@ public:
 
 	const TMap<FName, int32>& GetStockSnapshot() const { return Stock; }
 	bool RestoreStock(const TMap<FName, int32>& Snapshot);
+	static bool TryApplyExchanges(TConstArrayView<FResourceInventoryExchange> Exchanges);
 
 	// Applies all inputs and outputs together, or leaves stock unchanged.
 	UFUNCTION(BlueprintCallable, Category = "Production|Inventory")
@@ -30,9 +40,13 @@ protected:
 
 private:
 	bool BuildExchange(const TMap<FName, int32>& Inputs, const TMap<FName, int32>& Outputs, TMap<FName, int32>& Result) const;
+	bool HasCapacityFor(const TMap<FName, int32>& Candidate) const;
 
 	UPROPERTY(EditAnywhere, Category = "Production|Inventory")
 	TMap<FName, int32> StartingStock;
+
+	UPROPERTY(EditAnywhere, Category = "Production|Inventory", meta = (ClampMin = "0"))
+	int32 MaximumUnits = 0;
 
 	UPROPERTY(Transient)
 	TMap<FName, int32> Stock;
