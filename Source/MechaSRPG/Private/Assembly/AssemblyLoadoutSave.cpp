@@ -1,0 +1,83 @@
+#include "Assembly/AssemblyLoadoutSave.h"
+#include "Assembly/AssemblyDefinition.h"
+
+bool UAssemblyLoadoutSave::Capture(const UAssemblyDefinition& Preset, const UAssemblyDefinition& Assembly)
+{
+	TMap<FName, int32> Health;
+	if (!Assembly.TryBuildStartingHealth(Health) || Preset.Mounts.Num() != Assembly.Mounts.Num())
+	{
+		return false;
+	}
+
+	TMap<FName, FName> Snapshot;
+	for (const FAssemblyMount& Mount : Assembly.Mounts)
+	{
+		const FAssemblyMount* PresetMount = Preset.Mounts.FindByPredicate([&Mount](const FAssemblyMount& Entry)
+		{
+			return Entry.MountId == Mount.MountId && Entry.Slot == Mount.Slot;
+		});
+		if (!PresetMount)
+		{
+			return false;
+		}
+		Snapshot.Add(Mount.MountId, Mount.Part->PartId);
+	}
+
+	PresetPath = FSoftObjectPath(&Preset);
+	PartIdsByMount = MoveTemp(Snapshot);
+	Version = CurrentVersion;
+	return true;
+}
+
+bool UAssemblyLoadoutSave::MatchesPreset(const UAssemblyDefinition& Preset) const
+{
+	return Version == CurrentVersion && PresetPath == FSoftObjectPath(&Preset);
+}
+
+UAssemblyDefinition* UAssemblyLoadoutSave::BuildAssembly(const UAssemblyDefinition& Preset,
+	const TArray<TObjectPtr<UPartDefinition>>& AvailableParts, UObject* Outer) const
+{
+	if (!Outer || !MatchesPreset(Preset) || PartIdsByMount.Num() != Preset.Mounts.Num())
+	{
+		return nullptr;
+	}
+
+	TArray<FAssemblyMount> RestoredMounts = Preset.Mounts;
+	for (FAssemblyMount& Mount : RestoredMounts)
+	{
+		const FName* PartId = PartIdsByMount.Find(Mount.MountId);
+		if (!PartId || PartId->IsNone())
+		{
+			return nullptr;
+		}
+
+		if (IsValid(Mount.Part) && Mount.Part->PartId == *PartId)
+		{
+			continue;
+		}
+
+		UPartDefinition* Match = nullptr;
+		for (UPartDefinition* Candidate : AvailableParts)
+		{
+			if (IsValid(Candidate) && Candidate->PartId == *PartId && Candidate->Slot == Mount.Slot)
+			{
+				if (Match && Match != Candidate)
+				{
+					return nullptr;
+				}
+				Match = Candidate;
+			}
+		}
+		if (!Match)
+		{
+			return nullptr;
+		}
+		Mount.Part = Match;
+	}
+
+	UAssemblyDefinition* Assembly = NewObject<UAssemblyDefinition>(Outer, NAME_None, RF_Transient);
+	Assembly->DisplayName = Preset.DisplayName;
+	Assembly->Mounts = MoveTemp(RestoredMounts);
+	TMap<FName, int32> Health;
+	return Assembly->TryBuildStartingHealth(Health) ? Assembly : nullptr;
+}

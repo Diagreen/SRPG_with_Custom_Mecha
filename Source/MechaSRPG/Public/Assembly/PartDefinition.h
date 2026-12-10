@@ -1,0 +1,34 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/DataAsset.h"
+#include "PartDefinition.generated.h"
+
+UENUM(BlueprintType)
+enum class EPartSlot : uint8
+{
+	Head,
+	Body,
+	Arm,
+	Leg,
+	Thruster,
+	Weapon
+};
+
+UCLASS(BlueprintType)
+class MECHASRPG_API UPartDefinition : public UPrimaryDataAsset
+{
+	GENERATED_BODY()
+
+public:
+	virtual FPrimaryAssetId GetPrimaryAssetId() const override;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly")
+	FName PartId;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly")
+	EPartSlot Slot = EPartSlot::Body;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly", meta = (ClampMin = "1"))
+	int32 MaxHealth = 1;
+};

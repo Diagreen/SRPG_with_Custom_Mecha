@@ -27,6 +27,9 @@ Content/
       Units/                 유닛 프리셋 (아군 기본 로드아웃, 적 유닛 정의)
     Pilots/                  파일럿 데이터
     Environment/             지형물, 파괴 가능 지형물과 파괴 상태 메시
+    Production/              생산 설비와 레시피 데이터
+      Recipes/               DA_Recipe_
+    Outpost/                 이동선 구성과 지역 탐사 데이터
     Maps/                    실제 맵 (L_)
       Test/                  테스트·스트레스 맵 (L_Test_)
     UI/
@@ -93,7 +96,7 @@ Content/
 - 유닛 프리셋: `Unit_진영_이름` → `DA_Unit_Enemy_Raider`, `DA_Unit_Ally_LoadoutHeavy`.
 - 파일럿: `Pilot_이름` → `DA_Pilot_Default`.
 
-파츠 데이터 형식(Primary Data Asset 대 Data Table)은 M2 전에 정하기로 되어 있다. 위 이름은 데이터 에셋 기준이고, Data Table로 가면 `DT_Parts_슬롯`과 행 이름 `Arm_Raider`로 바꾼다. 어느 쪽이든 **파츠 ID 문자열(`Arm_Raider`)은 같게 유지**해서 저장 파일과 로그가 형식 결정에 영향받지 않게 한다.
+파츠는 `UPartDefinition` Primary Data Asset으로 작성한다. **파츠 ID 문자열(`Arm_Raider`)은 에셋 이름과 별개로 유지**한다. `UAssemblyDefinition`의 장착 위치에는 `Arm_Left`, `Arm_Right`처럼 서로 다른 ID를 쓰며, 같은 파츠 에셋을 여러 위치에서 참조할 수 있다. 전투 시작 시 유닛은 각 장착 위치에 HP를 복사하므로 전투 중 피해가 공유 파츠 에셋을 바꾸지 않는다.
 
 ## 3. C++ 규칙
 
@@ -131,6 +134,8 @@ Source/MechaSRPG/
     Combat/                    Combat/        턴 진행, 반응 사격, 명중·피해 계산
       Chunks/                    Chunks/      명령 청크 조건·행동, 자동 행동 실행기
     Assembly/                  Assembly/      슬롯, 파츠 정의, 스탯 합산, 유효성 검사
+    Production/                Production/   생산 레시피, 설비, 재고 교환
+    Outpost/                   Outpost/      이동선 건조와 지역 탐사
     Units/                     Units/         유닛 액터·컴포넌트, 부위 HP
     UI/                        UI/            위젯 C++ 베이스 클래스
     Data/                      Data/          공용 데이터 타입, 게임플레이 태그 선언
@@ -171,6 +176,5 @@ Source/MechaSRPG/
 
 | 항목 | 정할 시점 |
 |---|---|
-| 파츠 데이터 형식 (Primary Data Asset 대 Data Table) | M2 시작 전 |
 | 명령 청크의 데이터 구조 (태그 기반인지, 청크 클래스 상속인지) | 유니콘 오버로드 청크 분석 뒤, M1 중 |
 | 아트 소스 (직접 제작 대 마켓플레이스) | M3 |

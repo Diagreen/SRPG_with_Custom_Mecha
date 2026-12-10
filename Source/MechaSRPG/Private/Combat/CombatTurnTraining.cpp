@@ -1,0 +1,887 @@
+#include "Combat/CombatTurnTraining.h"
+#include "Assembly/AssemblyDefinition.h"
+#include "Assembly/AssemblyLoadoutSave.h"
+#include "Assembly/WeaponPartDefinition.h"
+#include "Combat/DestructibleCover.h"
+#include "Components/InputComponent.h"
+#include "Components/TextRenderComponent.h"
+#include "Curves/CurveFloat.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
+#include "Kismet/GameplayStatics.h"
+#include "MechaSRPG.h"
+#include "Outpost/OutpostSurveyDock.h"
+#include "Production/FactoryStation.h"
+#include "Production/ResourceInventoryComponent.h"
+#include "TimerManager.h"
+#include "Units/PartDamageTarget.h"
+#include "Units/PilotDefinition.h"
+
+ACombatTurnTraining::ACombatTurnTraining()
+{
+	Readout = CreateDefaultSubobject<UTextRenderComponent>(TEXT("TurnReadout"));
+	SetRootComponent(Readout);
+	Readout->SetHorizontalAlignment(EHTA_Center);
+	Readout->SetWorldSize(18);
+}
+
+void ACombatTurnTraining::BeginPlay()
+{
+	Super::BeginPlay();
+	if (IsValid(UnitA))
+	{
+		UnitAStart = UnitA->GetActorTransform();
+		UnitA->OnCombatDisabled.AddDynamic(this, &ACombatTurnTraining::HandleTrainingDefeat);
+	}
+	if (IsValid(UnitB) && UnitB != UnitA)
+	{
+		UnitBStart = UnitB->GetActorTransform();
+		UnitB->OnCombatDisabled.AddDynamic(this, &ACombatTurnTraining::HandleTrainingDefeat);
+	}
+	bSelectingAssembly = !PlayerAssemblies.IsEmpty();
+	if (bSelectingAssembly)
+	{
+		if (IsValid(FabricatedPartStock))
+		{
+			ObservedPartsStock = FabricatedPartStock->GetProductionInventory();
+			if (UResourceInventoryComponent* Inventory = ObservedPartsStock.Get())
+			{
+				Inventory->OnStockChanged.AddUObject(this, &ACombatTurnTraining::RefreshFabricatedPartReadout);
+			}
+		}
+		CycleTrainingAssembly(1);
+		RestoreTrainingAssembly();
+	}
+	UpdateReadout();
+	ScheduleOpponentAction();
+
+	APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	if (!Player || !Player->IsLocalController())
+	{
+		return;
+	}
+
+	EnableInput(Player);
+	if (InputComponent)
+	{
+		InputComponent->BindKey(EKeys::One, IE_Pressed, this, &ACombatTurnTraining::AttackLeft);
+		InputComponent->BindKey(EKeys::Two, IE_Pressed, this, &ACombatTurnTraining::AttackRight);
+		InputComponent->BindKey(EKeys::Three, IE_Pressed, this, &ACombatTurnTraining::AttackBody);
+		InputComponent->BindKey(EKeys::Four, IE_Pressed, this, &ACombatTurnTraining::AttackCover);
+		if (!TrainingWeaponMount.IsNone())
+		{
+			InputComponent->BindKey(EKeys::Five, IE_Pressed, this, &ACombatTurnTraining::AttackWeapon);
+		}
+		InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ACombatTurnTraining::FinishPlayerTurn);
+		InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ACombatTurnTraining::ReserveReaction);
+		if (bAllowOpponentTacticsSelection)
+		{
+			InputComponent->BindKey(EKeys::L, IE_Pressed, this, &ACombatTurnTraining::ToggleOpponentTacticsFromInput);
+		}
+		const auto BindPart = [this](const FKey& Key, int32 Direction)
+		{
+			FInputKeyBinding Binding(FInputChord(Key), IE_Pressed);
+			Binding.KeyDelegate.GetDelegateForManualSet().BindUObject(this, &ACombatTurnTraining::CycleTrainingPart, Direction);
+			InputComponent->KeyBindings.Add(MoveTemp(Binding));
+		};
+		BindPart(EKeys::Comma, -1);
+		BindPart(EKeys::Period, 1);
+		const auto BindMove = [this](const FKey& Key, FVector2D Direction)
+		{
+			FInputKeyBinding Binding(FInputChord(Key), IE_Pressed);
+			Binding.KeyDelegate.GetDelegateForManualSet().BindUObject(this, &ACombatTurnTraining::MoveByDirection, Direction);
+			InputComponent->KeyBindings.Add(MoveTemp(Binding));
+		};
+		BindMove(EKeys::Up, FVector2D(-1, 0));
+		BindMove(EKeys::Down, FVector2D(1, 0));
+		BindMove(EKeys::Left, FVector2D(0, 1));
+		BindMove(EKeys::Right, FVector2D(0, -1));
+	}
+}
+
+bool ACombatTurnTraining::ShouldStartCombatOnBeginPlay() const
+{
+	return PlayerAssemblies.IsEmpty();
+}
+
+bool ACombatTurnTraining::TrySelectTrainingAssembly(int32 Index)
+{
+	if (!bSelectingAssembly || !IsValid(UnitA) || !PlayerAssemblies.IsValidIndex(Index))
+	{
+		return false;
+	}
+	UAssemblyDefinition* Assembly = PlayerAssemblies[Index].Get();
+	if (!IsValid(Assembly) || !HasFabricatedParts(*Assembly))
+	{
+		UpdateReadout(TEXT("Required parts unavailable"));
+		return false;
+	}
+	if (!UnitA->TryEquipAssembly(Assembly))
+	{
+		return false;
+	}
+	SelectedAssemblyIndex = Index;
+	SelectedAssembly = Assembly;
+	SelectedMountIndex = 0;
+	UpdateReadout();
+	return true;
+}
+
+void ACombatTurnTraining::CycleTrainingAssembly(int32 Direction)
+{
+	const int32 Count = PlayerAssemblies.Num();
+	int32 Index = SelectedAssemblyIndex;
+	for (int32 Checked = 0; Checked < Count; ++Checked)
+	{
+		Index = Index == INDEX_NONE ? (Direction > 0 ? 0 : Count - 1)
+			: (Index + Direction + Count) % Count;
+		if (TrySelectTrainingAssembly(Index))
+		{
+			return;
+		}
+	}
+}
+
+bool ACombatTurnTraining::TrySelectTrainingPart(FName MountId, UPartDefinition* Part)
+{
+	if (!bSelectingAssembly || !IsValid(UnitA) || !SelectedAssembly || !IsValid(Part) || !AvailableTrainingParts.Contains(Part))
+	{
+		return false;
+	}
+
+	const int32 MountIndex = SelectedAssembly->Mounts.IndexOfByPredicate([MountId](const FAssemblyMount& Mount)
+	{
+		return Mount.MountId == MountId;
+	});
+	if (MountIndex == INDEX_NONE || SelectedAssembly->Mounts[MountIndex].Slot != Part->Slot)
+	{
+		return false;
+	}
+
+	UAssemblyDefinition* Draft = NewObject<UAssemblyDefinition>(this, NAME_None, RF_Transient);
+	Draft->DisplayName = SelectedAssembly->DisplayName;
+	Draft->Mounts = SelectedAssembly->Mounts;
+	Draft->Mounts[MountIndex].Part = Part;
+	if (!HasFabricatedParts(*Draft))
+	{
+		UpdateReadout(TEXT("Produce more matching parts first"));
+		return false;
+	}
+	if (!UnitA->TryEquipAssembly(Draft))
+	{
+		return false;
+	}
+
+	SelectedAssembly = Draft;
+	SelectedMountIndex = MountIndex;
+	UpdateReadout();
+	return true;
+}
+
+void ACombatTurnTraining::CycleTrainingMount(int32 Direction)
+{
+	if (!SelectedAssembly || SelectedAssembly->Mounts.IsEmpty())
+	{
+		return;
+	}
+	const int32 Count = SelectedAssembly->Mounts.Num();
+	SelectedMountIndex = (SelectedMountIndex + Direction + Count) % Count;
+	UpdateReadout();
+}
+
+void ACombatTurnTraining::CycleTrainingPart(int32 Direction)
+{
+	if (!bSelectingAssembly || !SelectedAssembly || !SelectedAssembly->Mounts.IsValidIndex(SelectedMountIndex))
+	{
+		return;
+	}
+
+	const FAssemblyMount& Mount = SelectedAssembly->Mounts[SelectedMountIndex];
+	int32 Index = AvailableTrainingParts.IndexOfByKey(Mount.Part);
+	const int32 Count = AvailableTrainingParts.Num();
+	for (int32 Checked = 0; Checked < Count; ++Checked)
+	{
+		Index = Index == INDEX_NONE ? (Direction > 0 ? 0 : Count - 1) : (Index + Direction + Count) % Count;
+		UPartDefinition* Part = AvailableTrainingParts[Index].Get();
+		if (Part != Mount.Part && TrySelectTrainingPart(Mount.MountId, Part))
+		{
+			return;
+		}
+	}
+}
+
+bool ACombatTurnTraining::TryBeginTrainingCombat()
+{
+	if (!bSelectingAssembly || !SelectedAssembly)
+	{
+		return false;
+	}
+	if (!HasFabricatedParts(*SelectedAssembly))
+	{
+		UpdateReadout(TEXT("Required parts unavailable"));
+		return false;
+	}
+	if (IsDevelopedRegionPilotAvailable() && (!IsValid(UnitA) || !UnitA->TryAssignPilot(DevelopedRegionPilot)))
+	{
+		UpdateReadout(TEXT("Pilot assignment unavailable"));
+		return false;
+	}
+	if (!StartConfiguredCombat())
+	{
+		return false;
+	}
+	bSelectingAssembly = false;
+	SaveTrainingAssembly();
+	UpdateReadout();
+	ScheduleOpponentAction();
+	return true;
+}
+
+bool ACombatTurnTraining::IsDevelopedRegionPilotAvailable() const
+{
+	return IsValid(PilotUnlockDock) && IsValid(DevelopedRegionPilot) && PilotUnlockDock->HasDevelopedPrimaryRegion();
+}
+
+const UAssemblyDefinition* ACombatTurnTraining::GetDeployableAssembly() const
+{
+	return bSelectingAssembly && IsValid(SelectedAssembly) && HasFabricatedParts(*SelectedAssembly)
+		? SelectedAssembly.Get() : nullptr;
+}
+
+UPilotDefinition* ACombatTurnTraining::GetSortiePilot() const
+{
+	return IsDevelopedRegionPilotAvailable() ? DevelopedRegionPilot.Get() : nullptr;
+}
+
+bool ACombatTurnTraining::HasFabricatedParts(const UAssemblyDefinition& Assembly) const
+{
+	const UResourceInventoryComponent* Inventory = ObservedPartsStock.Get();
+	TMap<FName, int32> Required;
+	for (const FAssemblyMount& Mount : Assembly.Mounts)
+	{
+		if (IsValid(Mount.Part) && FabricatedPartIds.Contains(Mount.Part->PartId))
+		{
+			const int32 Count = ++Required.FindOrAdd(Mount.Part->PartId);
+			if (!Inventory || Inventory->GetStock(Mount.Part->PartId) < Count)
+			{
+				return false;
+			}
+		}
+	}
+	return true;
+}
+
+bool ACombatTurnTraining::TryPrepareNextSortie()
+{
+	if (!bAllowRepeatSorties || !Winner || PlayerAssemblies.IsEmpty() || !IsValid(UnitA) || !IsValid(UnitB))
+	{
+		return false;
+	}
+
+	Winner = nullptr;
+	bVictoryRewardsDeposited = false;
+	LastReactionResult = EDirectAttackResult::InvalidAttack;
+	UnitA->SetActorTransform(UnitAStart, false, nullptr, ETeleportType::TeleportPhysics);
+	UnitB->SetActorTransform(UnitBStart, false, nullptr, ETeleportType::TeleportPhysics);
+	UnitA->ResetForTraining();
+	UnitB->ResetForTraining();
+	if (IsValid(TrainingCover))
+	{
+		TrainingCover->RestoreCover();
+	}
+
+	bSelectingAssembly = true;
+	if (!IsValid(SelectedAssembly) || !HasFabricatedParts(*SelectedAssembly) || !UnitA->TryEquipAssembly(SelectedAssembly))
+	{
+		SelectedAssembly = nullptr;
+		SelectedAssemblyIndex = INDEX_NONE;
+		SelectedMountIndex = INDEX_NONE;
+		CycleTrainingAssembly(1);
+	}
+	UpdateReadout();
+	return true;
+}
+
+UCombatCommandSet* ACombatTurnTraining::GetSortieOpponentCommands() const
+{
+	return bUseAlternateOpponentTactics ? OpponentCommandSet.Get() : nullptr;
+}
+
+void ACombatTurnTraining::RestoreSortieOpponentTactics(bool bAlternate)
+{
+	bUseAlternateOpponentTactics = bAlternate && bAutomateUnitB && bAllowOpponentTacticsSelection && IsValid(OpponentCommandSet);
+	UpdateReadout();
+}
+
+void ACombatTurnTraining::RestoreSquadVictories(int64 Count)
+{
+	SquadVictories = FMath::Max<int64>(0, Count);
+	UpdateReadout();
+}
+
+void ACombatTurnTraining::SetSquadDestination(const FText& Destination)
+{
+	SquadDestination = Destination;
+	UpdateReadout();
+}
+
+bool ACombatTurnTraining::TryToggleOpponentTactics()
+{
+	if (!bSelectingAssembly || !bAutomateUnitB || !bAllowOpponentTacticsSelection || !IsValid(OpponentCommandSet))
+	{
+		return false;
+	}
+	bUseAlternateOpponentTactics = !bUseAlternateOpponentTactics;
+	UpdateReadout();
+	return true;
+}
+
+void ACombatTurnTraining::ToggleOpponentTacticsFromInput()
+{
+	TryToggleOpponentTactics();
+}
+
+void ACombatTurnTraining::RefreshFabricatedPartReadout()
+{
+	if (bSelectingAssembly)
+	{
+		UpdateReadout();
+	}
+}
+
+void ACombatTurnTraining::RestoreTrainingAssembly()
+{
+	if (LoadoutSaveSlot.IsEmpty() || !IsValid(UnitA) || !UGameplayStatics::DoesSaveGameExist(LoadoutSaveSlot, 0))
+	{
+		return;
+	}
+	const UAssemblyLoadoutSave* Save = Cast<UAssemblyLoadoutSave>(UGameplayStatics::LoadGameFromSlot(LoadoutSaveSlot, 0));
+	if (!Save || !TryRestoreTrainingLoadout(*Save))
+	{
+		UE_LOG(LogMechaSRPG, Warning, TEXT("Saved training loadout '%s' is unavailable. Keeping the default loadout."), *LoadoutSaveSlot);
+	}
+}
+
+bool ACombatTurnTraining::TryRestoreTrainingLoadout(const UAssemblyLoadoutSave& Save)
+{
+	if (!bSelectingAssembly || !IsValid(UnitA))
+	{
+		return false;
+	}
+	for (int32 Index = 0; Index < PlayerAssemblies.Num(); ++Index)
+	{
+		const UAssemblyDefinition* Preset = PlayerAssemblies[Index].Get();
+		if (!IsValid(Preset) || !Save.MatchesPreset(*Preset))
+		{
+			continue;
+		}
+		UAssemblyDefinition* Restored = Save.BuildAssembly(*Preset, AvailableTrainingParts, this);
+		if (!Restored || !HasFabricatedParts(*Restored) || !UnitA->TryEquipAssembly(Restored))
+		{
+			return false;
+		}
+		bool bMatchesPreset = true;
+		for (int32 MountIndex = 0; MountIndex < Preset->Mounts.Num(); ++MountIndex)
+		{
+			bMatchesPreset &= Preset->Mounts[MountIndex].Part == Restored->Mounts[MountIndex].Part;
+		}
+		SelectedAssemblyIndex = Index;
+		SelectedAssembly = bMatchesPreset ? PlayerAssemblies[Index].Get() : Restored;
+		SelectedMountIndex = 0;
+		UpdateReadout();
+		return true;
+	}
+	return false;
+}
+
+bool ACombatTurnTraining::CaptureTrainingLoadout(UAssemblyLoadoutSave& Save) const
+{
+	const UAssemblyDefinition* Preset = PlayerAssemblies.IsValidIndex(SelectedAssemblyIndex)
+		? PlayerAssemblies[SelectedAssemblyIndex].Get() : nullptr;
+	return IsValid(Preset) && IsValid(SelectedAssembly) && Save.Capture(*Preset, *SelectedAssembly);
+}
+
+void ACombatTurnTraining::SaveTrainingAssembly() const
+{
+	if (LoadoutSaveSlot.IsEmpty() || !SelectedAssembly || !PlayerAssemblies.IsValidIndex(SelectedAssemblyIndex))
+	{
+		return;
+	}
+	UAssemblyLoadoutSave* Save = NewObject<UAssemblyLoadoutSave>();
+	if (!CaptureTrainingLoadout(*Save) || !UGameplayStatics::SaveGameToSlot(Save, LoadoutSaveSlot, 0))
+	{
+		UE_LOG(LogMechaSRPG, Warning, TEXT("Could not save training loadout '%s'."), *LoadoutSaveSlot);
+	}
+}
+
+void ACombatTurnTraining::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	GetWorldTimerManager().ClearTimer(OpponentActionTimer);
+	if (UResourceInventoryComponent* Inventory = ObservedPartsStock.Get())
+	{
+		Inventory->OnStockChanged.RemoveAll(this);
+	}
+	Super::EndPlay(EndPlayReason);
+}
+
+bool ACombatTurnTraining::IsAutomatedOpponentTurn() const
+{
+	return bAutomateUnitB && IsValid(UnitB) && GetActiveUnit() == UnitB && !Winner;
+}
+
+void ACombatTurnTraining::ScheduleOpponentAction()
+{
+	if (IsAutomatedOpponentTurn())
+	{
+		GetWorldTimerManager().SetTimer(OpponentActionTimer, this, &ACombatTurnTraining::ExecuteOpponentAction,
+			FMath::Max(0.05f, OpponentActionDelay), false);
+	}
+}
+
+void ACombatTurnTraining::ExecuteOpponentAction()
+{
+	if (!IsAutomatedOpponentTurn())
+	{
+		return;
+	}
+
+	if (UnitB->GetActionPoints() > 0 && IsValid(UnitA))
+	{
+		if (IsValid(OpponentCommandSet) && (!bAllowOpponentTacticsSelection || bUseAlternateOpponentTactics))
+		{
+			for (const FCombatCommandRule& Rule : OpponentCommandSet->Rules)
+			{
+				if (MatchesOpponentRule(Rule) && TryExecuteOpponentCommand(Rule.Action))
+				{
+					ScheduleOpponentAction();
+					return;
+				}
+			}
+		}
+		else
+		{
+			for (const ETrainingOpponentCommand Command : OpponentCommands)
+			{
+				if (TryExecuteOpponentCommand(Command))
+				{
+					ScheduleOpponentAction();
+					return;
+				}
+			}
+		}
+	}
+
+	FinishTrainingTurn();
+}
+
+bool ACombatTurnTraining::MatchesOpponentRule(const FCombatCommandRule& Rule) const
+{
+	switch (Rule.Condition)
+	{
+	case ECombatCommandCondition::Always:
+		return true;
+	case ECombatCommandCondition::TargetMountHealthAtMost:
+		int32 Health;
+		return UnitA->GetPartHealth(Rule.TargetMount, Health) && Health > 0 && Health <= Rule.HealthThreshold;
+	}
+	return false;
+}
+
+bool ACombatTurnTraining::TryExecuteOpponentCommand(ETrainingOpponentCommand Command)
+{
+	switch (Command)
+	{
+	case ETrainingOpponentCommand::AttackBody:
+		return TryAttackMount(APartDamageTarget::BodyMount);
+	case ETrainingOpponentCommand::AttackLeftArm:
+		return TryAttackMount(APartDamageTarget::LeftMount);
+	case ETrainingOpponentCommand::ApproachOpponent:
+		return TryApproachOpponent();
+	case ETrainingOpponentCommand::ReserveReaction:
+		return TryReserveTrainingReaction();
+	}
+	return false;
+}
+
+bool ACombatTurnTraining::TryApproachOpponent()
+{
+	const FVector Offset = UnitA->GetActorLocation() - UnitB->GetActorLocation();
+	const bool bAlongX = FMath::Abs(Offset.X) >= FMath::Abs(Offset.Y);
+	const FVector2D Toward = bAlongX ? FVector2D(FMath::Sign(Offset.X), 0) : FVector2D(0, FMath::Sign(Offset.Y));
+	if (TryMoveDirection(Toward))
+	{
+		return true;
+	}
+
+	const FVector2D Side = bAlongX ? FVector2D(0, 1) : FVector2D(-1, 0);
+	return TryMoveDirection(Side) || TryMoveDirection(-Side);
+}
+
+bool ACombatTurnTraining::ResolveAttackStats(const ACombatUnit* Attacker, FWeaponAttackStats& OutStats, FName& OutWeaponMount)
+{
+	if (!IsValid(Attacker))
+	{
+		return false;
+	}
+	OutWeaponMount = NAME_None;
+	OutStats = {AttackCost, DamagePerHit, AttackRange};
+	if (const UPartDefinition* Part = Attacker->GetEquippedPart(TrainingWeaponMount))
+	{
+		int32 Health = 0;
+		const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Part);
+		if (!IsValid(Weapon) || !Attacker->GetPartHealth(TrainingWeaponMount, Health) || Health <= 0)
+		{
+			UpdateReadout(TEXT("Weapon unavailable"));
+			return false;
+		}
+		OutStats = Weapon->AttackStats;
+		OutWeaponMount = TrainingWeaponMount;
+	}
+	return OutStats.ActionPointCost > 0 && OutStats.Damage > 0 && FMath::IsFinite(OutStats.Range) && OutStats.Range > 0.0f;
+}
+
+bool ACombatTurnTraining::TryAttackMount(FName Mount)
+{
+	ACombatUnit* Attacker = GetActiveUnit();
+	APartDamageTarget* Defender = GetOpponent(Attacker);
+	FWeaponAttackStats Stats;
+	FName WeaponMount;
+	if (!Defender || !ResolveAttackStats(Attacker, Stats, WeaponMount))
+	{
+		return false;
+	}
+
+	const EDirectAttackResult Result = TryDirectAttack(Attacker, Defender, Mount, Stats.ActionPointCost, Stats.Damage,
+		Stats.Range, BaseHitChance, ElevationHitPenalty);
+	return ShowAttackResult(Result);
+}
+
+bool ACombatTurnTraining::TryAttackTrainingCover()
+{
+	if (!IsValid(TrainingCover) || TrainingCover->GetCoverHealth() == 0)
+	{
+		UpdateReadout(TEXT("Cover unavailable"));
+		return false;
+	}
+	ACombatUnit* Attacker = GetActiveUnit();
+	FWeaponAttackStats Stats;
+	FName WeaponMount;
+	if (!ResolveAttackStats(Attacker, Stats, WeaponMount))
+	{
+		return false;
+	}
+	const EDirectAttackResult Result = TryDirectAttackCover(Attacker, TrainingCover, Stats.ActionPointCost, Stats.Damage,
+		Stats.Range, BaseHitChance, ElevationHitPenalty);
+	return ShowAttackResult(Result, TrainingCover->GetCoverHealth() == 0 ? TEXT("Cover destroyed") : TEXT(""));
+}
+
+bool ACombatTurnTraining::ShowAttackResult(EDirectAttackResult Result, const TCHAR* HitFeedback)
+{
+	UpdateReadout(DescribeAttackResult(Result, HitFeedback));
+	return Result == EDirectAttackResult::Hit || Result == EDirectAttackResult::Miss;
+}
+
+APartDamageTarget* ACombatTurnTraining::GetOpponent(const ACombatUnit* Unit) const
+{
+	if (!Unit || UnitA == UnitB)
+	{
+		return nullptr;
+	}
+	if (Unit == UnitA)
+	{
+		return UnitB.Get();
+	}
+	return Unit == UnitB ? UnitA.Get() : nullptr;
+}
+
+bool ACombatTurnTraining::TryReserveTrainingReaction()
+{
+	ACombatUnit* Shooter = GetActiveUnit();
+	FWeaponAttackStats Stats;
+	FName WeaponMount;
+	if (!ResolveAttackStats(Shooter, Stats, WeaponMount))
+	{
+		return false;
+	}
+	const bool bReserved = ReserveDirectReaction(Shooter, GetOpponent(Shooter), APartDamageTarget::LeftMount,
+		Stats.ActionPointCost, Stats.Damage, Stats.Range, BaseHitChance, ElevationHitPenalty, WeaponMount);
+	UpdateReadout(bReserved ? TEXT("Reaction reserved") : TEXT("Reaction unavailable"));
+	return bReserved;
+}
+
+void ACombatTurnTraining::OnDirectReactionResolved(ACombatUnit* Shooter, ACombatUnit* Target, EDirectAttackResult Result)
+{
+	LastReactionResult = Result;
+}
+
+bool ACombatTurnTraining::TryMoveDirection(FVector2D Direction)
+{
+	ACombatUnit* Unit = GetActiveUnit();
+	if (!Unit || Direction.ContainsNaN() || Direction.IsNearlyZero() || MoveCost <= 0)
+	{
+		return false;
+	}
+
+	const FVector2D Offset = Direction.GetSafeNormal() * MoveDistance;
+	const FVector Destination = Unit->GetActorLocation() + FVector(Offset.X, Offset.Y, 0);
+	LastReactionResult = EDirectAttackResult::InvalidAttack;
+	switch (TryMoveUnit(Unit, Destination, MoveCost, MoveDistance))
+	{
+	case ECombatMoveResult::Moved:
+		UpdateReadout(LastReactionResult == EDirectAttackResult::Hit ? TEXT("Reaction hit")
+			: LastReactionResult == EDirectAttackResult::Miss ? TEXT("Reaction missed") : TEXT(""));
+		return true;
+	case ECombatMoveResult::Blocked:
+		UpdateReadout(TEXT("Movement blocked"));
+		break;
+	case ECombatMoveResult::Unsupported:
+		UpdateReadout(TEXT("No ground at destination"));
+		break;
+	case ECombatMoveResult::InsufficientActionPoints:
+		UpdateReadout(TEXT("Not enough AP"));
+		break;
+	default:
+		UpdateReadout(TEXT("Cannot move"));
+		break;
+	}
+	return false;
+}
+
+void ACombatTurnTraining::FinishTrainingTurn()
+{
+	AdvanceTurn();
+	UpdateReadout();
+	ScheduleOpponentAction();
+}
+
+void ACombatTurnTraining::FinishPlayerTurn()
+{
+	if (Winner && bAllowRepeatSorties)
+	{
+		TryPrepareNextSortie();
+	}
+	else if (bSelectingAssembly)
+	{
+		TryBeginTrainingCombat();
+	}
+	else if (!IsAutomatedOpponentTurn())
+	{
+		FinishTrainingTurn();
+	}
+}
+
+void ACombatTurnTraining::AttackLeft()
+{
+	if (!IsAutomatedOpponentTurn())
+	{
+		TryAttackMount(APartDamageTarget::LeftMount);
+	}
+}
+
+void ACombatTurnTraining::AttackRight()
+{
+	if (!IsAutomatedOpponentTurn())
+	{
+		TryAttackMount(APartDamageTarget::RightMount);
+	}
+}
+
+void ACombatTurnTraining::AttackBody()
+{
+	if (!IsAutomatedOpponentTurn())
+	{
+		TryAttackMount(APartDamageTarget::BodyMount);
+	}
+}
+
+void ACombatTurnTraining::AttackCover()
+{
+	if (!IsAutomatedOpponentTurn())
+	{
+		TryAttackTrainingCover();
+	}
+}
+
+void ACombatTurnTraining::AttackWeapon()
+{
+	if (!IsAutomatedOpponentTurn())
+	{
+		TryAttackMount(TrainingWeaponMount);
+	}
+}
+
+void ACombatTurnTraining::HandleTrainingDefeat(ACombatUnit* Unit)
+{
+	APartDamageTarget* Opponent = GetOpponent(Unit);
+	if (Winner || bSelectingAssembly || !IsValid(Opponent) || Opponent->IsCombatDisabled())
+	{
+		return;
+	}
+	Winner = Opponent;
+	GetWorldTimerManager().ClearTimer(OpponentActionTimer);
+	EndCombat();
+	if (Winner == UnitA && !VictoryRewards.IsEmpty() && IsValid(FabricatedPartStock))
+	{
+		if (UResourceInventoryComponent* Inventory = FabricatedPartStock->GetProductionInventory())
+		{
+			bVictoryRewardsDeposited = Inventory->TryExchange({}, VictoryRewards);
+		}
+	}
+	UpdateReadout();
+}
+
+void ACombatTurnTraining::ReserveReaction()
+{
+	if (!IsAutomatedOpponentTurn())
+	{
+		TryReserveTrainingReaction();
+	}
+}
+
+void ACombatTurnTraining::MoveByDirection(FVector2D Direction)
+{
+	if (bSelectingAssembly)
+	{
+		if (Direction.Y != 0.0)
+		{
+			CycleTrainingAssembly(Direction.Y > 0.0 ? -1 : 1);
+		}
+		else if (Direction.X != 0.0)
+		{
+			CycleTrainingMount(Direction.X > 0.0 ? 1 : -1);
+		}
+	}
+	else if (!IsAutomatedOpponentTurn())
+	{
+		TryMoveDirection(Direction);
+	}
+}
+
+void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
+{
+	if (bSelectingAssembly)
+	{
+		const UAssemblyDefinition* Choice = SelectedAssembly.Get();
+		const FString Name = Choice
+			? (Choice->DisplayName.IsEmpty() ? Choice->GetName() : Choice->DisplayName.ToString())
+			: TEXT("No valid loadout");
+		FString MountText;
+		if (Choice && Choice->Mounts.IsValidIndex(SelectedMountIndex))
+		{
+			const FAssemblyMount& Mount = Choice->Mounts[SelectedMountIndex];
+			if (IsValid(Mount.Part))
+			{
+				MountText = FString::Printf(TEXT("\n%s: %s (%d HP)"),
+					*Mount.MountId.ToString(), *Mount.Part->PartId.ToString(), Mount.Part->MaxHealth);
+				if (const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Mount.Part))
+				{
+					const FWeaponAttackStats& Stats = Weapon->AttackStats;
+					MountText += FString::Printf(TEXT("\n%d AP | %d damage | %.1f m"),
+						Stats.ActionPointCost, Stats.Damage, Stats.Range / 100.0f);
+				}
+			}
+		}
+		const bool bCustomized = Choice && PlayerAssemblies.IsValidIndex(SelectedAssemblyIndex)
+			&& Choice != PlayerAssemblies[SelectedAssemblyIndex].Get();
+		FString Supply;
+		if (const UResourceInventoryComponent* Inventory = ObservedPartsStock.Get())
+		{
+			for (FName PartId : FabricatedPartIds)
+			{
+				Supply += FString::Printf(TEXT("\nStock %s: %d"), *PartId.ToString(), Inventory->GetStock(PartId));
+			}
+		}
+		if (*Feedback)
+		{
+			Supply += FString::Printf(TEXT("\n%s"), Feedback);
+		}
+		if (bAutomateUnitB && bAllowOpponentTacticsSelection && IsValid(OpponentCommandSet))
+		{
+			const FString TacticsName = bUseAlternateOpponentTactics
+				? (OpponentCommandSet->DisplayName.IsEmpty() ? OpponentCommandSet->GetName() : OpponentCommandSet->DisplayName.ToString())
+				: TEXT("Standard");
+			Supply += FString::Printf(TEXT("\n[L] Opponent tactics: %s"), *TacticsName);
+		}
+		if (!SquadDestination.IsEmpty())
+		{
+			Supply += FString::Printf(TEXT("\n[M] Sortie: %s"), *SquadDestination.ToString());
+		}
+		if (SquadVictories > 0)
+		{
+			Supply += FString::Printf(TEXT("\nSquad victories: %lld"), SquadVictories);
+		}
+		if (IsValid(PilotUnlockDock) && IsValid(DevelopedRegionPilot))
+		{
+			Supply += FString::Printf(TEXT("\nPilot: %s (%s)"), *DevelopedRegionPilot->DisplayName.ToString(),
+				IsDevelopedRegionPilotAvailable() ? TEXT("ready for deployment") : TEXT("requires region development"));
+		}
+		Readout->SetText(FText::FromString(FString::Printf(
+			TEXT("Loadout: %s%s%s\n[Left/Right] Preset  [Up/Down] Slot\n[, / .] Part  [Enter] Deploy%s"),
+			*Name, bCustomized ? TEXT(" (custom)") : TEXT(""), *MountText, *Supply)));
+		return;
+	}
+	if (Winner)
+	{
+		FString Result = Winner == UnitA ? TEXT("Unit A wins") : TEXT("Unit B wins");
+		if (Winner == UnitA && !VictoryRewards.IsEmpty())
+		{
+			if (bVictoryRewardsDeposited)
+			{
+				TArray<FName> Resources;
+				VictoryRewards.GetKeys(Resources);
+				Resources.Sort(FNameLexicalLess());
+				for (FName Resource : Resources)
+				{
+					Result += FString::Printf(TEXT("\nStock +%d %s"), VictoryRewards.FindRef(Resource), *Resource.ToString());
+				}
+			}
+			else
+			{
+				Result += TEXT("\nReward deposit failed");
+			}
+		}
+		if (bAllowRepeatSorties)
+		{
+			Result += TEXT("\n[Enter] Prepare next sortie");
+		}
+		Readout->SetText(FText::FromString(Result));
+		return;
+	}
+	const ACombatUnit* Active = GetActiveUnit();
+	const TCHAR* Label = Active == UnitA ? TEXT("A") : TEXT("B");
+	FString Controls = IsAutomatedOpponentTurn() ? TEXT("Opponent turn")
+		: TEXT("[Arrows] Move  [1-3] Attack  [4] Cover  [R] React  [Enter] End");
+	const ACombatUnit* Target = GetOpponent(Active);
+	if (!TrainingWeaponMount.IsNone() && Target && Target->GetEquippedPart(TrainingWeaponMount) && !IsAutomatedOpponentTurn())
+	{
+		Controls += TEXT("\n[5] Target weapon");
+	}
+	FString Status = Feedback;
+	if (IsValid(TrainingCover))
+	{
+		if (!Status.IsEmpty())
+		{
+			Status += TEXT(" | ");
+		}
+		Status += FString::Printf(TEXT("Cover HP %d"), TrainingCover->GetCoverHealth());
+	}
+	if (HasDirectReaction(UnitA))
+	{
+		Status += Status.IsEmpty() ? TEXT("A ready") : TEXT(" | A ready");
+	}
+	if (HasDirectReaction(UnitB))
+	{
+		Status += Status.IsEmpty() ? TEXT("B ready") : TEXT(" | B ready");
+	}
+	FString UnitLabel = FString::Printf(TEXT("Unit %s"), Label);
+	if (const UPilotDefinition* Pilot = Active ? Active->GetPilot() : nullptr; IsValid(Pilot) && !Pilot->DisplayName.IsEmpty())
+	{
+		UnitLabel += FString::Printf(TEXT(" (%s)"), *Pilot->DisplayName.ToString());
+	}
+	const FText Text = Active
+		? FText::FromString(FString::Printf(TEXT("%s  |  AP %d\n%s%s%s"),
+			*UnitLabel, Active->GetActionPoints(), *Controls, Status.IsEmpty() ? TEXT("") : TEXT("\n"), *Status))
+		: FText::FromString(TEXT("No active unit"));
+	Readout->SetText(Text);
+}
