@@ -5,6 +5,7 @@
 #include "CombatUnit.generated.h"
 
 class USceneComponent;
+class UStaticMeshComponent;
 class UAssemblyDefinition;
 class UPartDefinition;
 class UPilotDefinition;
@@ -57,6 +58,8 @@ public:
 protected:
 	virtual void PostInitializeComponents() override;
 	virtual void OnAssemblyChanged() {}
+	bool HasFrameVisual() const { return FrameVisual != nullptr; }
+	bool HasMountVisual(FName MountId) const { return MountVisuals.Contains(MountId); }
 
 	// Called after a hit removes HP, including the hit that destroys a part.
 	virtual void OnPartHealthChanged(FName PartId, int32 CurrentHP) {}
@@ -79,6 +82,14 @@ protected:
 	void K2_OnPartDestroyed(FName PartId);
 
 private:
+	void RebuildAssemblyVisuals(const UAssemblyDefinition* Assembly);
+
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> FrameVisual;
+
+	UPROPERTY(Transient)
+	TMap<FName, TObjectPtr<UStaticMeshComponent>> MountVisuals;
+
 	UPROPERTY(VisibleAnywhere, Category = "Combat")
 	TObjectPtr<USceneComponent> UnitRoot;
 

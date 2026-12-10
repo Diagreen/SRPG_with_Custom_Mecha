@@ -4,7 +4,7 @@
 bool UAssemblyLoadoutSave::Capture(const UAssemblyDefinition& Preset, const UAssemblyDefinition& Assembly)
 {
 	TMap<FName, int32> Health;
-	if (!Assembly.TryBuildStartingHealth(Health) || Preset.Mounts.Num() != Assembly.Mounts.Num())
+	if (Preset.Frame != Assembly.Frame || !Assembly.TryBuildStartingHealth(Health) || Preset.Mounts.Num() != Assembly.Mounts.Num())
 	{
 		return false;
 	}
@@ -77,6 +77,7 @@ UAssemblyDefinition* UAssemblyLoadoutSave::BuildAssembly(const UAssemblyDefiniti
 
 	UAssemblyDefinition* Assembly = NewObject<UAssemblyDefinition>(Outer, NAME_None, RF_Transient);
 	Assembly->DisplayName = Preset.DisplayName;
+	Assembly->Frame = Preset.Frame;
 	Assembly->Mounts = MoveTemp(RestoredMounts);
 	TMap<FName, int32> Health;
 	return Assembly->TryBuildStartingHealth(Health) ? Assembly : nullptr;
