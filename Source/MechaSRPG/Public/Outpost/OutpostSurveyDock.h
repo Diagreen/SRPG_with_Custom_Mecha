@@ -44,9 +44,10 @@ public:
 	bool IsSurveying() const;
 
 	bool HasSurveyedRegion() const { return bRegionSurveyed; }
-	bool HasPendingSurveyCargo() const { return !PendingCargo.IsEmpty(); }
-	bool CanRestoreProgress(bool bBuilt, bool bSurveyed, bool bDeveloped) const;
-	void RestoreProgress(bool bBuilt, bool bSurveyed, bool bDeveloped);
+	bool CaptureCargoProgress(TMap<FName, int32>& OutCargo, float& OutSecondsRemaining) const;
+	bool CanRestoreProgress(bool bBuilt, bool bSurveyed, bool bDeveloped,
+		const TMap<FName, int32>& Cargo, float SecondsRemaining) const;
+	void RestoreProgress(bool bBuilt, bool bSurveyed, bool bDeveloped, const TMap<FName, int32>& Cargo, float SecondsRemaining);
 
 protected:
 	virtual void BeginPlay() override;
@@ -60,6 +61,7 @@ private:
 	void DevelopFromInput();
 	const TMap<FName, int32>& GetSurveyYield() const;
 	void CompleteSurvey();
+	void BeginSurveyTimer(float Seconds);
 	bool TryUnloadCargo();
 	void UpdateReadout(const TCHAR* Status);
 

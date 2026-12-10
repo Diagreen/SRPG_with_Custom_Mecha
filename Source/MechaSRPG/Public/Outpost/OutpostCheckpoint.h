@@ -31,6 +31,12 @@ public:
 	bool bRegionDeveloped = false;
 
 	UPROPERTY()
+	TMap<FName, int32> PendingSurveyCargo;
+
+	UPROPERTY()
+	float SurveySecondsRemaining = 0.0f;
+
+	UPROPERTY()
 	TArray<uint8> LoadoutData;
 };
 

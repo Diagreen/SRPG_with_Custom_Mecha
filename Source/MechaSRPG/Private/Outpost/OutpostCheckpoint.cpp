@@ -40,8 +40,7 @@ void AOutpostCheckpoint::BeginPlay()
 
 bool AOutpostCheckpoint::TrySaveCheckpoint()
 {
-	if (SaveSlot.IsEmpty() || !IsValid(StockSource) || !IsValid(ExtractorSite) || !IsValid(SurveyDock)
-		|| SurveyDock->IsSurveying() || SurveyDock->HasPendingSurveyCargo())
+	if (SaveSlot.IsEmpty() || !IsValid(StockSource) || !IsValid(ExtractorSite) || !IsValid(SurveyDock))
 	{
 		return false;
 	}
@@ -51,6 +50,10 @@ bool AOutpostCheckpoint::TrySaveCheckpoint()
 		return false;
 	}
 	UOutpostCheckpointSave* Save = NewObject<UOutpostCheckpointSave>();
+	if (!SurveyDock->CaptureCargoProgress(Save->PendingSurveyCargo, Save->SurveySecondsRemaining))
+	{
+		return false;
+	}
 	Save->Stock = Inventory->GetStockSnapshot();
 	Save->bExtractorBuilt = IsValid(ExtractorSite->GetBuiltStation());
 	Save->bVesselBuilt = SurveyDock->HasBuiltVessel();
@@ -75,7 +78,8 @@ bool AOutpostCheckpoint::RestoreCheckpoint()
 	}
 	UResourceInventoryComponent* Inventory = StockSource->GetProductionInventory();
 	const UOutpostCheckpointSave* Save = Cast<UOutpostCheckpointSave>(UGameplayStatics::LoadGameFromSlot(SaveSlot, 0));
-	if (!Inventory || !Save || !SurveyDock->CanRestoreProgress(Save->bVesselBuilt, Save->bRegionSurveyed, Save->bRegionDeveloped))
+	if (!Inventory || !Save || !SurveyDock->CanRestoreProgress(Save->bVesselBuilt, Save->bRegionSurveyed,
+		Save->bRegionDeveloped, Save->PendingSurveyCargo, Save->SurveySecondsRemaining))
 	{
 		return false;
 	}
@@ -90,7 +94,8 @@ bool AOutpostCheckpoint::RestoreCheckpoint()
 	{
 		return false;
 	}
-	SurveyDock->RestoreProgress(Save->bVesselBuilt, Save->bRegionSurveyed, Save->bRegionDeveloped);
+	SurveyDock->RestoreProgress(Save->bVesselBuilt, Save->bRegionSurveyed, Save->bRegionDeveloped,
+		Save->PendingSurveyCargo, Save->SurveySecondsRemaining);
 	if (!Inventory->RestoreStock(Save->Stock))
 	{
 		return false;
@@ -112,6 +117,6 @@ void AOutpostCheckpoint::SaveFromInput()
 	if (GEngine)
 	{
 		GEngine->AddOnScreenDebugMessage(INDEX_NONE, 3.0f, bSaved ? FColor::Green : FColor::Yellow,
-			bSaved ? TEXT("Outpost checkpoint saved") : TEXT("Outpost checkpoint unavailable. Finish any survey delivery and select a valid loadout."));
+			bSaved ? TEXT("Outpost checkpoint saved") : TEXT("Outpost checkpoint unavailable. Select a valid loadout and try again."));
 	}
 }

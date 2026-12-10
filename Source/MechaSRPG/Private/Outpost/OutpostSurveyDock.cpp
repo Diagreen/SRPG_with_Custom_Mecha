@@ -111,10 +111,15 @@ bool AOutpostSurveyDock::TryDispatchSurvey()
 	}
 
 	PendingCargo = GetSurveyYield();
-	GetWorldTimerManager().SetTimer(SurveyTimer, this, &AOutpostSurveyDock::CompleteSurvey, Region->SurveySeconds, false);
+	BeginSurveyTimer(Region->SurveySeconds);
+	return true;
+}
+
+void AOutpostSurveyDock::BeginSurveyTimer(float Seconds)
+{
+	GetWorldTimerManager().SetTimer(SurveyTimer, this, &AOutpostSurveyDock::CompleteSurvey, Seconds, false);
 	VesselMesh->SetVisibility(false);
 	UpdateReadout(TEXT("Survey in progress"));
-	return true;
 }
 
 const TMap<FName, int32>& AOutpostSurveyDock::GetSurveyYield() const
@@ -193,21 +198,61 @@ bool AOutpostSurveyDock::IsSurveying() const
 	return GetWorldTimerManager().IsTimerActive(SurveyTimer);
 }
 
-bool AOutpostSurveyDock::CanRestoreProgress(bool bBuilt, bool bSurveyed, bool bDeveloped) const
+bool AOutpostSurveyDock::CaptureCargoProgress(TMap<FName, int32>& OutCargo, float& OutSecondsRemaining) const
 {
+	if (bUnloadingCargo)
+	{
+		return false;
+	}
+	OutCargo = PendingCargo;
+	OutSecondsRemaining = IsSurveying() ? FMath::Max(0.001f, GetWorldTimerManager().GetTimerRemaining(SurveyTimer)) : 0.0f;
+	return true;
+}
+
+bool AOutpostSurveyDock::CanRestoreProgress(bool bBuilt, bool bSurveyed, bool bDeveloped,
+	const TMap<FName, int32>& Cargo, float SecondsRemaining) const
+{
+	if (!FMath::IsFinite(SecondsRemaining) || SecondsRemaining < 0.0f
+		|| (Cargo.IsEmpty() ? SecondsRemaining > 0.0f : !bBuilt || !IsValid(Region)))
+	{
+		return false;
+	}
+	for (const TPair<FName, int32>& Entry : Cargo)
+	{
+		if (Entry.Key.IsNone() || Entry.Value <= 0)
+		{
+			return false;
+		}
+	}
 	return (!bBuilt || (IsValid(Plan) && Plan->HasValidAssembly()))
 		&& (!bSurveyed || (bBuilt && IsValid(Region)))
 		&& (!bDeveloped || (bSurveyed && !Region->DevelopedSurveyYield.IsEmpty()));
 }
 
-void AOutpostSurveyDock::RestoreProgress(bool bBuilt, bool bSurveyed, bool bDeveloped)
+void AOutpostSurveyDock::RestoreProgress(bool bBuilt, bool bSurveyed, bool bDeveloped,
+	const TMap<FName, int32>& Cargo, float SecondsRemaining)
 {
+	GetWorldTimerManager().ClearTimer(SurveyTimer);
+	bAutoSurveyEnabled = false;
 	bVesselBuilt = bBuilt;
 	bRegionSurveyed = bSurveyed;
 	bRegionDeveloped = bDeveloped;
+	PendingCargo = Cargo;
+	if (SecondsRemaining > 0.0f)
+	{
+		BeginSurveyTimer(SecondsRemaining);
+		return;
+	}
 	VesselMesh->SetVisibility(bVesselBuilt);
-	UpdateReadout(bRegionDeveloped ? TEXT("Region developed")
-		: bVesselBuilt ? TEXT("Vessel ready") : TEXT("Ready to build"));
+	if (!PendingCargo.IsEmpty())
+	{
+		UpdateReadout(TEXT("Cargo waiting: [J] Retry unload"));
+	}
+	else
+	{
+		UpdateReadout(bRegionDeveloped ? TEXT("Region developed")
+			: bVesselBuilt ? TEXT("Vessel ready") : TEXT("Ready to build"));
+	}
 }
 
 void AOutpostSurveyDock::CompleteSurvey()
