@@ -30,6 +30,9 @@ public:
 	bool bAlternateSmeltingRecipe = false;
 
 	UPROPERTY()
+	bool bAlternateOpponentTactics = false;
+
+	UPROPERTY()
 	bool bVesselBuilt = false;
 
 	UPROPERTY()

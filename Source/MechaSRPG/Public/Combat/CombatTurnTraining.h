@@ -60,6 +60,8 @@ public:
 	bool TryRestoreTrainingLoadout(const UAssemblyLoadoutSave& Save);
 	const UAssemblyDefinition* GetDeployableAssembly() const;
 	UPilotDefinition* GetSortiePilot() const;
+	UCombatCommandSet* GetSortieOpponentCommands() const;
+	void RestoreSortieOpponentTactics(bool bAlternate);
 
 protected:
 	virtual void BeginPlay() override;

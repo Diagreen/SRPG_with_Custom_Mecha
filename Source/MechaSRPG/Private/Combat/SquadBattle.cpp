@@ -1,5 +1,6 @@
 #include "Combat/SquadBattle.h"
 #include "Combat/DestructibleCover.h"
+#include "Combat/Chunks/CombatCommandSet.h"
 #include "Assembly/WeaponPartDefinition.h"
 #include "Components/InputComponent.h"
 #include "Components/TextRenderComponent.h"
@@ -318,27 +319,89 @@ void ASquadBattle::ExecuteEnemyTurn()
 	{
 		return;
 	}
+
 	if (Active->GetActionPoints() > 0)
 	{
 		const FWeaponAttackStats Stats = GetAttackStats(*Active);
-		for (const FCombatTurnEntry& Ally : Allies)
+		const UOutpostSortie* Sortie = GetOutpostSortie();
+		const UCombatCommandSet* Commands = Sortie ? Sortie->GetOpponentCommands() : nullptr;
+		const auto TryCommand = [this, Active, &Stats](const FCombatCommandRule& Rule)
 		{
-			if (!IsAvailable(Ally))
+			if (Rule.Action == ETrainingOpponentCommand::ApproachOpponent && Rule.Condition == ECombatCommandCondition::Always)
 			{
-				continue;
+				return TryEnemyApproach(*Active);
 			}
-			if (TryDirectAttack(Active, Ally.Unit, APartDamageTarget::BodyMount, Stats.ActionPointCost, Stats.Damage, Stats.Range)
-				== EDirectAttackResult::Hit)
+
+			for (const FCombatTurnEntry& Ally : Allies)
 			{
-				if (Result == ESquadBattleResult::InProgress)
+				if (!IsAvailable(Ally))
 				{
-					EnterActiveTurn();
+					continue;
 				}
-				return;
+				int32 Health = 0;
+				if (Rule.Condition != ECombatCommandCondition::Always
+					&& !(Rule.Condition == ECombatCommandCondition::TargetMountHealthAtMost
+						&& Ally.Unit->GetPartHealth(Rule.TargetMount, Health) && Health > 0 && Health <= Rule.HealthThreshold))
+				{
+					continue;
+				}
+				switch (Rule.Action)
+				{
+				case ETrainingOpponentCommand::AttackBody:
+				case ETrainingOpponentCommand::AttackLeftArm:
+				{
+					const FName Mount = Rule.Action == ETrainingOpponentCommand::AttackBody
+						? APartDamageTarget::BodyMount : APartDamageTarget::LeftMount;
+					const EDirectAttackResult Attack = TryDirectAttack(Active, Ally.Unit, Mount, Stats.ActionPointCost, Stats.Damage, Stats.Range);
+					if (Attack == EDirectAttackResult::Hit || Attack == EDirectAttackResult::Miss)
+					{
+						return true;
+					}
+					break;
+				}
+				case ETrainingOpponentCommand::ReserveReaction:
+				{
+					const FName RequiredMount = Active->GetEquippedPart(WeaponMount) ? WeaponMount : NAME_None;
+					if (Stats.Damage > 0 && ReserveDirectReaction(Active, Ally.Unit, APartDamageTarget::LeftMount,
+						Stats.ActionPointCost, Stats.Damage, Stats.Range, 1.0f, nullptr, RequiredMount))
+					{
+						return true;
+					}
+					break;
+				}
+				case ETrainingOpponentCommand::ApproachOpponent:
+					return TryEnemyApproach(*Active, Ally.Unit);
+				}
 			}
+			return false;
+		};
+
+		const bool bActed = Commands
+			? Commands->Rules.ContainsByPredicate(TryCommand)
+			: TryCommand(FCombatCommandRule()) || TryEnemyApproach(*Active);
+		if (bActed)
+		{
+			if (Result == ESquadBattleResult::InProgress && GetActiveUnit() == Active)
+			{
+				EnterActiveTurn();
+			}
+			return;
 		}
-		const FVector Start = Active->GetActorLocation();
-		FVector Approach = FVector::ZeroVector;
+	}
+	AdvanceSquadTurn();
+}
+
+bool ASquadBattle::TryEnemyApproach(ACombatUnit& Active, const ACombatUnit* Target)
+{
+	const FVector Start = Active.GetActorLocation();
+	FVector Approach = FVector::ZeroVector;
+	if (Target)
+	{
+		Approach = Target->GetActorLocation() - Start;
+		Approach.Z = 0.0;
+	}
+	else
+	{
 		double NearestDistanceSquared = TNumericLimits<double>::Max();
 		for (const FCombatTurnEntry& Ally : Allies)
 		{
@@ -349,24 +412,23 @@ void ASquadBattle::ExecuteEnemyTurn()
 				if (Offset.SizeSquared() < NearestDistanceSquared)
 				{
 					NearestDistanceSquared = Offset.SizeSquared();
-					Approach = Offset.GetClampedToMaxSize(MoveDistance);
+					Approach = Offset;
 				}
 			}
 		}
+	}
 
-		// Try forward and then shallower and wider routes around the obstruction.
-		constexpr float ApproachAngles[] = {0.0f, 45.0f, -45.0f, 75.0f, -75.0f};
-		for (const float Angle : ApproachAngles)
+	Approach = Approach.GetClampedToMaxSize(MoveDistance);
+	constexpr float ApproachAngles[] = {0.0f, 45.0f, -45.0f, 75.0f, -75.0f};
+	for (const float Angle : ApproachAngles)
+	{
+		const FVector Destination = Start + Approach.RotateAngleAxis(Angle, FVector::UpVector);
+		if (TryMoveUnit(&Active, Destination, 1, MoveDistance) == ECombatMoveResult::Moved)
 		{
-			const FVector Destination = Start + Approach.RotateAngleAxis(Angle, FVector::UpVector);
-			if (TryMoveUnit(Active, Destination, 1, MoveDistance) == ECombatMoveResult::Moved)
-			{
-				EnterActiveTurn();
-				return;
-			}
+			return true;
 		}
 	}
-	AdvanceSquadTurn();
+	return false;
 }
 
 void ASquadBattle::HandleUnitDisabled(ACombatUnit* Unit)

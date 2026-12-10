@@ -1,5 +1,6 @@
 #include "Outpost/OutpostSortie.h"
 #include "Assembly/AssemblyDefinition.h"
+#include "Combat/Chunks/CombatCommandSet.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "Outpost/OutpostCheckpoint.h"
@@ -7,7 +8,7 @@
 #include "Units/PilotDefinition.h"
 
 bool UOutpostSortie::BeginSortie(const FString& Slot, const TSoftObjectPtr<UWorld>& Home,
-	const UAssemblyDefinition& Assembly, UPilotDefinition* Pilot)
+	const UAssemblyDefinition& Assembly, UPilotDefinition* Pilot, UCombatCommandSet* Commands)
 {
 	if (!SaveSlot.IsEmpty() || Slot.IsEmpty() || Home.IsNull())
 	{
@@ -15,6 +16,7 @@ bool UOutpostSortie::BeginSortie(const FString& Slot, const TSoftObjectPtr<UWorl
 	}
 	Loadout = DuplicateObject<UAssemblyDefinition>(&Assembly, this);
 	AssignedPilot = Pilot;
+	OpponentCommands = Commands;
 	ReturnLevel = Home;
 	SaveSlot = Slot;
 	return true;
@@ -70,6 +72,7 @@ void UOutpostSortie::CompleteReturn(const FString& Slot)
 		ReturnLevel.Reset();
 		Loadout = nullptr;
 		AssignedPilot = nullptr;
+		OpponentCommands = nullptr;
 		bReturning = false;
 	}
 }

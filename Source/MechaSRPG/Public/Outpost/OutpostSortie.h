@@ -4,6 +4,7 @@
 #include "OutpostSortie.generated.h"
 
 class UAssemblyDefinition;
+class UCombatCommandSet;
 class UPilotDefinition;
 class UWorld;
 
@@ -13,10 +14,12 @@ class MECHASRPG_API UOutpostSortie : public UGameInstanceSubsystem
 	GENERATED_BODY()
 
 public:
-	bool BeginSortie(const FString& Slot, const TSoftObjectPtr<UWorld>& Home, const UAssemblyDefinition& Assembly, UPilotDefinition* Pilot);
+	bool BeginSortie(const FString& Slot, const TSoftObjectPtr<UWorld>& Home, const UAssemblyDefinition& Assembly, UPilotDefinition* Pilot,
+		UCombatCommandSet* Commands);
 	bool IsActive() const { return !SaveSlot.IsEmpty() && !bReturning; }
 	const UAssemblyDefinition* GetAssembly() const { return Loadout.Get(); }
 	UPilotDefinition* GetPilot() const { return AssignedPilot.Get(); }
+	const UCombatCommandSet* GetOpponentCommands() const { return OpponentCommands.Get(); }
 	bool TryReturn(UWorld& World, const TMap<FName, int32>& Rewards);
 	void CompleteReturn(const FString& Slot);
 
@@ -27,6 +30,8 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UPilotDefinition> AssignedPilot;
 
+	UPROPERTY(Transient)
+	TObjectPtr<UCombatCommandSet> OpponentCommands;
 	TSoftObjectPtr<UWorld> ReturnLevel;
 	FString SaveSlot;
 	bool bReturning = false;

@@ -61,7 +61,8 @@ bool AOutpostCheckpoint::TryLaunchSquadSortie()
 	if (!Assembly || !Sortie || Sortie->IsActive()
 		|| !FPackageName::DoesPackageExist(UWorld::RemovePIEPrefix(SquadLevel.ToSoftObjectPath().GetLongPackageName()))
 		|| !FPackageName::DoesPackageExist(UWorld::RemovePIEPrefix(ReturnLevel.ToSoftObjectPath().GetLongPackageName()))
-		|| !TrySaveCheckpoint() || !Sortie->BeginSortie(SaveSlot, ReturnLevel, *Assembly, Training->GetSortiePilot()))
+		|| !TrySaveCheckpoint() || !Sortie->BeginSortie(SaveSlot, ReturnLevel, *Assembly, Training->GetSortiePilot(),
+			Training->GetSortieOpponentCommands()))
 	{
 		return false;
 	}
@@ -150,6 +151,7 @@ bool AOutpostCheckpoint::SaveCheckpointStock(const TMap<FName, int32>& Stock, co
 	Save->DevelopedRegions = SurveyDock->GetDevelopedRegions();
 	if (IsValid(Training))
 	{
+		Save->bAlternateOpponentTactics = Training->GetSortieOpponentCommands() != nullptr;
 		UAssemblyLoadoutSave* Loadout = NewObject<UAssemblyLoadoutSave>();
 		if (!Training->CaptureTrainingLoadout(*Loadout) || !UGameplayStatics::SaveGameToMemory(Loadout, Save->LoadoutData))
 		{
@@ -207,6 +209,10 @@ bool AOutpostCheckpoint::RestoreCheckpoint()
 	if (Save->bAlternateSmeltingRecipe && !StockSource->TrySelectAlternateRecipe(true))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Outpost checkpoint %s restored with default smelting recipe"), *SaveSlot);
+	}
+	if (IsValid(Training))
+	{
+		Training->RestoreSortieOpponentTactics(Save->bAlternateOpponentTactics);
 	}
 	if (IsValid(Training) && !Save->LoadoutData.IsEmpty())
 	{

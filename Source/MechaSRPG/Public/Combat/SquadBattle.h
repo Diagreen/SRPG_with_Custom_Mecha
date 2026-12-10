@@ -66,6 +66,7 @@ private:
 
 	void EnterActiveTurn();
 	void ExecuteEnemyTurn();
+	bool TryEnemyApproach(ACombatUnit& Active, const ACombatUnit* Target = nullptr);
 	bool AdvanceSquadTurn();
 	bool CheckBattleResult();
 	bool IsPlayerTurn() const;

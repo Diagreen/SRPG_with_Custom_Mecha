@@ -303,6 +303,17 @@ bool ACombatTurnTraining::TryPrepareNextSortie()
 	return true;
 }
 
+UCombatCommandSet* ACombatTurnTraining::GetSortieOpponentCommands() const
+{
+	return bUseAlternateOpponentTactics ? OpponentCommandSet.Get() : nullptr;
+}
+
+void ACombatTurnTraining::RestoreSortieOpponentTactics(bool bAlternate)
+{
+	bUseAlternateOpponentTactics = bAlternate && bAutomateUnitB && bAllowOpponentTacticsSelection && IsValid(OpponentCommandSet);
+	UpdateReadout();
+}
+
 bool ACombatTurnTraining::TryToggleOpponentTactics()
 {
 	if (!bSelectingAssembly || !bAutomateUnitB || !bAllowOpponentTacticsSelection || !IsValid(OpponentCommandSet))
