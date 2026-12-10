@@ -2,6 +2,7 @@
 
 #include "GameFramework/Actor.h"
 #include "GameFramework/SaveGame.h"
+#include "UObject/SoftObjectPath.h"
 #include "OutpostCheckpoint.generated.h"
 
 class AFactoryConstructionSite;
@@ -35,6 +36,15 @@ public:
 
 	UPROPERTY()
 	float SurveySecondsRemaining = 0.0f;
+
+	UPROPERTY()
+	FSoftObjectPath SelectedSurveyRegion;
+
+	UPROPERTY()
+	TSet<FSoftObjectPath> SurveyedRegions;
+
+	UPROPERTY()
+	TSet<FSoftObjectPath> DevelopedRegions;
 
 	UPROPERTY()
 	TArray<uint8> LoadoutData;

@@ -240,7 +240,7 @@ bool ACombatTurnTraining::TryBeginTrainingCombat()
 
 bool ACombatTurnTraining::IsDevelopedRegionPilotAvailable() const
 {
-	return IsValid(PilotUnlockDock) && IsValid(DevelopedRegionPilot) && PilotUnlockDock->HasDevelopedRegion();
+	return IsValid(PilotUnlockDock) && IsValid(DevelopedRegionPilot) && PilotUnlockDock->HasDevelopedPrimaryRegion();
 }
 
 bool ACombatTurnTraining::HasFabricatedParts(const UAssemblyDefinition& Assembly) const

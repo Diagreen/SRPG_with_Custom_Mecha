@@ -2,6 +2,7 @@
 
 #include "Engine/TimerHandle.h"
 #include "GameFramework/Actor.h"
+#include "UObject/SoftObjectPath.h"
 #include "OutpostSurveyDock.generated.h"
 
 class AFactoryStation;
@@ -34,8 +35,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Survey")
 	bool TryDevelopRegion();
 
+	UFUNCTION(BlueprintCallable, Category = "Survey")
+	bool TrySelectSurveyRegion(USurveyRegion* NewRegion);
+
 	UFUNCTION(BlueprintPure, Category = "Survey")
-	bool HasDevelopedRegion() const { return bRegionDeveloped; }
+	bool HasDevelopedRegion() const;
+	bool HasDevelopedPrimaryRegion() const;
 
 	UFUNCTION(BlueprintPure, Category = "Survey")
 	bool HasBuiltVessel() const { return bVesselBuilt; }
@@ -43,10 +48,17 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Survey")
 	bool IsSurveying() const;
 
-	bool HasSurveyedRegion() const { return bRegionSurveyed; }
+	bool HasSurveyedRegion() const;
+	FSoftObjectPath GetSelectedRegionPath() const;
+	const TSet<FSoftObjectPath>& GetSurveyedRegions() const { return SurveyedRegions; }
+	const TSet<FSoftObjectPath>& GetDevelopedRegions() const { return DevelopedRegions; }
+	bool CanRestoreRegions(const FSoftObjectPath& Selection, const TSet<FSoftObjectPath>& Surveyed,
+		const TSet<FSoftObjectPath>& Developed, bool bBuilt) const;
+	void RestoreRegions(const FSoftObjectPath& Selection, const TSet<FSoftObjectPath>& Surveyed,
+		const TSet<FSoftObjectPath>& Developed);
 	bool CaptureCargoProgress(TMap<FName, int32>& OutCargo, float& OutSecondsRemaining) const;
 	bool CanRestoreProgress(bool bBuilt, bool bSurveyed, bool bDeveloped,
-		const TMap<FName, int32>& Cargo, float SecondsRemaining) const;
+		const TMap<FName, int32>& Cargo, float SecondsRemaining, const FSoftObjectPath& Selection = {}) const;
 	void RestoreProgress(bool bBuilt, bool bSurveyed, bool bDeveloped, const TMap<FName, int32>& Cargo, float SecondsRemaining);
 
 protected:
@@ -59,6 +71,9 @@ private:
 	void DispatchFromInput();
 	void ToggleAutoSurveyFromInput();
 	void DevelopFromInput();
+	void SelectNextRegionFromInput();
+	const USurveyRegion* GetCurrentRegion() const;
+	USurveyRegion* FindConfiguredRegion(const FSoftObjectPath& Path) const;
 	const TMap<FName, int32>& GetSurveyYield() const;
 	void CompleteSurvey();
 	void BeginSurveyTimer(float Seconds);
@@ -78,6 +93,12 @@ private:
 	TObjectPtr<USurveyRegion> Region;
 
 	UPROPERTY(EditInstanceOnly, Category = "Survey")
+	TObjectPtr<USurveyRegion> AlternateRegion;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USurveyRegion> SelectedRegion;
+
+	UPROPERTY(EditInstanceOnly, Category = "Survey")
 	TObjectPtr<AFactoryStation> StockSource;
 
 	UPROPERTY(EditInstanceOnly, Category = "Survey")
@@ -90,6 +111,6 @@ private:
 	bool bVesselBuilt = false;
 	bool bAutoSurveyEnabled = false;
 	bool bUnloadingCargo = false;
-	bool bRegionSurveyed = false;
-	bool bRegionDeveloped = false;
+	TSet<FSoftObjectPath> SurveyedRegions;
+	TSet<FSoftObjectPath> DevelopedRegions;
 };

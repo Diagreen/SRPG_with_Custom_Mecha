@@ -59,6 +59,9 @@ bool AOutpostCheckpoint::TrySaveCheckpoint()
 	Save->bVesselBuilt = SurveyDock->HasBuiltVessel();
 	Save->bRegionSurveyed = SurveyDock->HasSurveyedRegion();
 	Save->bRegionDeveloped = SurveyDock->HasDevelopedRegion();
+	Save->SelectedSurveyRegion = SurveyDock->GetSelectedRegionPath();
+	Save->SurveyedRegions = SurveyDock->GetSurveyedRegions();
+	Save->DevelopedRegions = SurveyDock->GetDevelopedRegions();
 	if (IsValid(Training))
 	{
 		UAssemblyLoadoutSave* Loadout = NewObject<UAssemblyLoadoutSave>();
@@ -78,8 +81,10 @@ bool AOutpostCheckpoint::RestoreCheckpoint()
 	}
 	UResourceInventoryComponent* Inventory = StockSource->GetProductionInventory();
 	const UOutpostCheckpointSave* Save = Cast<UOutpostCheckpointSave>(UGameplayStatics::LoadGameFromSlot(SaveSlot, 0));
-	if (!Inventory || !Save || !SurveyDock->CanRestoreProgress(Save->bVesselBuilt, Save->bRegionSurveyed,
-		Save->bRegionDeveloped, Save->PendingSurveyCargo, Save->SurveySecondsRemaining))
+	if (!Inventory || !Save || !SurveyDock->CanRestoreRegions(Save->SelectedSurveyRegion, Save->SurveyedRegions,
+		Save->DevelopedRegions, Save->bVesselBuilt)
+		|| !SurveyDock->CanRestoreProgress(Save->bVesselBuilt, Save->bRegionSurveyed, Save->bRegionDeveloped,
+			Save->PendingSurveyCargo, Save->SurveySecondsRemaining, Save->SelectedSurveyRegion))
 	{
 		return false;
 	}
@@ -94,6 +99,7 @@ bool AOutpostCheckpoint::RestoreCheckpoint()
 	{
 		return false;
 	}
+	SurveyDock->RestoreRegions(Save->SelectedSurveyRegion, Save->SurveyedRegions, Save->DevelopedRegions);
 	SurveyDock->RestoreProgress(Save->bVesselBuilt, Save->bRegionSurveyed, Save->bRegionDeveloped,
 		Save->PendingSurveyCargo, Save->SurveySecondsRemaining);
 	if (!Inventory->RestoreStock(Save->Stock))

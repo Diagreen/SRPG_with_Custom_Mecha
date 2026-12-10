@@ -48,6 +48,10 @@ void AOutpostSurveyDock::BeginPlay()
 			InputComponent->BindKey(EKeys::H, IE_Pressed, this, &AOutpostSurveyDock::BuildFromInput);
 			InputComponent->BindKey(EKeys::J, IE_Pressed, this, &AOutpostSurveyDock::DispatchFromInput);
 			InputComponent->BindKey(EKeys::K, IE_Pressed, this, &AOutpostSurveyDock::DevelopFromInput);
+			if (IsValid(AlternateRegion))
+			{
+				InputComponent->BindKey(EKeys::U, IE_Pressed, this, &AOutpostSurveyDock::SelectNextRegionFromInput);
+			}
 			if (bAllowAutoSurvey)
 			{
 				InputComponent->BindKey(EKeys::Y, IE_Pressed, this, &AOutpostSurveyDock::ToggleAutoSurveyFromInput);
@@ -103,15 +107,16 @@ bool AOutpostSurveyDock::TryDispatchSurvey()
 		return TryUnloadCargo();
 	}
 	UResourceInventoryComponent* Inventory = GetInventory();
-	if (!Inventory || !IsValid(Region) || GetSurveyYield().IsEmpty() || !FMath::IsFinite(Region->SurveySeconds)
-		|| Region->SurveySeconds < 0.05f || !Inventory->CanExchange({}, GetSurveyYield()))
+	const USurveyRegion* Destination = GetCurrentRegion();
+	if (!Inventory || !IsValid(Destination) || GetSurveyYield().IsEmpty() || !FMath::IsFinite(Destination->SurveySeconds)
+		|| Destination->SurveySeconds < 0.05f || !Inventory->CanExchange({}, GetSurveyYield()))
 	{
 		UpdateReadout(TEXT("Survey unavailable"));
 		return false;
 	}
 
 	PendingCargo = GetSurveyYield();
-	BeginSurveyTimer(Region->SurveySeconds);
+	BeginSurveyTimer(Destination->SurveySeconds);
 	return true;
 }
 
@@ -124,7 +129,54 @@ void AOutpostSurveyDock::BeginSurveyTimer(float Seconds)
 
 const TMap<FName, int32>& AOutpostSurveyDock::GetSurveyYield() const
 {
-	return bRegionDeveloped ? Region->DevelopedSurveyYield : Region->SurveyYield;
+	const USurveyRegion* Destination = GetCurrentRegion();
+	return HasDevelopedRegion() ? Destination->DevelopedSurveyYield : Destination->SurveyYield;
+}
+
+const USurveyRegion* AOutpostSurveyDock::GetCurrentRegion() const
+{
+	return SelectedRegion ? SelectedRegion.Get() : Region.Get();
+}
+
+FSoftObjectPath AOutpostSurveyDock::GetSelectedRegionPath() const
+{
+	return FSoftObjectPath(GetCurrentRegion());
+}
+
+bool AOutpostSurveyDock::HasSurveyedRegion() const
+{
+	return SurveyedRegions.Contains(GetSelectedRegionPath());
+}
+
+bool AOutpostSurveyDock::HasDevelopedRegion() const
+{
+	return DevelopedRegions.Contains(GetSelectedRegionPath());
+}
+
+bool AOutpostSurveyDock::HasDevelopedPrimaryRegion() const
+{
+	return DevelopedRegions.Contains(FSoftObjectPath(Region.Get()));
+}
+
+USurveyRegion* AOutpostSurveyDock::FindConfiguredRegion(const FSoftObjectPath& Path) const
+{
+	if (IsValid(Region) && (Path.IsNull() || Path == FSoftObjectPath(Region.Get())))
+	{
+		return Region.Get();
+	}
+	return IsValid(AlternateRegion) && Path == FSoftObjectPath(AlternateRegion.Get()) ? AlternateRegion.Get() : nullptr;
+}
+
+bool AOutpostSurveyDock::TrySelectSurveyRegion(USurveyRegion* NewRegion)
+{
+	if (!IsValid(NewRegion) || (NewRegion != Region && NewRegion != AlternateRegion)
+		|| IsSurveying() || bUnloadingCargo || !PendingCargo.IsEmpty())
+	{
+		return false;
+	}
+	SelectedRegion = NewRegion;
+	UpdateReadout(bVesselBuilt ? TEXT("Vessel ready") : TEXT("Ready to build"));
+	return true;
 }
 
 bool AOutpostSurveyDock::TrySetAutoSurveyEnabled(bool bEnabled)
@@ -159,22 +211,23 @@ bool AOutpostSurveyDock::TrySetAutoSurveyEnabled(bool bEnabled)
 
 bool AOutpostSurveyDock::TryDevelopRegion()
 {
-	if (bRegionDeveloped || IsSurveying() || bUnloadingCargo || !PendingCargo.IsEmpty())
+	if (HasDevelopedRegion() || IsSurveying() || bUnloadingCargo || !PendingCargo.IsEmpty())
 	{
 		return false;
 	}
-	if (!bRegionSurveyed)
+	if (!HasSurveyedRegion())
 	{
 		UpdateReadout(TEXT("Deliver survey cargo first"));
 		return false;
 	}
 	UResourceInventoryComponent* Inventory = GetInventory();
-	if (!Inventory || !IsValid(Region) || Region->DevelopmentCost.IsEmpty() || Region->DevelopedSurveyYield.IsEmpty())
+	const USurveyRegion* Destination = GetCurrentRegion();
+	if (!Inventory || !IsValid(Destination) || Destination->DevelopmentCost.IsEmpty() || Destination->DevelopedSurveyYield.IsEmpty())
 	{
 		UpdateReadout(TEXT("Development unavailable"));
 		return false;
 	}
-	for (const TPair<FName, int32>& Cargo : Region->DevelopedSurveyYield)
+	for (const TPair<FName, int32>& Cargo : Destination->DevelopedSurveyYield)
 	{
 		if (Cargo.Key.IsNone() || Cargo.Value <= 0)
 		{
@@ -182,10 +235,11 @@ bool AOutpostSurveyDock::TryDevelopRegion()
 			return false;
 		}
 	}
-	bRegionDeveloped = true;
-	if (!Inventory->TryExchange(Region->DevelopmentCost, {}))
+	const FSoftObjectPath RegionPath(Destination);
+	DevelopedRegions.Add(RegionPath);
+	if (!Inventory->TryExchange(Destination->DevelopmentCost, {}))
 	{
-		bRegionDeveloped = false;
+		DevelopedRegions.Remove(RegionPath);
 		UpdateReadout(TEXT("Not enough development materials"));
 		return false;
 	}
@@ -210,10 +264,11 @@ bool AOutpostSurveyDock::CaptureCargoProgress(TMap<FName, int32>& OutCargo, floa
 }
 
 bool AOutpostSurveyDock::CanRestoreProgress(bool bBuilt, bool bSurveyed, bool bDeveloped,
-	const TMap<FName, int32>& Cargo, float SecondsRemaining) const
+	const TMap<FName, int32>& Cargo, float SecondsRemaining, const FSoftObjectPath& Selection) const
 {
+	const USurveyRegion* Destination = FindConfiguredRegion(Selection);
 	if (!FMath::IsFinite(SecondsRemaining) || SecondsRemaining < 0.0f
-		|| (Cargo.IsEmpty() ? SecondsRemaining > 0.0f : !bBuilt || !IsValid(Region)))
+		|| (Cargo.IsEmpty() ? SecondsRemaining > 0.0f : !bBuilt || !IsValid(Destination)))
 	{
 		return false;
 	}
@@ -225,8 +280,41 @@ bool AOutpostSurveyDock::CanRestoreProgress(bool bBuilt, bool bSurveyed, bool bD
 		}
 	}
 	return (!bBuilt || (IsValid(Plan) && Plan->HasValidAssembly()))
-		&& (!bSurveyed || (bBuilt && IsValid(Region)))
-		&& (!bDeveloped || (bSurveyed && !Region->DevelopedSurveyYield.IsEmpty()));
+		&& (!bSurveyed || (bBuilt && IsValid(Destination)))
+		&& (!bDeveloped || (bSurveyed && !Destination->DevelopedSurveyYield.IsEmpty()));
+}
+
+bool AOutpostSurveyDock::CanRestoreRegions(const FSoftObjectPath& Selection, const TSet<FSoftObjectPath>& Surveyed,
+	const TSet<FSoftObjectPath>& Developed, bool bBuilt) const
+{
+	if ((!Selection.IsNull() && !FindConfiguredRegion(Selection)) || (!bBuilt && (!Surveyed.IsEmpty() || !Developed.IsEmpty())))
+	{
+		return false;
+	}
+	for (const FSoftObjectPath& Path : Surveyed)
+	{
+		if (Path.IsNull() || !FindConfiguredRegion(Path))
+		{
+			return false;
+		}
+	}
+	for (const FSoftObjectPath& Path : Developed)
+	{
+		const USurveyRegion* Destination = FindConfiguredRegion(Path);
+		if (!Surveyed.Contains(Path) || !IsValid(Destination) || Destination->DevelopedSurveyYield.IsEmpty())
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+void AOutpostSurveyDock::RestoreRegions(const FSoftObjectPath& Selection, const TSet<FSoftObjectPath>& Surveyed,
+	const TSet<FSoftObjectPath>& Developed)
+{
+	SelectedRegion = FindConfiguredRegion(Selection);
+	SurveyedRegions = Surveyed;
+	DevelopedRegions = Developed;
 }
 
 void AOutpostSurveyDock::RestoreProgress(bool bBuilt, bool bSurveyed, bool bDeveloped,
@@ -235,8 +323,14 @@ void AOutpostSurveyDock::RestoreProgress(bool bBuilt, bool bSurveyed, bool bDeve
 	GetWorldTimerManager().ClearTimer(SurveyTimer);
 	bAutoSurveyEnabled = false;
 	bVesselBuilt = bBuilt;
-	bRegionSurveyed = bSurveyed;
-	bRegionDeveloped = bDeveloped;
+	if (bSurveyed)
+	{
+		SurveyedRegions.Add(GetSelectedRegionPath());
+	}
+	if (bDeveloped)
+	{
+		DevelopedRegions.Add(GetSelectedRegionPath());
+	}
 	PendingCargo = Cargo;
 	if (SecondsRemaining > 0.0f)
 	{
@@ -250,7 +344,7 @@ void AOutpostSurveyDock::RestoreProgress(bool bBuilt, bool bSurveyed, bool bDeve
 	}
 	else
 	{
-		UpdateReadout(bRegionDeveloped ? TEXT("Region developed")
+		UpdateReadout(HasDevelopedRegion() ? TEXT("Region developed")
 			: bVesselBuilt ? TEXT("Vessel ready") : TEXT("Ready to build"));
 	}
 }
@@ -277,7 +371,7 @@ bool AOutpostSurveyDock::TryUnloadCargo()
 		return false;
 	}
 	PendingCargo.Reset();
-	bRegionSurveyed = true;
+	SurveyedRegions.Add(GetSelectedRegionPath());
 	UpdateReadout(TEXT("Survey cargo delivered"));
 	return true;
 }
@@ -302,14 +396,20 @@ void AOutpostSurveyDock::DevelopFromInput()
 	TryDevelopRegion();
 }
 
+void AOutpostSurveyDock::SelectNextRegionFromInput()
+{
+	TrySelectSurveyRegion(GetCurrentRegion() == AlternateRegion ? Region.Get() : AlternateRegion.Get());
+}
+
 void AOutpostSurveyDock::UpdateReadout(const TCHAR* Status)
 {
 	const FString VesselName = Plan ? Plan->DisplayName.ToString() : TEXT("Survey dock");
-	const FString RegionName = Region ? Region->DisplayName.ToString() : TEXT("No region");
-	const bool bOfferDevelopment = bRegionSurveyed && !bRegionDeveloped && Region && !Region->DevelopmentCost.IsEmpty();
+	const USurveyRegion* Destination = GetCurrentRegion();
+	const FString RegionName = Destination ? Destination->DisplayName.ToString() : TEXT("No region");
+	const bool bOfferDevelopment = HasSurveyedRegion() && !HasDevelopedRegion() && Destination && !Destination->DevelopmentCost.IsEmpty();
 	const TCHAR* Controls = !bVesselBuilt ? TEXT("[H] Build") : bOfferDevelopment ? TEXT("[J] Survey  [K] Develop") : TEXT("[J] Survey");
 	FString Text = FString::Printf(TEXT("%s\n%s | %s\n%s"), *VesselName, Status, Controls, *RegionName);
-	if (bRegionDeveloped)
+	if (HasDevelopedRegion())
 	{
 		Text += TEXT(" (Developed)");
 	}
@@ -327,18 +427,22 @@ void AOutpostSurveyDock::UpdateReadout(const TCHAR* Status)
 	{
 		AppendResources(Plan->ConstructionCost);
 	}
-	else if (Region)
+	else if (Destination)
 	{
 		AppendResources(GetSurveyYield());
 	}
 	if (bOfferDevelopment)
 	{
 		Text += TEXT("\nDevelopment cost:");
-		AppendResources(Region->DevelopmentCost);
+		AppendResources(Destination->DevelopmentCost);
 	}
 	if (bAllowAutoSurvey && bVesselBuilt)
 	{
 		Text += bAutoSurveyEnabled ? TEXT("\n[Y] Stop auto survey") : TEXT("\n[Y] Start auto survey");
+	}
+	if (IsValid(AlternateRegion))
+	{
+		Text += TEXT("\n[U] Change region");
 	}
 	Readout->SetText(FText::FromString(Text));
 }
