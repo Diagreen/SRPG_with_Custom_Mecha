@@ -54,6 +54,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Training|Assembly")
 	bool TryBeginTrainingCombat();
 
+	UFUNCTION(BlueprintCallable, Category = "Training")
+	bool TryPrepareNextSortie();
+
 	bool CaptureTrainingLoadout(UAssemblyLoadoutSave& Save) const;
 	bool TryRestoreTrainingLoadout(const UAssemblyLoadoutSave& Save);
 
@@ -113,6 +116,9 @@ private:
 	UPROPERTY(EditInstanceOnly, Category = "Training|Rewards")
 	TMap<FName, int32> VictoryRewards;
 
+	UPROPERTY(EditInstanceOnly, Category = "Training")
+	bool bAllowRepeatSorties = false;
+
 	UPROPERTY(Transient)
 	TObjectPtr<UAssemblyDefinition> SelectedAssembly;
 
@@ -160,6 +166,8 @@ private:
 	TObjectPtr<APartDamageTarget> Winner;
 
 	bool bVictoryRewardsDeposited = false;
+	FTransform UnitAStart;
+	FTransform UnitBStart;
 
 	EDirectAttackResult LastReactionResult = EDirectAttackResult::InvalidAttack;
 	FTimerHandle OpponentActionTimer;

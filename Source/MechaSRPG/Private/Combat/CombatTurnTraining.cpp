@@ -28,10 +28,12 @@ void ACombatTurnTraining::BeginPlay()
 	Super::BeginPlay();
 	if (IsValid(UnitA))
 	{
+		UnitAStart = UnitA->GetActorTransform();
 		UnitA->OnCombatDisabled.AddDynamic(this, &ACombatTurnTraining::HandleTrainingDefeat);
 	}
 	if (IsValid(UnitB) && UnitB != UnitA)
 	{
+		UnitBStart = UnitB->GetActorTransform();
 		UnitB->OnCombatDisabled.AddDynamic(this, &ACombatTurnTraining::HandleTrainingDefeat);
 	}
 	bSelectingAssembly = !PlayerAssemblies.IsEmpty();
@@ -235,6 +237,37 @@ bool ACombatTurnTraining::HasFabricatedParts(const UAssemblyDefinition& Assembly
 			}
 		}
 	}
+	return true;
+}
+
+bool ACombatTurnTraining::TryPrepareNextSortie()
+{
+	if (!bAllowRepeatSorties || !Winner || PlayerAssemblies.IsEmpty() || !IsValid(UnitA) || !IsValid(UnitB))
+	{
+		return false;
+	}
+
+	Winner = nullptr;
+	bVictoryRewardsDeposited = false;
+	LastReactionResult = EDirectAttackResult::InvalidAttack;
+	UnitA->SetActorTransform(UnitAStart, false, nullptr, ETeleportType::TeleportPhysics);
+	UnitB->SetActorTransform(UnitBStart, false, nullptr, ETeleportType::TeleportPhysics);
+	UnitA->ResetForTraining();
+	UnitB->ResetForTraining();
+	if (IsValid(TrainingCover))
+	{
+		TrainingCover->RestoreCover();
+	}
+
+	bSelectingAssembly = true;
+	if (!IsValid(SelectedAssembly) || !HasFabricatedParts(*SelectedAssembly) || !UnitA->TryEquipAssembly(SelectedAssembly))
+	{
+		SelectedAssembly = nullptr;
+		SelectedAssemblyIndex = INDEX_NONE;
+		SelectedMountIndex = INDEX_NONE;
+		CycleTrainingAssembly(1);
+	}
+	UpdateReadout();
 	return true;
 }
 
@@ -507,7 +540,11 @@ void ACombatTurnTraining::FinishTrainingTurn()
 
 void ACombatTurnTraining::FinishPlayerTurn()
 {
-	if (bSelectingAssembly)
+	if (Winner && bAllowRepeatSorties)
+	{
+		TryPrepareNextSortie();
+	}
+	else if (bSelectingAssembly)
 	{
 		TryBeginTrainingCombat();
 	}
@@ -552,7 +589,7 @@ void ACombatTurnTraining::AttackCover()
 void ACombatTurnTraining::HandleTrainingDefeat(ACombatUnit* Unit)
 {
 	APartDamageTarget* Opponent = GetOpponent(Unit);
-	if (Winner || !IsValid(Opponent) || Opponent->IsCombatDisabled())
+	if (Winner || bSelectingAssembly || !IsValid(Opponent) || Opponent->IsCombatDisabled())
 	{
 		return;
 	}
@@ -652,6 +689,10 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 			{
 				Result += TEXT("\nReward deposit failed");
 			}
+		}
+		if (bAllowRepeatSorties)
+		{
+			Result += TEXT("\n[Enter] Prepare next sortie");
 		}
 		Readout->SetText(FText::FromString(Result));
 		return;

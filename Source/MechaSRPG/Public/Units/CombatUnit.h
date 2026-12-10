@@ -24,6 +24,8 @@ public:
 	// A loadout can only be replaced before this unit enters combat or takes damage.
 	bool TryEquipAssembly(const UAssemblyDefinition* Assembly);
 
+	void ResetForTraining();
+
 	UFUNCTION(BlueprintPure, Category = "Combat|Action Points")
 	int32 GetActionPoints() const { return ActionPoints; }
 

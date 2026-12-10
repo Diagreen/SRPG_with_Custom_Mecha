@@ -63,6 +63,7 @@ void APartDamageTarget::HitLeft()
 
 void APartDamageTarget::OnAssemblyChanged()
 {
+	Body->SetVisibility(!IsCombatDisabled());
 	int32 HP = 0;
 	LeftArm->SetVisibility(GetPartHealth(LeftMount, HP));
 	RightArm->SetVisibility(GetPartHealth(RightMount, HP));

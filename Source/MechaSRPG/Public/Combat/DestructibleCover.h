@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/EngineTypes.h"
 #include "GameFramework/Actor.h"
 #include "DestructibleCover.generated.h"
 
@@ -21,6 +22,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Combat|Cover")
 	int32 ApplyCoverDamage(int32 Damage);
 
+	void RestoreCover();
+
 protected:
 	virtual void PostInitializeComponents() override;
 
@@ -36,4 +39,10 @@ private:
 
 	UPROPERTY(Transient)
 	int32 CoverHealth = 0;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMesh> IntactMesh;
+
+	ECollisionEnabled::Type IntactCollision = ECollisionEnabled::NoCollision;
+	bool bIntactVisible = true;
 };

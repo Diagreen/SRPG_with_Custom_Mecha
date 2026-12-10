@@ -43,6 +43,13 @@ bool ACombatUnit::TrySpendActionPoints(int32 Cost)
 void ACombatUnit::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
+	ResetForTraining();
+}
+
+void ACombatUnit::ResetForTraining()
+{
+	ActionPoints = 0;
+	bAssemblyLocked = false;
 	PartHealth.Reset();
 	if (StartingAssembly)
 	{
@@ -61,6 +68,7 @@ void ACombatUnit::PostInitializeComponents()
 			PartHealth.Add(Part.Key, Part.Value);
 		}
 	}
+	OnAssemblyChanged();
 }
 
 bool ACombatUnit::GetPartHealth(FName PartId, int32& CurrentHP) const

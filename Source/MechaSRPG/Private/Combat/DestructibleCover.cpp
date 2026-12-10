@@ -17,7 +17,18 @@ ADestructibleCover::ADestructibleCover()
 void ADestructibleCover::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
+	IntactMesh = CoverMesh->GetStaticMesh();
+	IntactCollision = CoverMesh->GetCollisionEnabled();
+	bIntactVisible = CoverMesh->IsVisible();
 	CoverHealth = FMath::Max(1, StartingHealth);
+}
+
+void ADestructibleCover::RestoreCover()
+{
+	CoverHealth = FMath::Max(1, StartingHealth);
+	CoverMesh->SetStaticMesh(IntactMesh);
+	CoverMesh->SetCollisionEnabled(IntactCollision);
+	CoverMesh->SetVisibility(bIntactVisible);
 }
 
 int32 ADestructibleCover::ApplyCoverDamage(int32 Damage)
