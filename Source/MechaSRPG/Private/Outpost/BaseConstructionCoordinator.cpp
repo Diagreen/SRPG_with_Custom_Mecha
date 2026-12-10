@@ -3,18 +3,90 @@
 #include "Outpost/BaseConstructionSave.h"
 #include "Outpost/BaseFacilityDefinition.h"
 #include "Outpost/BasePlacedFacility.h"
+#include "Components/InputComponent.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
 
 void ABaseConstructionCoordinator::BeginPlay()
 {
 	Super::BeginPlay();
 	StartClock();
+	if (APlayerController* Player = GetWorld()->GetFirstPlayerController();
+		bEnableClockControls && IsValid(Player) && Player->IsLocalController())
+	{
+		EnableInput(Player);
+		if (InputComponent)
+		{
+			InputComponent->BindKey(EKeys::SpaceBar, IE_Pressed, this, &ABaseConstructionCoordinator::ToggleClockPaused);
+			InputComponent->BindKey(EKeys::RightBracket, IE_Pressed, this, &ABaseConstructionCoordinator::CycleClockRate);
+		}
+	}
 }
 
 void ABaseConstructionCoordinator::StartClock()
 {
-	GetWorldTimerManager().SetTimer(ClockTimer, this, &ABaseConstructionCoordinator::AdvanceTick,
-		TickSeconds, true, NextTickDelay);
+	FTimerManager& Timers = GetWorldTimerManager();
+	Timers.ClearTimer(ClockTimer);
+	if (!bClockPaused)
+	{
+		Timers.SetTimer(ClockTimer, this, &ABaseConstructionCoordinator::AdvanceTick,
+			TickSeconds / ClockRate, true, NextTickDelay / ClockRate);
+	}
+}
+
+float ABaseConstructionCoordinator::GetRemainingClockSeconds() const
+{
+	const float Remaining = GetWorldTimerManager().GetTimerRemaining(ClockTimer);
+	return bAdvancingTick ? TickSeconds : Remaining >= 0.0f ? FMath::Min(Remaining * ClockRate, TickSeconds) : NextTickDelay;
+}
+
+bool ABaseConstructionCoordinator::SetClockRate(int32 Rate)
+{
+	if (bAdvancingTick || Rate <= 0 || !ClockRates.Contains(Rate))
+	{
+		return false;
+	}
+	if (ClockRate != Rate)
+	{
+		NextTickDelay = GetRemainingClockSeconds();
+		ClockRate = Rate;
+		if (HasActorBegunPlay())
+		{
+			StartClock();
+		}
+		OnConstructionChanged.Broadcast();
+	}
+	return true;
+}
+
+void ABaseConstructionCoordinator::SetClockPaused(bool bPaused)
+{
+	if (bAdvancingTick || bClockPaused == bPaused)
+	{
+		return;
+	}
+	NextTickDelay = GetRemainingClockSeconds();
+	bClockPaused = bPaused;
+	if (HasActorBegunPlay())
+	{
+		StartClock();
+	}
+	OnConstructionChanged.Broadcast();
+}
+
+void ABaseConstructionCoordinator::ToggleClockPaused()
+{
+	SetClockPaused(!bClockPaused);
+}
+
+void ABaseConstructionCoordinator::CycleClockRate()
+{
+	if (!ClockRates.IsEmpty())
+	{
+		const int32 Index = ClockRates.IndexOfByKey(ClockRate);
+		SetClockRate(ClockRates[(Index + 1) % ClockRates.Num()]);
+	}
 }
 
 void ABaseConstructionCoordinator::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -145,12 +217,10 @@ bool ABaseConstructionCoordinator::CaptureConstruction(UBaseConstructionSave& Sa
 			Entry.Placement = Job.PlacedActor->GetActorTransform();
 		}
 	}
-	const float Remaining = GetWorldTimerManager().GetTimerRemaining(ClockTimer);
 	Save.Version = UBaseConstructionSave::CurrentVersion;
 	Save.ElapsedTicks = ElapsedTicks;
 	Save.ConstructionWorkers = ConstructionWorkers;
-	Save.SecondsUntilNextTick = bAdvancingTick ? TickSeconds
-		: Remaining >= 0.0f ? FMath::Min(Remaining, TickSeconds) : NextTickDelay;
+	Save.SecondsUntilNextTick = GetRemainingClockSeconds();
 	Save.Facilities = MoveTemp(Entries);
 	return true;
 }

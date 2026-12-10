@@ -56,14 +56,46 @@ bool FBaseRaidScheduleTest::RunTest(const FString& Parameters)
 	Save->ElapsedTicks = 20 * Day;
 	TestTrue(TEXT("Loaded day 20"), Clock->RestoreConstruction(*Save));
 	TestEqual(TEXT("Restoring a clock updates the warning"), Label->Text.ToString(),
-		FString(TEXT("Raid warning | 5 day(s) left | Day 25")));
+		FString(TEXT("Raid warning | 5 day(s) left | Day 25\n00:00 | 1x")));
 	Save->ElapsedTicks = 25 * Day - 1;
 	TestTrue(TEXT("Loaded the tick before day 25"), Clock->RestoreConstruction(*Save));
 	{
 		TGuardValue<uint64> NextFrame(GFrameCounter, GFrameCounter + 1);
 		World->GetTimerManager().Tick(ABaseConstructionCoordinator::TickSeconds + 0.01f);
 	}
-	TestEqual(TEXT("Day 25 reports arrival"), Label->Text.ToString(), FString(TEXT("Raid arrival | Day 25")));
+	TestEqual(TEXT("Day 25 reports arrival"), Label->Text.ToString(), FString(TEXT("Raid arrival | Day 25\n00:00 | 1x")));
+
+	TestFalse(TEXT("Unsupported speed is rejected"), Clock->SetClockRate(3));
+	TestTrue(TEXT("Configured fast-forward is accepted"), Clock->SetClockRate(20));
+	{
+		TGuardValue<uint64> NextFrame(GFrameCounter, GFrameCounter + 2);
+		World->GetTimerManager().Tick(0.0f);
+	}
+	{
+		TGuardValue<uint64> NextFrame(GFrameCounter, GFrameCounter + 1);
+		World->GetTimerManager().Tick(0.25f);
+	}
+	TestEqual(TEXT("Half a tick does not advance the clock"), Clock->GetElapsedTicks(), 25 * Day);
+	Clock->SetClockPaused(true);
+	TestTrue(TEXT("Paused timer can still be captured"), Clock->CaptureConstruction(*Save));
+	TestTrue(TEXT("Capture retains normal-speed seconds remaining"), FMath::IsNearlyEqual(Save->SecondsUntilNextTick, 5.0f, 0.05f));
+	{
+		TGuardValue<uint64> NextFrame(GFrameCounter, GFrameCounter + 1);
+		World->GetTimerManager().Tick(50.0f);
+	}
+	TestEqual(TEXT("Paused clock does not advance"), Clock->GetElapsedTicks(), 25 * Day);
+	TestTrue(TEXT("Rate can change while paused"), Clock->SetClockRate(5));
+	Clock->SetClockPaused(false);
+	{
+		TGuardValue<uint64> NextFrame(GFrameCounter, GFrameCounter + 3);
+		World->GetTimerManager().Tick(0.0f);
+	}
+	{
+		TGuardValue<uint64> NextFrame(GFrameCounter, GFrameCounter + 1);
+		World->GetTimerManager().Tick(1.01f);
+	}
+	TestEqual(TEXT("Resume preserves the remaining fraction at the new rate"), Clock->GetElapsedTicks(), 25 * Day + 1);
+	TestTrue(TEXT("24-hour readout shows 24 minutes after one tick"), Label->Text.ToString().Contains(TEXT("00:24 | 5x")));
 	return true;
 }
 #endif

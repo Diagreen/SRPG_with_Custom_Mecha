@@ -31,5 +31,8 @@ private:
 	UPROPERTY(EditInstanceOnly, Category = "Raid", meta = (ClampMin = "5", ClampMax = "10"))
 	int32 WarningDays = FBaseRaidSchedule::BaseWarningDays;
 
+	int64 DisplayedTick = INDEX_NONE;
 	int64 DisplayedDay = INDEX_NONE;
+	int32 DisplayedRate = 0;
+	bool bDisplayedPaused = false;
 };

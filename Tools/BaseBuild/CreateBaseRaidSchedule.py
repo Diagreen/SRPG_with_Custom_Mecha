@@ -13,8 +13,11 @@ if not clock:
     clock.set_actor_label("SharedBaseClock")
 readout = layout.get("RaidSchedule")
 if not readout:
-    readout = actors.spawn_actor_from_class(readout_class, unreal.Vector(500, -240, 220), unreal.Rotator(yaw=-155))
+    readout = actors.spawn_actor_from_class(readout_class, unreal.Vector(500, -240, 220))
     readout.set_actor_label("RaidSchedule")
+readout.set_actor_rotation(unreal.Rotator(yaw=25), False)
+clock.set_editor_property("enable_clock_controls", True)
+clock.set_editor_property("clock_rates", [1, 5, 20])
 readout.set_editor_property("clock", clock)
 assert levels.save_current_level()
 unreal.log("BASE_RAID_SCHEDULE_SAVED")
