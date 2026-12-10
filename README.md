@@ -61,6 +61,8 @@ cd SRPG_with_Custom_Mecha
 
 총중량은 프레임 자체의 `MassKg`에 장착 위치별 파츠의 `MassKg`를 더해 계산합니다. 같은 파츠 두 개를 장착하면 두 번 더하며, 무게가 입력되지 않은 항목이 있으면 격납고에 누락 개수를 표시합니다.
 
+아군 모듈 카탈로그에는 격납고 검증용 임시 무게가 들어 있습니다. Blender 카탈로그를 다시 가져온 뒤 Unreal Python에서 `ArtSource/Blender/Tools/apply_allied_mass.py`를 실행하면 18개 프레임과 파츠·공통 코어 127개의 무게를 다시 입력할 수 있습니다.
+
 `L_Test_ModularCombat`에서는 같은 모듈 에셋을 사용한 5대5 진영 턴을 플레이할 수 있습니다. 원주생물 프레임 18종과 공격기관 6종을 결합한 프리셋 108개는 `Content/MechaSRPG/Mecha/Modular/Native/Presets`에 있습니다. 장착 위치와 메시 조합을 확인할 수 있으며 무장 수치는 기본 테스트 값을 사용합니다.
 
 `L_Test_WeaponLoadout`에서는 출격 준비 중 **Weapon** 슬롯에서 Rifle과 Cannon을 교체합니다. Rifle은 1 AP로 6m 안에 12 피해를 주고, Cannon은 2 AP로 2m 안에 24 피해를 줍니다. 같은 수치가 직접 공격, 엄폐물 공격, 반응 사격에 적용됩니다. `5`로 상대 무기를 공격할 수 있으며, 무기가 파괴되면 해당 유닛은 사격할 수 없고 예약한 반응 사격도 취소됩니다.
