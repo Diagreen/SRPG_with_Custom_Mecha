@@ -45,6 +45,12 @@ public:
 	int32 BaseLevel = 1;
 
 	UPROPERTY()
+	int32 SavedManagerCount = INDEX_NONE;
+
+	UPROPERTY()
+	int32 SavedResearchPercent = INDEX_NONE;
+
+	UPROPERTY()
 	int32 ConstructionWorkers = 0;
 
 	UPROPERTY()
