@@ -23,6 +23,10 @@ void ABaseConstructionCoordinator::BeginPlay()
 			if (IsValid(UpgradeStockOwner))
 			{
 				InputComponent->BindKey(EKeys::U, IE_Pressed, this, &ABaseConstructionCoordinator::RequestUpgrade);
+				if (!ResearchProject.ResearchId.IsNone())
+				{
+					InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ABaseConstructionCoordinator::RequestResearch);
+				}
 			}
 			if (bEnableClockControls)
 			{
@@ -143,6 +147,21 @@ void ABaseConstructionCoordinator::RequestUpgrade()
 		&& TryUpgrade(UpgradeStockOwner->FindComponentByClass<UResourceInventoryComponent>());
 	UE_LOG(LogMechaSRPG, Display, TEXT("Base upgrade: %s | Level %d | Infrastructure cap %d"),
 		bUpgraded ? TEXT("applied") : TEXT("unavailable"), GetBaseLevel(), GetInfrastructureGradeCap());
+}
+
+void ABaseConstructionCoordinator::SetResearchWorkers(int32 Workers)
+{
+	ResearchWorkers = FMath::Max(0, Workers);
+}
+
+void ABaseConstructionCoordinator::RequestResearch()
+{
+	UPlanetResearchSubsystem* Research = GetWorld()->GetSubsystem<UPlanetResearchSubsystem>();
+	if (!Research || !IsValid(UpgradeStockOwner)
+		|| !Research->TryStart(ResearchProject, *this, UpgradeStockOwner->FindComponentByClass<UResourceInventoryComponent>()))
+	{
+		UE_LOG(LogMechaSRPG, Display, TEXT("Planet research unavailable: %s"), *ResearchProject.ResearchId.ToString());
+	}
 }
 
 bool ABaseConstructionCoordinator::TryUpgrade(UResourceInventoryComponent* Inventory)
@@ -400,6 +419,13 @@ void ABaseConstructionCoordinator::AdvanceTick()
 		const int32 Previous = Job.Progress.WorkerTicks;
 		Job.Progress.Advance(AvailableWorkers, Job.Definition->RequiredWorkerTicks);
 		AvailableWorkers -= Job.Progress.WorkerTicks - Previous;
+	}
+	if (ResearchWorkers > 0)
+	{
+		if (UPlanetResearchSubsystem* Research = GetWorld()->GetSubsystem<UPlanetResearchSubsystem>())
+		{
+			Research->ApplyWorkerTicks(ResearchWorkers);
+		}
 	}
 	RefreshPower();
 	OnConstructionChanged.Broadcast();

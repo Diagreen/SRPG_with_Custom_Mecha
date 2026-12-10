@@ -2,6 +2,7 @@
 
 #include "GameFramework/Actor.h"
 #include "Outpost/BaseFacilityState.h"
+#include "Outpost/PlanetResearchSubsystem.h"
 #include "TimerManager.h"
 #include "BaseConstructionCoordinator.generated.h"
 
@@ -87,6 +88,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Base Upgrade")
 	bool IsResearchUnlocked(FName ResearchId) const;
 
+	UFUNCTION(BlueprintCallable, Category = "Research")
+	void SetResearchWorkers(int32 Workers);
+
 	FBaseConstructionChanged OnConstructionChanged;
 
 protected:
@@ -104,6 +108,13 @@ private:
 	void ToggleClockPaused();
 	void CycleClockRate();
 	void RequestUpgrade();
+	void RequestResearch();
+
+	UPROPERTY(EditInstanceOnly, Category = "Research")
+	FPlanetResearchProject ResearchProject;
+
+	UPROPERTY(EditInstanceOnly, Category = "Research", meta = (ClampMin = "0"))
+	int32 ResearchWorkers = 0;
 
 	UPROPERTY(EditInstanceOnly, Category = "Construction", meta = (ClampMin = "0"))
 	int32 ConstructionWorkers = 1;
