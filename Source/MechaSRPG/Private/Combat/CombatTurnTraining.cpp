@@ -314,6 +314,12 @@ void ACombatTurnTraining::RestoreSortieOpponentTactics(bool bAlternate)
 	UpdateReadout();
 }
 
+void ACombatTurnTraining::RestoreSquadVictories(int64 Count)
+{
+	SquadVictories = FMath::Max<int64>(0, Count);
+	UpdateReadout();
+}
+
 bool ACombatTurnTraining::TryToggleOpponentTactics()
 {
 	if (!bSelectingAssembly || !bAutomateUnitB || !bAllowOpponentTacticsSelection || !IsValid(OpponentCommandSet))
@@ -790,6 +796,10 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 				? (OpponentCommandSet->DisplayName.IsEmpty() ? OpponentCommandSet->GetName() : OpponentCommandSet->DisplayName.ToString())
 				: TEXT("Standard");
 			Supply += FString::Printf(TEXT("\n[L] Opponent tactics: %s"), *TacticsName);
+		}
+		if (SquadVictories > 0)
+		{
+			Supply += FString::Printf(TEXT("\nSquad victories: %lld"), SquadVictories);
 		}
 		if (IsValid(PilotUnlockDock) && IsValid(DevelopedRegionPilot))
 		{

@@ -22,13 +22,13 @@ bool UOutpostSortie::BeginSortie(const FString& Slot, const TSoftObjectPtr<UWorl
 	return true;
 }
 
-bool UOutpostSortie::TryReturn(UWorld& World, const TMap<FName, int32>& Rewards)
+bool UOutpostSortie::TryReturn(UWorld& World, bool bVictory, const TMap<FName, int32>& VictoryRewards)
 {
 	if (!IsActive())
 	{
 		return false;
 	}
-	if (!Rewards.IsEmpty())
+	if (bVictory)
 	{
 		UOutpostCheckpointSave* Save = Cast<UOutpostCheckpointSave>(UGameplayStatics::LoadGameFromSlot(SaveSlot, 0));
 		UResourceInventoryComponent* Inventory = NewObject<UResourceInventoryComponent>();
@@ -36,7 +36,7 @@ bool UOutpostSortie::TryReturn(UWorld& World, const TMap<FName, int32>& Rewards)
 		{
 			return false;
 		}
-		for (const TPair<FName, int32>& Reward : Rewards)
+		for (const TPair<FName, int32>& Reward : VictoryRewards)
 		{
 			const int64 Pending = Save->PendingSortieRewards.FindRef(Reward.Key);
 			if (Reward.Key.IsNone() || Reward.Value <= 0 || Pending < 0 || Pending > MAX_int64 - Reward.Value)
@@ -54,6 +54,10 @@ bool UOutpostSortie::TryReturn(UWorld& World, const TMap<FName, int32>& Rewards)
 			}
 		}
 		Save->Stock = Inventory->GetStockSnapshot();
+		if (Save->SquadVictories < MAX_int64)
+		{
+			++Save->SquadVictories;
+		}
 		if (!UGameplayStatics::SaveGameToSlot(Save, SaveSlot, 0))
 		{
 			return false;

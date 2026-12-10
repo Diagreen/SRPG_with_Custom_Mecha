@@ -152,6 +152,7 @@ bool AOutpostCheckpoint::SaveCheckpointStock(const TMap<FName, int32>& Stock, co
 	if (IsValid(Training))
 	{
 		Save->bAlternateOpponentTactics = Training->GetSortieOpponentCommands() != nullptr;
+		Save->SquadVictories = Training->GetSquadVictories();
 		UAssemblyLoadoutSave* Loadout = NewObject<UAssemblyLoadoutSave>();
 		if (!Training->CaptureTrainingLoadout(*Loadout) || !UGameplayStatics::SaveGameToMemory(Loadout, Save->LoadoutData))
 		{
@@ -213,6 +214,7 @@ bool AOutpostCheckpoint::RestoreCheckpoint()
 	if (IsValid(Training))
 	{
 		Training->RestoreSortieOpponentTactics(Save->bAlternateOpponentTactics);
+		Training->RestoreSquadVictories(Save->SquadVictories);
 	}
 	if (IsValid(Training) && !Save->LoadoutData.IsEmpty())
 	{

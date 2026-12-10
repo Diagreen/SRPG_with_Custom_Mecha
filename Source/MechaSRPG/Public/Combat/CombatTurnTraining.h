@@ -62,6 +62,8 @@ public:
 	UPilotDefinition* GetSortiePilot() const;
 	UCombatCommandSet* GetSortieOpponentCommands() const;
 	void RestoreSortieOpponentTactics(bool bAlternate);
+	void RestoreSquadVictories(int64 Count);
+	int64 GetSquadVictories() const { return SquadVictories; }
 
 protected:
 	virtual void BeginPlay() override;
@@ -197,6 +199,7 @@ private:
 	FTimerHandle OpponentActionTimer;
 	bool bSelectingAssembly = false;
 	bool bUseAlternateOpponentTactics = false;
+	int64 SquadVictories = 0;
 	int32 SelectedAssemblyIndex = INDEX_NONE;
 	int32 SelectedMountIndex = INDEX_NONE;
 	TWeakObjectPtr<UResourceInventoryComponent> ObservedPartsStock;

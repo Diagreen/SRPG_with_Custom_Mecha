@@ -20,7 +20,7 @@ public:
 	const UAssemblyDefinition* GetAssembly() const { return Loadout.Get(); }
 	UPilotDefinition* GetPilot() const { return AssignedPilot.Get(); }
 	const UCombatCommandSet* GetOpponentCommands() const { return OpponentCommands.Get(); }
-	bool TryReturn(UWorld& World, const TMap<FName, int32>& Rewards);
+	bool TryReturn(UWorld& World, bool bVictory, const TMap<FName, int32>& VictoryRewards);
 	void CompleteReturn(const FString& Slot);
 
 private:

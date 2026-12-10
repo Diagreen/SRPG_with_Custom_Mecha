@@ -294,7 +294,7 @@ bool ASquadBattle::TryReturnToOutpost()
 	{
 		return false;
 	}
-	if (Sortie->TryReturn(*GetWorld(), Result == ESquadBattleResult::AlliesWin ? VictoryRewards : TMap<FName, int32>()))
+	if (Sortie->TryReturn(*GetWorld(), Result == ESquadBattleResult::AlliesWin, VictoryRewards))
 	{
 		return true;
 	}

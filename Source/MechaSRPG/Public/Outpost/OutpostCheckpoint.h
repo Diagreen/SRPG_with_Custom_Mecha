@@ -33,6 +33,9 @@ public:
 	bool bAlternateOpponentTactics = false;
 
 	UPROPERTY()
+	int64 SquadVictories = 0;
+
+	UPROPERTY()
 	bool bVesselBuilt = false;
 
 	UPROPERTY()
