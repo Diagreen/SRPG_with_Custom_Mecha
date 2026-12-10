@@ -8,6 +8,22 @@ ACombatUnit::ACombatUnit()
 	SetRootComponent(UnitRoot);
 }
 
+void ACombatUnit::BeginTurn(int32 ActionPointBudget)
+{
+	ActionPoints = FMath::Max(0, ActionPointBudget);
+}
+
+bool ACombatUnit::TrySpendActionPoints(int32 Cost)
+{
+	if (Cost < 0 || Cost > ActionPoints)
+	{
+		return false;
+	}
+
+	ActionPoints -= Cost;
+	return true;
+}
+
 void ACombatUnit::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();

@@ -14,6 +14,16 @@ class MECHASRPG_API ACombatUnit : public AActor
 public:
 	ACombatUnit();
 
+	// The turn controller supplies the calculated budget for this unit.
+	void BeginTurn(int32 ActionPointBudget);
+
+	UFUNCTION(BlueprintPure, Category = "Combat|Action Points")
+	int32 GetActionPoints() const { return ActionPoints; }
+
+	// A zero cost succeeds without spending points. Negative costs are invalid.
+	UFUNCTION(BlueprintCallable, Category = "Combat|Action Points")
+	bool TrySpendActionPoints(int32 Cost);
+
 	// Returns false for a part that is not mounted.
 	UFUNCTION(BlueprintPure, Category = "Combat|Parts")
 	bool GetPartHealth(FName PartId, int32& CurrentHP) const;
@@ -41,4 +51,7 @@ private:
 
 	UPROPERTY(Transient)
 	TMap<FName, int32> PartHealth;
+
+	UPROPERTY(Transient)
+	int32 ActionPoints = 0;
 };
