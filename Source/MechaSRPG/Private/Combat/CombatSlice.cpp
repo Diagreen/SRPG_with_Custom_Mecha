@@ -80,14 +80,8 @@ void ACombatSlice::FireSelectedAlly()
 	{
 		return;
 	}
-	const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Shooter->GetEquippedPart(WeaponMount));
-	int32 WeaponHP = 0;
-	const FVector SightOffset(0, 0, 65);
-	const FCollisionQueryParams Query(SCENE_QUERY_STAT(CombatSliceFire), false, Shooter);
-	if (!Weapon || !Shooter->GetPartHealth(WeaponMount, WeaponHP) || WeaponHP <= 0
-		|| FVector::DistSquared(Shooter->GetActorLocation(), Target->GetActorLocation()) > FMath::Square(Weapon->AttackStats.Range)
-		|| GetWorld()->LineTraceTestByChannel(Shooter->GetActorLocation() + SightOffset,
-			Target->GetActorLocation() + SightOffset, ECC_Visibility, Query))
+	const UWeaponPartDefinition* Weapon = FindReadyWeapon(*Shooter, *Target);
+	if (!Weapon)
 	{
 		return;
 	}
@@ -102,6 +96,64 @@ void ACombatSlice::FireSelectedAlly()
 	UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice shot damage=%d ammo=%d moveCm=%.2f"),
 		Damage, Magazine.GetAmmo(), MovementRemainingCm);
 	ShowPhase();
+}
+
+const UWeaponPartDefinition* ACombatSlice::FindReadyWeapon(const ACombatUnit& Shooter, const ACombatUnit& Target) const
+{
+	const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Shooter.GetEquippedPart(WeaponMount));
+	int32 WeaponHP = 0;
+	const FVector SightOffset(0, 0, 65);
+	const FCollisionQueryParams Query(SCENE_QUERY_STAT(CombatSliceFire), false, &Shooter);
+	if (!Weapon || Shooter.IsCombatDisabled() || Target.IsCombatDisabled()
+		|| !Shooter.GetPartHealth(WeaponMount, WeaponHP) || WeaponHP <= 0
+		|| FVector::DistSquared(Shooter.GetActorLocation(), Target.GetActorLocation()) > FMath::Square(Weapon->AttackStats.Range)
+		|| GetWorld()->LineTraceTestByChannel(Shooter.GetActorLocation() + SightOffset,
+			Target.GetActorLocation() + SightOffset, ECC_Visibility, Query))
+	{
+		return nullptr;
+	}
+	return Weapon;
+}
+
+void ACombatSlice::ResolveReactions(ACombatUnit& Mover, const TArray<TObjectPtr<ACombatUnit>>& Opponents)
+{
+	for (ACombatUnit* Shooter : Opponents)
+	{
+		if (Mover.IsCombatDisabled() || !IsValid(Shooter))
+		{
+			continue;
+		}
+		const TWeakObjectPtr<ACombatUnit> ShooterId(Shooter);
+		const UWeaponPartDefinition* Weapon = FindReadyWeapon(*Shooter, Mover);
+		if (!Weapon)
+		{
+			ObservingMovers.Remove(ShooterId);
+			continue;
+		}
+		if (ObservingMovers.Contains(ShooterId))
+		{
+			continue;
+		}
+		ObservingMovers.Add(ShooterId);
+		int32& Count = MovementReactionCounts.FindOrAdd(ShooterId);
+		if (Count >= Weapon->M1ReactionsPerMovement)
+		{
+			continue;
+		}
+		FM1WeaponMagazine& Magazine = Magazines.FindOrAdd(ShooterId, FM1WeaponMagazine(Weapon->M1AmmoCapacity));
+		if (!Magazine.TryFireReaction())
+		{
+			continue;
+		}
+		++Count;
+		const int32 Damage = Mover.ApplyPartDamage(BodyMount, Weapon->AttackStats.Damage);
+		if (Damage > 0)
+		{
+			MovementRemainingCm = FMath::Max(0.0, MovementRemainingCm - Weapon->M1SuppressionCm);
+		}
+		UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice reaction shooter=%s damage=%d ammo=%d remainingCm=%.2f"),
+			*Shooter->GetName(), Damage, Magazine.GetAmmo(), MovementRemainingCm);
+	}
 }
 
 void ACombatSlice::IssueAllyCommand(FKey Key)
@@ -141,6 +193,11 @@ void ACombatSlice::MoveSelectedAlly()
 	}
 	MoveDestination = Hit.ImpactPoint;
 	MoveDestination.Z = Unit->GetActorLocation().Z;
+	if (!IsActorTickEnabled())
+	{
+		MovementReactionCounts.Reset();
+		ObservingMovers.Reset();
+	}
 	SetActorTickEnabled(true);
 }
 
@@ -174,7 +231,9 @@ void ACombatSlice::Tick(float DeltaSeconds)
 		return;
 	}
 	MovementRemainingCm = FMath::Max(0.0, MovementRemainingCm - Distance);
-	if (MovementRemainingCm <= UE_KINDA_SMALL_NUMBER || FVector::DistSquared(Next, MoveDestination) <= 1.0)
+	ResolveReactions(*Unit, Enemies);
+	if (Unit->IsCombatDisabled() || MovementRemainingCm <= UE_KINDA_SMALL_NUMBER
+		|| FVector::DistSquared(Next, MoveDestination) <= 1.0)
 	{
 		StopMovement();
 		ShowPhase();
