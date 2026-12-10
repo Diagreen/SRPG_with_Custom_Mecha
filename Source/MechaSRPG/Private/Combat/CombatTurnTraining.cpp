@@ -10,6 +10,8 @@
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "MechaSRPG.h"
+#include "Production/FactoryStation.h"
+#include "Production/ResourceInventoryComponent.h"
 #include "TimerManager.h"
 #include "Units/PartDamageTarget.h"
 
@@ -35,6 +37,14 @@ void ACombatTurnTraining::BeginPlay()
 	bSelectingAssembly = !PlayerAssemblies.IsEmpty();
 	if (bSelectingAssembly)
 	{
+		if (IsValid(FabricatedPartStock))
+		{
+			ObservedPartsStock = FabricatedPartStock->GetProductionInventory();
+			if (UResourceInventoryComponent* Inventory = ObservedPartsStock.Get())
+			{
+				Inventory->OnStockChanged.AddUObject(this, &ACombatTurnTraining::RefreshFabricatedPartReadout);
+			}
+		}
 		CycleTrainingAssembly(1);
 		RestoreTrainingAssembly();
 	}
@@ -84,13 +94,22 @@ bool ACombatTurnTraining::ShouldStartCombatOnBeginPlay() const
 
 bool ACombatTurnTraining::TrySelectTrainingAssembly(int32 Index)
 {
-	if (!bSelectingAssembly || !IsValid(UnitA) || !PlayerAssemblies.IsValidIndex(Index)
-		|| !UnitA->TryEquipAssembly(PlayerAssemblies[Index]))
+	if (!bSelectingAssembly || !IsValid(UnitA) || !PlayerAssemblies.IsValidIndex(Index))
+	{
+		return false;
+	}
+	UAssemblyDefinition* Assembly = PlayerAssemblies[Index].Get();
+	if (!IsValid(Assembly) || !HasFabricatedParts(*Assembly))
+	{
+		UpdateReadout(TEXT("Required parts unavailable"));
+		return false;
+	}
+	if (!UnitA->TryEquipAssembly(Assembly))
 	{
 		return false;
 	}
 	SelectedAssemblyIndex = Index;
-	SelectedAssembly = PlayerAssemblies[Index];
+	SelectedAssembly = Assembly;
 	SelectedMountIndex = 0;
 	UpdateReadout();
 	return true;
@@ -131,6 +150,11 @@ bool ACombatTurnTraining::TrySelectTrainingPart(FName MountId, UPartDefinition* 
 	Draft->DisplayName = SelectedAssembly->DisplayName;
 	Draft->Mounts = SelectedAssembly->Mounts;
 	Draft->Mounts[MountIndex].Part = Part;
+	if (!HasFabricatedParts(*Draft))
+	{
+		UpdateReadout(TEXT("Produce more matching parts first"));
+		return false;
+	}
 	if (!UnitA->TryEquipAssembly(Draft))
 	{
 		return false;
@@ -176,7 +200,16 @@ void ACombatTurnTraining::CycleTrainingPart(int32 Direction)
 
 bool ACombatTurnTraining::TryBeginTrainingCombat()
 {
-	if (!bSelectingAssembly || !SelectedAssembly || !StartConfiguredCombat())
+	if (!bSelectingAssembly || !SelectedAssembly)
+	{
+		return false;
+	}
+	if (!HasFabricatedParts(*SelectedAssembly))
+	{
+		UpdateReadout(TEXT("Required parts unavailable"));
+		return false;
+	}
+	if (!StartConfiguredCombat())
 	{
 		return false;
 	}
@@ -185,6 +218,32 @@ bool ACombatTurnTraining::TryBeginTrainingCombat()
 	UpdateReadout();
 	ScheduleOpponentAction();
 	return true;
+}
+
+bool ACombatTurnTraining::HasFabricatedParts(const UAssemblyDefinition& Assembly) const
+{
+	const UResourceInventoryComponent* Inventory = ObservedPartsStock.Get();
+	TMap<FName, int32> Required;
+	for (const FAssemblyMount& Mount : Assembly.Mounts)
+	{
+		if (IsValid(Mount.Part) && FabricatedPartIds.Contains(Mount.Part->PartId))
+		{
+			const int32 Count = ++Required.FindOrAdd(Mount.Part->PartId);
+			if (!Inventory || Inventory->GetStock(Mount.Part->PartId) < Count)
+			{
+				return false;
+			}
+		}
+	}
+	return true;
+}
+
+void ACombatTurnTraining::RefreshFabricatedPartReadout()
+{
+	if (bSelectingAssembly)
+	{
+		UpdateReadout();
+	}
 }
 
 void ACombatTurnTraining::RestoreTrainingAssembly()
@@ -204,7 +263,7 @@ void ACombatTurnTraining::RestoreTrainingAssembly()
 				continue;
 			}
 			UAssemblyDefinition* Restored = Save->BuildAssembly(*Preset, AvailableTrainingParts, this);
-			if (Restored && UnitA->TryEquipAssembly(Restored))
+			if (Restored && HasFabricatedParts(*Restored) && UnitA->TryEquipAssembly(Restored))
 			{
 				const int32 MountCount = Preset->Mounts.Num();
 				bool bMatchesPreset = true;
@@ -240,6 +299,10 @@ void ACombatTurnTraining::SaveTrainingAssembly() const
 void ACombatTurnTraining::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	GetWorldTimerManager().ClearTimer(OpponentActionTimer);
+	if (UResourceInventoryComponent* Inventory = ObservedPartsStock.Get())
+	{
+		Inventory->OnStockChanged.RemoveAll(this);
+	}
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -531,9 +594,21 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 		}
 		const bool bCustomized = Choice && PlayerAssemblies.IsValidIndex(SelectedAssemblyIndex)
 			&& Choice != PlayerAssemblies[SelectedAssemblyIndex].Get();
+		FString Supply;
+		if (const UResourceInventoryComponent* Inventory = ObservedPartsStock.Get())
+		{
+			for (FName PartId : FabricatedPartIds)
+			{
+				Supply += FString::Printf(TEXT("\nStock %s: %d"), *PartId.ToString(), Inventory->GetStock(PartId));
+			}
+		}
+		if (*Feedback)
+		{
+			Supply += FString::Printf(TEXT("\n%s"), Feedback);
+		}
 		Readout->SetText(FText::FromString(FString::Printf(
-			TEXT("Loadout: %s%s%s\n[Left/Right] Preset  [Up/Down] Slot\n[, / .] Part  [Enter] Deploy"),
-			*Name, bCustomized ? TEXT(" (custom)") : TEXT(""), *MountText)));
+			TEXT("Loadout: %s%s%s\n[Left/Right] Preset  [Up/Down] Slot\n[, / .] Part  [Enter] Deploy%s"),
+			*Name, bCustomized ? TEXT(" (custom)") : TEXT(""), *MountText, *Supply)));
 		return;
 	}
 	if (Winner)

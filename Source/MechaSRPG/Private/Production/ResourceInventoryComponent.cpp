@@ -26,6 +26,7 @@ bool UResourceInventoryComponent::TryExchange(const TMap<FName, int32>& Inputs, 
 		return false;
 	}
 	Stock = MoveTemp(Candidate);
+	OnStockChanged.Broadcast();
 	return true;
 }
 

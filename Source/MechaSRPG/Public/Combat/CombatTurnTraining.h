@@ -5,9 +5,11 @@
 #include "CombatTurnTraining.generated.h"
 
 class APartDamageTarget;
+class AFactoryStation;
 class UAssemblyDefinition;
 class UCurveFloat;
 class UPartDefinition;
+class UResourceInventoryComponent;
 class UTextRenderComponent;
 
 UENUM(BlueprintType)
@@ -68,6 +70,8 @@ private:
 	void CycleTrainingPart(int32 Direction);
 	void RestoreTrainingAssembly();
 	void SaveTrainingAssembly() const;
+	bool HasFabricatedParts(const UAssemblyDefinition& Assembly) const;
+	void RefreshFabricatedPartReadout();
 	APartDamageTarget* GetOpponent(const ACombatUnit* Unit) const;
 	void AttackLeft();
 	void AttackRight();
@@ -95,6 +99,12 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")
 	FString LoadoutSaveSlot;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")
+	TObjectPtr<AFactoryStation> FabricatedPartStock;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")
+	TArray<FName> FabricatedPartIds;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UAssemblyDefinition> SelectedAssembly;
@@ -147,4 +157,5 @@ private:
 	bool bSelectingAssembly = false;
 	int32 SelectedAssemblyIndex = INDEX_NONE;
 	int32 SelectedMountIndex = INDEX_NONE;
+	TWeakObjectPtr<UResourceInventoryComponent> ObservedPartsStock;
 };

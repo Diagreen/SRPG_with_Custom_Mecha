@@ -3,6 +3,8 @@
 #include "Components/ActorComponent.h"
 #include "ResourceInventoryComponent.generated.h"
 
+DECLARE_MULTICAST_DELEGATE(FResourceStockChangedSignature);
+
 UCLASS(ClassGroup = (Production), meta = (BlueprintSpawnableComponent))
 class MECHASRPG_API UResourceInventoryComponent : public UActorComponent
 {
@@ -17,6 +19,8 @@ public:
 	// Applies all inputs and outputs together, or leaves stock unchanged.
 	UFUNCTION(BlueprintCallable, Category = "Production|Inventory")
 	bool TryExchange(const TMap<FName, int32>& Inputs, const TMap<FName, int32>& Outputs);
+
+	FResourceStockChangedSignature OnStockChanged;
 
 protected:
 	virtual void BeginPlay() override;

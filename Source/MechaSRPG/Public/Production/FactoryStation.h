@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Engine/TimerHandle.h"
 #include "GameFramework/Actor.h"
+#include "InputCoreTypes.h"
 #include "FactoryStation.generated.h"
 
 class UProductionRecipe;
@@ -27,6 +28,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Production")
 	bool IsProducing() const;
 
+	UFUNCTION(BlueprintPure, Category = "Production")
+	UResourceInventoryComponent* GetProductionInventory() const;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -36,6 +40,7 @@ private:
 	void CompleteCycle();
 	void ToggleProduction();
 	void UpdateReadout(const TCHAR* Status);
+	void RefreshReadout();
 
 	UPROPERTY(VisibleAnywhere, Category = "Production")
 	TObjectPtr<UResourceInventoryComponent> Inventory;
@@ -49,8 +54,17 @@ private:
 	UPROPERTY(EditInstanceOnly, Category = "Production")
 	TObjectPtr<UProductionRecipe> Recipe;
 
+	// Other stations may use this station's owned stock instead of their own.
+	UPROPERTY(EditInstanceOnly, Category = "Production")
+	TObjectPtr<AFactoryStation> StockSource;
+
+	UPROPERTY(EditInstanceOnly, Category = "Production")
+	FKey ToggleKey = EKeys::E;
+
 	UPROPERTY(EditInstanceOnly, Category = "Production")
 	bool bRepeatProduction = true;
 
 	FTimerHandle CycleTimer;
+	TWeakObjectPtr<UResourceInventoryComponent> ObservedInventory;
+	FString ProductionStatus;
 };

@@ -30,14 +30,19 @@ AFactoryStation::AFactoryStation()
 void AFactoryStation::BeginPlay()
 {
 	Super::BeginPlay();
+	ObservedInventory = GetProductionInventory();
+	if (UResourceInventoryComponent* Source = ObservedInventory.Get())
+	{
+		Source->OnStockChanged.AddUObject(this, &AFactoryStation::RefreshReadout);
+	}
 	UpdateReadout(TEXT("Idle"));
 	APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	if (Player && Player->IsLocalController())
 	{
 		EnableInput(Player);
-		if (InputComponent)
+		if (InputComponent && ToggleKey.IsValid())
 		{
-			InputComponent->BindKey(EKeys::E, IE_Pressed, this, &AFactoryStation::ToggleProduction);
+			InputComponent->BindKey(ToggleKey, IE_Pressed, this, &AFactoryStation::ToggleProduction);
 		}
 	}
 }
@@ -45,7 +50,20 @@ void AFactoryStation::BeginPlay()
 void AFactoryStation::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	GetWorldTimerManager().ClearTimer(CycleTimer);
+	if (UResourceInventoryComponent* Source = ObservedInventory.Get())
+	{
+		Source->OnStockChanged.RemoveAll(this);
+	}
 	Super::EndPlay(EndPlayReason);
+}
+
+UResourceInventoryComponent* AFactoryStation::GetProductionInventory() const
+{
+	if (!StockSource)
+	{
+		return Inventory.Get();
+	}
+	return IsValid(StockSource) && StockSource->GetWorld() == GetWorld() ? StockSource->Inventory.Get() : nullptr;
 }
 
 bool AFactoryStation::IsProducing() const
@@ -72,7 +90,8 @@ bool AFactoryStation::QueueCycle()
 		UpdateReadout(TEXT("No valid recipe"));
 		return false;
 	}
-	if (!Inventory->CanExchange(Recipe->Inputs, Recipe->Outputs))
+	const UResourceInventoryComponent* Source = GetProductionInventory();
+	if (!Source || !Source->CanExchange(Recipe->Inputs, Recipe->Outputs))
 	{
 		UpdateReadout(TEXT("Cannot produce with current stock"));
 		return false;
@@ -84,7 +103,8 @@ bool AFactoryStation::QueueCycle()
 
 void AFactoryStation::CompleteCycle()
 {
-	if (!IsValid(Recipe) || !Inventory->TryExchange(Recipe->Inputs, Recipe->Outputs))
+	UResourceInventoryComponent* Source = GetProductionInventory();
+	if (!IsValid(Recipe) || !Source || !Source->TryExchange(Recipe->Inputs, Recipe->Outputs))
 	{
 		UpdateReadout(TEXT("Production stopped: stock changed"));
 		return;
@@ -113,9 +133,20 @@ void AFactoryStation::ToggleProduction()
 
 void AFactoryStation::UpdateReadout(const TCHAR* Status)
 {
-	FString Text = FString::Printf(TEXT("%s\n%s  |  [E] Start / Stop"),
-		Recipe ? *Recipe->DisplayName.ToString() : TEXT("Factory"), Status);
-	if (Recipe)
+	ProductionStatus = Status;
+	RefreshReadout();
+}
+
+void AFactoryStation::RefreshReadout()
+{
+	FString Text = FString::Printf(TEXT("%s\n%s"),
+		Recipe ? *Recipe->DisplayName.ToString() : TEXT("Factory"), *ProductionStatus);
+	if (ToggleKey.IsValid())
+	{
+		Text += FString::Printf(TEXT("  |  [%s] Start / Stop"), *ToggleKey.GetDisplayName().ToString());
+	}
+	const UResourceInventoryComponent* Source = GetProductionInventory();
+	if (Recipe && Source)
 	{
 		TSet<FName> Resources;
 		for (const TPair<FName, int32>& Entry : Recipe->Inputs)
@@ -130,7 +161,7 @@ void AFactoryStation::UpdateReadout(const TCHAR* Status)
 		SortedResources.Sort(FNameLexicalLess());
 		for (const FName Resource : SortedResources)
 		{
-			Text += FString::Printf(TEXT("\n%s: %d"), *Resource.ToString(), Inventory->GetStock(Resource));
+			Text += FString::Printf(TEXT("\n%s: %d"), *Resource.ToString(), Source->GetStock(Resource));
 		}
 	}
 	Readout->SetText(FText::FromString(Text));
