@@ -7,6 +7,7 @@
 class AFactoryConstructionSite;
 class AFactoryStation;
 class AOutpostSurveyDock;
+class ACombatTurnTraining;
 
 UCLASS()
 class MECHASRPG_API UOutpostCheckpointSave : public USaveGame
@@ -28,6 +29,9 @@ public:
 
 	UPROPERTY()
 	bool bRegionDeveloped = false;
+
+	UPROPERTY()
+	TArray<uint8> LoadoutData;
 };
 
 UCLASS()
@@ -59,4 +63,7 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Outpost")
 	TObjectPtr<AOutpostSurveyDock> SurveyDock;
+
+	UPROPERTY(EditInstanceOnly, Category = "Outpost")
+	TObjectPtr<ACombatTurnTraining> Training;
 };

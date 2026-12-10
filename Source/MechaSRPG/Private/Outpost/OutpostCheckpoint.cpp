@@ -1,4 +1,6 @@
 #include "Outpost/OutpostCheckpoint.h"
+#include "Assembly/AssemblyLoadoutSave.h"
+#include "Combat/CombatTurnTraining.h"
 #include "Components/InputComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -54,6 +56,14 @@ bool AOutpostCheckpoint::TrySaveCheckpoint()
 	Save->bVesselBuilt = SurveyDock->HasBuiltVessel();
 	Save->bRegionSurveyed = SurveyDock->HasSurveyedRegion();
 	Save->bRegionDeveloped = SurveyDock->HasDevelopedRegion();
+	if (IsValid(Training))
+	{
+		UAssemblyLoadoutSave* Loadout = NewObject<UAssemblyLoadoutSave>();
+		if (!Training->CaptureTrainingLoadout(*Loadout) || !UGameplayStatics::SaveGameToMemory(Loadout, Save->LoadoutData))
+		{
+			return false;
+		}
+	}
 	return UGameplayStatics::SaveGameToSlot(Save, SaveSlot, 0);
 }
 
@@ -81,7 +91,19 @@ bool AOutpostCheckpoint::RestoreCheckpoint()
 		return false;
 	}
 	SurveyDock->RestoreProgress(Save->bVesselBuilt, Save->bRegionSurveyed, Save->bRegionDeveloped);
-	return Inventory->RestoreStock(Save->Stock);
+	if (!Inventory->RestoreStock(Save->Stock))
+	{
+		return false;
+	}
+	if (IsValid(Training) && !Save->LoadoutData.IsEmpty())
+	{
+		const UAssemblyLoadoutSave* Loadout = Cast<UAssemblyLoadoutSave>(UGameplayStatics::LoadGameFromMemory(Save->LoadoutData));
+		if (!Loadout || !Training->TryRestoreTrainingLoadout(*Loadout))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Outpost checkpoint %s restored with default loadout"), *SaveSlot);
+		}
+	}
+	return true;
 }
 
 void AOutpostCheckpoint::SaveFromInput()
@@ -90,6 +112,6 @@ void AOutpostCheckpoint::SaveFromInput()
 	if (GEngine)
 	{
 		GEngine->AddOnScreenDebugMessage(INDEX_NONE, 3.0f, bSaved ? FColor::Green : FColor::Yellow,
-			bSaved ? TEXT("Outpost checkpoint saved") : TEXT("Outpost checkpoint unavailable. Finish any survey delivery and try again."));
+			bSaved ? TEXT("Outpost checkpoint saved") : TEXT("Outpost checkpoint unavailable. Finish any survey delivery and select a valid loadout."));
 	}
 }

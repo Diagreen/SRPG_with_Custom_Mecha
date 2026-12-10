@@ -7,6 +7,7 @@
 class APartDamageTarget;
 class AFactoryStation;
 class UAssemblyDefinition;
+class UAssemblyLoadoutSave;
 class UCurveFloat;
 class UPartDefinition;
 class UResourceInventoryComponent;
@@ -52,6 +53,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Training|Assembly")
 	bool TryBeginTrainingCombat();
+
+	bool CaptureTrainingLoadout(UAssemblyLoadoutSave& Save) const;
+	bool TryRestoreTrainingLoadout(const UAssemblyLoadoutSave& Save);
 
 protected:
 	virtual void BeginPlay() override;

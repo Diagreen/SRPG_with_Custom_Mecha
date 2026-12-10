@@ -253,33 +253,49 @@ void ACombatTurnTraining::RestoreTrainingAssembly()
 		return;
 	}
 	const UAssemblyLoadoutSave* Save = Cast<UAssemblyLoadoutSave>(UGameplayStatics::LoadGameFromSlot(LoadoutSaveSlot, 0));
-	if (Save)
+	if (!Save || !TryRestoreTrainingLoadout(*Save))
 	{
-		for (int32 Index = 0; Index < PlayerAssemblies.Num(); ++Index)
-		{
-			const UAssemblyDefinition* Preset = PlayerAssemblies[Index].Get();
-			if (!IsValid(Preset) || !Save->MatchesPreset(*Preset))
-			{
-				continue;
-			}
-			UAssemblyDefinition* Restored = Save->BuildAssembly(*Preset, AvailableTrainingParts, this);
-			if (Restored && HasFabricatedParts(*Restored) && UnitA->TryEquipAssembly(Restored))
-			{
-				const int32 MountCount = Preset->Mounts.Num();
-				bool bMatchesPreset = true;
-				for (int32 MountIndex = 0; MountIndex < MountCount; ++MountIndex)
-				{
-					bMatchesPreset &= Preset->Mounts[MountIndex].Part == Restored->Mounts[MountIndex].Part;
-				}
-				SelectedAssemblyIndex = Index;
-				SelectedAssembly = bMatchesPreset ? PlayerAssemblies[Index].Get() : Restored;
-				SelectedMountIndex = 0;
-				return;
-			}
-			break;
-		}
+		UE_LOG(LogMechaSRPG, Warning, TEXT("Saved training loadout '%s' is unavailable. Keeping the default loadout."), *LoadoutSaveSlot);
 	}
-	UE_LOG(LogMechaSRPG, Warning, TEXT("Saved training loadout '%s' is unavailable. Keeping the default loadout."), *LoadoutSaveSlot);
+}
+
+bool ACombatTurnTraining::TryRestoreTrainingLoadout(const UAssemblyLoadoutSave& Save)
+{
+	if (!bSelectingAssembly || !IsValid(UnitA))
+	{
+		return false;
+	}
+	for (int32 Index = 0; Index < PlayerAssemblies.Num(); ++Index)
+	{
+		const UAssemblyDefinition* Preset = PlayerAssemblies[Index].Get();
+		if (!IsValid(Preset) || !Save.MatchesPreset(*Preset))
+		{
+			continue;
+		}
+		UAssemblyDefinition* Restored = Save.BuildAssembly(*Preset, AvailableTrainingParts, this);
+		if (!Restored || !HasFabricatedParts(*Restored) || !UnitA->TryEquipAssembly(Restored))
+		{
+			return false;
+		}
+		bool bMatchesPreset = true;
+		for (int32 MountIndex = 0; MountIndex < Preset->Mounts.Num(); ++MountIndex)
+		{
+			bMatchesPreset &= Preset->Mounts[MountIndex].Part == Restored->Mounts[MountIndex].Part;
+		}
+		SelectedAssemblyIndex = Index;
+		SelectedAssembly = bMatchesPreset ? PlayerAssemblies[Index].Get() : Restored;
+		SelectedMountIndex = 0;
+		UpdateReadout();
+		return true;
+	}
+	return false;
+}
+
+bool ACombatTurnTraining::CaptureTrainingLoadout(UAssemblyLoadoutSave& Save) const
+{
+	const UAssemblyDefinition* Preset = PlayerAssemblies.IsValidIndex(SelectedAssemblyIndex)
+		? PlayerAssemblies[SelectedAssemblyIndex].Get() : nullptr;
+	return IsValid(Preset) && IsValid(SelectedAssembly) && Save.Capture(*Preset, *SelectedAssembly);
 }
 
 void ACombatTurnTraining::SaveTrainingAssembly() const
@@ -288,9 +304,8 @@ void ACombatTurnTraining::SaveTrainingAssembly() const
 	{
 		return;
 	}
-	const UAssemblyDefinition* Preset = PlayerAssemblies[SelectedAssemblyIndex].Get();
 	UAssemblyLoadoutSave* Save = NewObject<UAssemblyLoadoutSave>();
-	if (!IsValid(Preset) || !Save->Capture(*Preset, *SelectedAssembly) || !UGameplayStatics::SaveGameToSlot(Save, LoadoutSaveSlot, 0))
+	if (!CaptureTrainingLoadout(*Save) || !UGameplayStatics::SaveGameToSlot(Save, LoadoutSaveSlot, 0))
 	{
 		UE_LOG(LogMechaSRPG, Warning, TEXT("Could not save training loadout '%s'."), *LoadoutSaveSlot);
 	}
