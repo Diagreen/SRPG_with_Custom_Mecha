@@ -85,6 +85,9 @@ bool FConveyorBackpressureTest::RunTest(const FString& Parameters)
 		}
 	}
 	TestEqual(TEXT("Misaligned neighbor receives nothing"), Belt.GetItem(East, 0), NAME_None);
+	TestTrue(TEXT("Facing the wrong neighbor reports an open connection"),
+		Belt.GetOutputState(Entry) == EConveyorOutputState::Unconnected);
+	TestTrue(TEXT("An unconnected straight end can be used as a facility port"), Belt.IsExternalPort(Entry, false));
 	TestFalse(TEXT("Full destination refuses the output"), Belt.TryUnloadInto(Entry, *Warehouse));
 	TestEqual(TEXT("Rejected output leaves the item in place"), Belt.GetItem(Entry, 3), Ore);
 	TestFalse(TEXT("A full input refuses another item"), Belt.TryLoadFrom(Entry, Ore, *Mine));
@@ -93,6 +96,20 @@ bool FConveyorBackpressureTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Output resumes after capacity becomes available"), Belt.TryUnloadInto(Entry, *Warehouse));
 	Belt.Advance();
 	TestEqual(TEXT("The next item advances into the free exit"), Belt.GetItem(Entry, 3), Ore);
+
+	FConveyorNetwork Connected;
+	Mine->TryExchange({}, {{Ore, 10}});
+	Connected.AddCell(Entry, East, East);
+	Connected.AddCell(East, East, East);
+	TestFalse(TEXT("Internal exit is not an external port"), Connected.IsExternalPort(Entry, false));
+	TestTrue(TEXT("Empty connected route is clear"), Connected.GetOutputState(Entry) == EConveyorOutputState::Clear);
+	for (int32 Tick = 0; Tick < 30; ++Tick)
+	{
+		Connected.TryLoadFrom(Entry, Ore, *Mine);
+		Connected.Advance();
+	}
+	TestTrue(TEXT("Downstream congestion is distinct from disconnection"),
+		Connected.GetOutputState(Entry) == EConveyorOutputState::Blocked);
 	return true;
 }
 
@@ -143,6 +160,8 @@ bool FConveyorJunctionTest::RunTest(const FString& Parameters)
 		}
 	}
 	BlockedSplit.AddCell(Junction, East, East, FIntPoint::ZeroValue, North);
+	TestTrue(TEXT("An open branch does not hide the other arm's disconnection"),
+		BlockedSplit.GetOutputState(Junction) == EConveyorOutputState::PartiallyConnected);
 	BlockedSplit.AddCell(North, North, North);
 	for (int32 Tick = 0; Tick < 20; ++Tick)
 	{

@@ -45,7 +45,9 @@ protected:
 
 private:
 	void AdvanceLine();
-	void UpdateItems();
+	bool UpdateItems();
+	void UpdateDiagnostics(const UResourceInventoryComponent* Supply, const UResourceInventoryComponent* Delivery,
+		bool bHasItems);
 	FVector CellCenter(FIntPoint Cell) const;
 	UResourceInventoryComponent* FindPortInventory(AActor* Facility, FIntPoint Cell, bool bSupply) const;
 
@@ -57,6 +59,15 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "Conveyor")
 	TObjectPtr<UTextRenderComponent> Readout;
+
+	UPROPERTY(VisibleAnywhere, Category = "Conveyor")
+	TObjectPtr<UTextRenderComponent> InputWarning;
+
+	UPROPERTY(VisibleAnywhere, Category = "Conveyor")
+	TObjectPtr<UTextRenderComponent> OutputWarning;
+
+	UPROPERTY(VisibleAnywhere, Category = "Conveyor")
+	TObjectPtr<UTextRenderComponent> BeltWarning;
 
 	UPROPERTY(EditInstanceOnly, Category = "Conveyor")
 	TArray<FConveyorCellPlacement> Layout;
@@ -81,4 +92,6 @@ private:
 
 	FTimerHandle ConveyorTimer;
 	FConveyorNetwork Network;
+	TSet<FIntPoint> PreviouslyBlocked;
+	bool bInputEmptyLastStep = false;
 };

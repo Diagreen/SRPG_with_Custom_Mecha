@@ -80,18 +80,19 @@ int32 FConveyorNetwork::ChooseOutput(FIntPoint Location, const FCell& Source) co
 	return INDEX_NONE;
 }
 
-bool FConveyorNetwork::HasDownstream(FIntPoint Location, const FCell& Source) const
+int32 FConveyorNetwork::CountDownstream(FIntPoint Location, const FCell& Source) const
 {
+	int32 Connected = 0;
 	for (int32 Index = 0; Index < Source.OutputCount; ++Index)
 	{
 		const FIntPoint Direction = Source.Outgoing[Index];
 		const FCell* Destination = Cells.Find(Location + Direction);
 		if (Destination && Destination->InputIndex(Direction) != INDEX_NONE)
 		{
-			return true;
+			++Connected;
 		}
 	}
-	return false;
+	return Connected;
 }
 
 bool FConveyorNetwork::HasUpstream(FIntPoint Location, const FCell& Destination) const
@@ -130,7 +131,7 @@ bool FConveyorNetwork::TryUnloadInto(FIntPoint Location, UResourceInventoryCompo
 {
 	FCell* Cell = Cells.Find(Location);
 	if (bExchangingWithPort || !Cell || Cell->OutputCount != 1
-		|| Cell->Items[SlotsPerCell - 1].Resource.IsNone() || HasDownstream(Location, *Cell))
+		|| Cell->Items[SlotsPerCell - 1].Resource.IsNone() || CountDownstream(Location, *Cell) != 0)
 	{
 		return false;
 	}
@@ -223,4 +224,27 @@ FIntPoint FConveyorNetwork::GetItemDirection(FIntPoint Location, int32 Slot) con
 	}
 	const int32 Output = ChooseOutput(Location, *Cell);
 	return Cell->Outgoing[Output == INDEX_NONE ? Cell->PreferredOutput : Output];
+}
+
+bool FConveyorNetwork::IsExternalPort(FIntPoint Location, bool bSupply) const
+{
+	const FCell* Cell = Cells.Find(Location);
+	return Cell && (bSupply ? Cell->InputCount == 1 && !HasUpstream(Location, *Cell)
+		: Cell->OutputCount == 1 && CountDownstream(Location, *Cell) == 0);
+}
+
+EConveyorOutputState FConveyorNetwork::GetOutputState(FIntPoint Location) const
+{
+	const FCell* Cell = Cells.Find(Location);
+	const int32 Connected = Cell ? CountDownstream(Location, *Cell) : 0;
+	if (Connected == 0)
+	{
+		return EConveyorOutputState::Unconnected;
+	}
+	if (Connected < Cell->OutputCount)
+	{
+		return EConveyorOutputState::PartiallyConnected;
+	}
+	return !Cell->Items[SlotsPerCell - 1].Resource.IsNone() && ChooseOutput(Location, *Cell) == INDEX_NONE
+		? EConveyorOutputState::Blocked : EConveyorOutputState::Clear;
 }

@@ -10,6 +10,23 @@ namespace
 {
 	constexpr double CellSize = 120.0;
 	constexpr double ItemHeight = 27.0;
+
+	void ShowWarning(UTextRenderComponent& Label, const TCHAR* Message, const FVector& Location, FColor Color)
+	{
+		const bool bWasVisible = Label.IsVisible();
+		Label.SetVisibility(Message != nullptr);
+		if (Message)
+		{
+			Label.SetRelativeLocation(Location);
+			Label.SetTextRenderColor(Color);
+			if (!bWasVisible || Label.Text.ToString() != Message)
+			{
+				Label.SetText(FText::FromString(Message));
+				UE_LOG(LogMechaSRPG, Display, TEXT("Conveyor diagnostic: %s at %s"), Message,
+					*Label.GetComponentLocation().ToCompactString());
+			}
+		}
+	}
 }
 
 AConveyorLine::AConveyorLine()
@@ -28,6 +45,17 @@ AConveyorLine::AConveyorLine()
 	Readout->SetRelativeLocation(FVector(0, 0, 165));
 	Readout->SetHorizontalAlignment(EHTA_Center);
 	Readout->SetWorldSize(18.0f);
+
+	InputWarning = CreateDefaultSubobject<UTextRenderComponent>(TEXT("InputWarning"));
+	OutputWarning = CreateDefaultSubobject<UTextRenderComponent>(TEXT("OutputWarning"));
+	BeltWarning = CreateDefaultSubobject<UTextRenderComponent>(TEXT("BeltWarning"));
+	for (UTextRenderComponent* Warning : {InputWarning.Get(), OutputWarning.Get(), BeltWarning.Get()})
+	{
+		Warning->SetupAttachment(RootComponent);
+		Warning->SetHorizontalAlignment(EHTA_Center);
+		Warning->SetWorldSize(24.0f);
+		Warning->SetVisibility(false);
+	}
 }
 
 void AConveyorLine::OnConstruction(const FTransform& Transform)
@@ -72,13 +100,12 @@ void AConveyorLine::AdvanceLine()
 	{
 		Network.TryLoadFrom(EntryCell, Resource, *Supply);
 	}
-	UpdateItems();
+	const bool bHasItems = UpdateItems();
 
 	const int32 InputStock = Supply ? Supply->GetStock(Resource) : 0;
 	const int32 OutputStock = Delivery ? Delivery->GetStock(Resource) : 0;
-	const FString Status = Supply && Delivery ? FString::Printf(TEXT("Supply %d | Delivered %d"), InputStock, OutputStock)
-		: TEXT("Disconnected facility port");
-	Readout->SetText(FText::FromString(Status));
+	Readout->SetText(FText::FromString(FString::Printf(TEXT("Source stock %d | Destination stock %d"), InputStock, OutputStock)));
+	UpdateDiagnostics(Supply, Delivery, bHasItems);
 	if (bDelivered)
 	{
 		UE_LOG(LogMechaSRPG, Display, TEXT("Conveyor delivered resource=%s stock=%d"), *Resource.ToString(), OutputStock);
@@ -87,7 +114,7 @@ void AConveyorLine::AdvanceLine()
 
 UResourceInventoryComponent* AConveyorLine::FindPortInventory(AActor* Facility, FIntPoint Cell, bool bSupply) const
 {
-	if (!IsValid(Facility))
+	if (!IsValid(Facility) || !Network.IsExternalPort(Cell, bSupply))
 	{
 		return nullptr;
 	}
@@ -112,12 +139,66 @@ UResourceInventoryComponent* AConveyorLine::FindPortInventory(AActor* Facility, 
 	return Facility->FindComponentByClass<UResourceInventoryComponent>();
 }
 
+void AConveyorLine::UpdateDiagnostics(const UResourceInventoryComponent* Supply, const UResourceInventoryComponent* Delivery,
+	bool bHasItems)
+{
+	const FColor Disconnected(255, 100, 95);
+	const FColor Waiting(255, 197, 92);
+	const FVector MarkerHeight(0, 0, 95);
+
+	const bool bInputEmpty = Supply && Supply->GetStock(Resource) <= 0 && !bHasItems;
+	const TCHAR* InputIssue = !Supply ? TEXT("Input port disconnected")
+		: bInputEmpty && bInputEmptyLastStep ? TEXT("Waiting for material") : nullptr;
+	bInputEmptyLastStep = bInputEmpty;
+	ShowWarning(*InputWarning, InputIssue, CellCenter(EntryCell) + MarkerHeight, Supply ? Waiting : Disconnected);
+
+	const FName ExitItem = Network.GetItem(ExitCell, FConveyorNetwork::SlotsPerCell - 1);
+	const TCHAR* OutputIssue = !Delivery ? TEXT("Output port disconnected")
+		: !ExitItem.IsNone() && !Delivery->CanExchange({}, {{ExitItem, 1}}) ? TEXT("Output full") : nullptr;
+	const FVector OutputHeight = EntryCell == ExitCell ? FVector(0, 0, 135) : MarkerHeight;
+	ShowWarning(*OutputWarning, OutputIssue, CellCenter(ExitCell) + OutputHeight, Delivery ? Waiting : Disconnected);
+
+	const TCHAR* BeltIssue = nullptr;
+	FVector BeltIssueLocation = FVector::ZeroVector;
+	FColor BeltIssueColor = Waiting;
+	TSet<FIntPoint> BlockedNow;
+	for (int32 Index = Layout.Num() - 1; Index >= 0; --Index)
+	{
+		const FIntPoint Cell = Layout[Index].Cell;
+		if (Cell == ExitCell)
+		{
+			continue;
+		}
+		const EConveyorOutputState State = Network.GetOutputState(Cell);
+		if (State == EConveyorOutputState::Blocked)
+		{
+			BlockedNow.Add(Cell);
+		}
+		const bool bDisconnected = State == EConveyorOutputState::Unconnected
+			|| State == EConveyorOutputState::PartiallyConnected;
+		if (bDisconnected && BeltIssueColor != Disconnected)
+		{
+			BeltIssue = State == EConveyorOutputState::PartiallyConnected
+				? TEXT("Branch disconnected") : TEXT("Belt output disconnected");
+			BeltIssueLocation = CellCenter(Cell) + FVector(0, 0, 65);
+			BeltIssueColor = Disconnected;
+		}
+		else if (!BeltIssue && State == EConveyorOutputState::Blocked && PreviouslyBlocked.Contains(Cell))
+		{
+			BeltIssue = TEXT("Belt backed up");
+			BeltIssueLocation = CellCenter(Cell) + FVector(0, 0, 65);
+		}
+	}
+	PreviouslyBlocked = MoveTemp(BlockedNow);
+	ShowWarning(*BeltWarning, BeltIssue, BeltIssueLocation, BeltIssueColor);
+}
+
 FVector AConveyorLine::CellCenter(FIntPoint Cell) const
 {
 	return FVector(Cell.X * CellSize, Cell.Y * CellSize, 0.0);
 }
 
-void AConveyorLine::UpdateItems()
+bool AConveyorLine::UpdateItems()
 {
 	TArray<FTransform> Transforms;
 	for (const FConveyorCellPlacement& Tile : Layout)
@@ -136,4 +217,5 @@ void AConveyorLine::UpdateItems()
 	}
 	ItemMesh->ClearInstances();
 	ItemMesh->AddInstances(Transforms, false, false, false);
+	return !Transforms.IsEmpty();
 }
