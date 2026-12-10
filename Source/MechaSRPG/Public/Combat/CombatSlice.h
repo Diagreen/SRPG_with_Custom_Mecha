@@ -9,6 +9,7 @@
 class UTextRenderComponent;
 class ACombatUnit;
 class UWeaponPartDefinition;
+class UM1CommandSet;
 struct FKey;
 
 UCLASS()
@@ -34,7 +35,12 @@ private:
 	void ResolveReactions(ACombatUnit& Mover, const TArray<TObjectPtr<ACombatUnit>>& Opponents);
 	int32 ResolveShotDamage(const ACombatUnit& Shooter, ACombatUnit& Target, const UWeaponPartDefinition& Weapon) const;
 	void StopMovement();
-	void CompleteAutomaticPhase(EFactionTurnPhase ExpectedPhase, int32 ExpectedTurn);
+	void BeginAutomaticPhase();
+	void RunNextAutomaticUnit();
+	void FinishAutomaticUnit();
+	void ScheduleAutomaticUnit();
+	ACombatUnit* FindAutomaticTarget(const ACombatUnit& Unit, bool bRequireShot) const;
+	const TArray<TObjectPtr<ACombatUnit>>& GetAutomaticOpponents() const;
 	void ShowPhase();
 
 	UPROPERTY(VisibleAnywhere, Category = "Combat Slice")
@@ -51,6 +57,15 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Combat Slice")
 	TArray<TObjectPtr<ACombatUnit>> Enemies;
+
+	UPROPERTY(EditInstanceOnly, Category = "Combat Slice")
+	TObjectPtr<UM1CommandSet> AllyCommands;
+
+	UPROPERTY(EditInstanceOnly, Category = "Combat Slice")
+	TObjectPtr<UM1CommandSet> EnemyCommands;
+
+	UPROPERTY(EditInstanceOnly, Category = "Combat Slice", meta = (ClampMin = "0.01", ClampMax = "1"))
+	float AutomaticAllyEffectiveness = 0.8f;
 
 	UPROPERTY(EditInstanceOnly, Category = "Combat Slice", meta = (ClampMin = "1"))
 	float BaseMovementCm = 600.0f;
@@ -70,6 +85,10 @@ private:
 	FFactionTurnState Turns;
 	FTimerHandle PhaseTimer;
 	TWeakObjectPtr<ACombatUnit> SelectedAlly;
+	TWeakObjectPtr<ACombatUnit> AutomaticUnit;
+	TArray<TWeakObjectPtr<ACombatUnit>> AutomaticQueue;
+	int32 AutomaticIndex = 0;
+	TSet<TWeakObjectPtr<ACombatUnit>> HoldingUnits;
 	FVector MoveDestination = FVector::ZeroVector;
 	double MovementRemainingCm = 0.0;
 	int32 SelectedEnemyIndex = 0;

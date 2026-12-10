@@ -20,6 +20,7 @@ public:
 	bool TryIssueAllyCommand(FName UnitId);
 	double GetRemainingCommandPoints() const { return RemainingCommandPoints; }
 	double GetCommandedMovementMultiplier(FName UnitId) const;
+	bool HasIssuedCommand(FName UnitId) const { return AllyCommands.Contains(UnitId); }
 
 	EFactionTurnPhase GetPhase() const { return Phase; }
 	int32 GetTurnNumber() const { return TurnNumber; }

@@ -2,6 +2,7 @@
 
 #include "Assembly/WeaponPartDefinition.h"
 #include "Combat/M1Ballistics.h"
+#include "Combat/Chunks/M1CommandSet.h"
 #include "Components/InputComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/World.h"
@@ -148,7 +149,12 @@ int32 ACombatSlice::ResolveShotDamage(const ACombatUnit& Shooter, ACombatUnit& T
 	const double Chance = M1Ballistics::HitChance(Weapon.M1BaseHitChance,
 		Target.GetActorLocation().Z - Shooter.GetActorLocation().Z, UphillPenaltyPerMeter,
 		DownhillBonusPerMeter, Weapon.bM1IndirectFire);
-	return FMath::FRand() < Chance ? Target.ApplyPartDamage(BodyMount, Weapon.AttackStats.Damage) : 0;
+	const bool bAutomaticShooter = Allies.Contains(&Shooter) && !Turns.HasIssuedCommand(Shooter.GetFName());
+	const bool bAutomaticTarget = Allies.Contains(&Target) && !Turns.HasIssuedCommand(Target.GetFName());
+	const double Effectiveness = FMath::Clamp<double>(AutomaticAllyEffectiveness, 0.01, 1.0);
+	const double Damage = Weapon.AttackStats.Damage * (bAutomaticShooter ? Effectiveness : 1.0)
+		/ (bAutomaticTarget ? Effectiveness : 1.0);
+	return FMath::FRand() < Chance ? Target.ApplyPartDamage(BodyMount, FMath::RoundToInt(Damage)) : 0;
 }
 
 void ACombatSlice::ResolveReactions(ACombatUnit& Mover, const TArray<TObjectPtr<ACombatUnit>>& Opponents)
@@ -172,7 +178,7 @@ void ACombatSlice::ResolveReactions(ACombatUnit& Mover, const TArray<TObjectPtr<
 		}
 		ObservingMovers.Add(ShooterId);
 		int32& Count = MovementReactionCounts.FindOrAdd(ShooterId);
-		if (Count >= Weapon->M1ReactionsPerMovement)
+		if (Count >= Weapon->M1ReactionsPerMovement + (HoldingUnits.Contains(ShooterId) ? 1 : 0))
 		{
 			continue;
 		}
@@ -200,7 +206,7 @@ void ACombatSlice::IssueAllyCommand(FKey Key)
 	{
 		return;
 	}
-	const FName UnitId(*FString::Printf(TEXT("Ally%d"), Index + 1));
+	const FName UnitId = Unit->GetFName();
 	if (Turns.TryIssueAllyCommand(UnitId))
 	{
 		StopMovement();
@@ -240,10 +246,14 @@ void ACombatSlice::MoveSelectedAlly()
 void ACombatSlice::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	ACombatUnit* Unit = SelectedAlly.Get();
+	ACombatUnit* Unit = AutomaticUnit.IsValid() ? AutomaticUnit.Get() : SelectedAlly.Get();
 	if (!Unit || Unit->IsCombatDisabled())
 	{
 		StopMovement();
+		if (Turns.GetPhase() != EFactionTurnPhase::AllyCommand)
+		{
+			FinishAutomaticUnit();
+		}
 		return;
 	}
 
@@ -264,10 +274,14 @@ void ACombatSlice::Tick(float DeltaSeconds)
 		StopMovement();
 		UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice movement stopped distance=%.2f blocked=%d ground=%d"),
 			Distance, bBlocked, bHasGround);
+		if (AutomaticUnit.IsValid())
+		{
+			FinishAutomaticUnit();
+		}
 		return;
 	}
 	MovementRemainingCm = FMath::Max(0.0, MovementRemainingCm - Distance);
-	ResolveReactions(*Unit, Enemies);
+	ResolveReactions(*Unit, GetAutomaticOpponents());
 	if (Unit->IsCombatDisabled() || MovementRemainingCm <= UE_KINDA_SMALL_NUMBER
 		|| FVector::DistSquared(Next, MoveDestination) <= 1.0)
 	{
@@ -275,6 +289,10 @@ void ACombatSlice::Tick(float DeltaSeconds)
 		ShowPhase();
 		UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice movementFinished remainingCm=%.2f location=%s"),
 			MovementRemainingCm, *Next.ToCompactString());
+		if (AutomaticUnit.IsValid())
+		{
+			FinishAutomaticUnit();
+		}
 	}
 }
 
@@ -299,15 +317,141 @@ void ACombatSlice::EndAllyCommand()
 		SelectedAlly.Reset();
 		MovementRemainingCm = 0.0;
 		ShowPhase();
+		BeginAutomaticPhase();
 	}
 }
 
-void ACombatSlice::CompleteAutomaticPhase(EFactionTurnPhase ExpectedPhase, int32 ExpectedTurn)
+const TArray<TObjectPtr<ACombatUnit>>& ACombatSlice::GetAutomaticOpponents() const
 {
-	if (Turns.TryCompletePhase(ExpectedPhase, ExpectedTurn))
+	return Turns.GetPhase() == EFactionTurnPhase::EnemyAutomatic ? Allies : Enemies;
+}
+
+ACombatUnit* ACombatSlice::FindAutomaticTarget(const ACombatUnit& Unit, bool bRequireShot) const
+{
+	ACombatUnit* Best = nullptr;
+	double BestDistance = TNumericLimits<double>::Max();
+	for (ACombatUnit* Candidate : GetAutomaticOpponents())
 	{
-		ShowPhase();
+		if (!IsValid(Candidate) || Candidate->IsCombatDisabled() || (bRequireShot && !FindReadyWeapon(Unit, *Candidate)))
+		{
+			continue;
+		}
+		const double Distance = FVector::DistSquared(Unit.GetActorLocation(), Candidate->GetActorLocation());
+		if (Distance < BestDistance)
+		{
+			Best = Candidate;
+			BestDistance = Distance;
+		}
 	}
+	return Best;
+}
+
+void ACombatSlice::BeginAutomaticPhase()
+{
+	AutomaticQueue.Reset();
+	AutomaticIndex = 0;
+	const bool bEnemyPhase = Turns.GetPhase() == EFactionTurnPhase::EnemyAutomatic;
+	for (ACombatUnit* Unit : bEnemyPhase ? Enemies : Allies)
+	{
+		if (IsValid(Unit) && !Unit->IsCombatDisabled() && (bEnemyPhase || !Turns.HasIssuedCommand(Unit->GetFName())))
+		{
+			AutomaticQueue.Add(Unit);
+		}
+	}
+	ScheduleAutomaticUnit();
+}
+
+void ACombatSlice::ScheduleAutomaticUnit()
+{
+	GetWorldTimerManager().SetTimer(PhaseTimer, this, &ACombatSlice::RunNextAutomaticUnit,
+		FMath::Max(0.1f, PreviewPhaseSeconds), false);
+}
+
+void ACombatSlice::RunNextAutomaticUnit()
+{
+	const EFactionTurnPhase Phase = Turns.GetPhase();
+	if (Phase != EFactionTurnPhase::AllyAutomatic && Phase != EFactionTurnPhase::EnemyAutomatic)
+	{
+		return;
+	}
+	if (!AutomaticQueue.IsValidIndex(AutomaticIndex))
+	{
+		Turns.TryCompletePhase(Phase, Turns.GetTurnNumber());
+		if (Turns.GetPhase() == EFactionTurnPhase::AllyCommand)
+		{
+			HoldingUnits.Reset();
+		}
+		ShowPhase();
+		if (Turns.GetPhase() == EFactionTurnPhase::EnemyAutomatic)
+		{
+			BeginAutomaticPhase();
+		}
+		return;
+	}
+
+	AutomaticUnit = AutomaticQueue[AutomaticIndex++];
+	ACombatUnit* Unit = AutomaticUnit.Get();
+	if (!Unit || Unit->IsCombatDisabled())
+	{
+		FinishAutomaticUnit();
+		return;
+	}
+	const UM1CommandSet* Commands = Phase == EFactionTurnPhase::EnemyAutomatic ? EnemyCommands.Get() : AllyCommands.Get();
+	const ACombatUnit* Target = FindAutomaticTarget(*Unit, false);
+	const bool bCanFire = FindAutomaticTarget(*Unit, true) != nullptr;
+	const FVector Start = Unit->GetActorLocation();
+	const FVector ToTarget = Target ? Target->GetActorLocation() - Start : FVector::ZeroVector;
+	const FM1CommandContext Context{Target != nullptr, bCanFire, Target && ToTarget.Size2D() < BaseMovementCm * 0.33,
+		Commands && Commands->bHasDestination};
+	const EM1CommandAction Action = Commands ? Commands->Choose(Context) : EM1CommandAction::Wait;
+	UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice automatic unit=%s chunk=%d"), *Unit->GetName(), static_cast<int32>(Action));
+	switch (Action)
+	{
+	case EM1CommandAction::HoldAndFire:
+		HoldingUnits.Add(AutomaticUnit);
+		FinishAutomaticUnit();
+		return;
+	case EM1CommandAction::Wait:
+		HoldingUnits.Add(AutomaticUnit);
+		AutomaticUnit.Reset();
+		ScheduleAutomaticUnit();
+		return;
+	case EM1CommandAction::ApproachAndFire:
+		MoveDestination = Start + ToTarget.GetSafeNormal2D() * (ToTarget.Size2D() * 0.5);
+		break;
+	case EM1CommandAction::WithdrawAndFire:
+		MoveDestination = Start - ToTarget.GetSafeNormal2D() * (BaseMovementCm * 0.5);
+		break;
+	case EM1CommandAction::MoveToPointAndFire:
+		MoveDestination = Commands->Destination;
+		MoveDestination.Z = Start.Z;
+		break;
+	}
+	MovementRemainingCm = BaseMovementCm;
+	MovementReactionCounts.Reset();
+	ObservingMovers.Reset();
+	SetActorTickEnabled(true);
+}
+
+void ACombatSlice::FinishAutomaticUnit()
+{
+	ACombatUnit* Unit = AutomaticUnit.Get();
+	ACombatUnit* Target = Unit && !Unit->IsCombatDisabled() ? FindAutomaticTarget(*Unit, true) : nullptr;
+	if (Target)
+	{
+		if (const UWeaponPartDefinition* Weapon = FindReadyWeapon(*Unit, *Target))
+		{
+			FM1WeaponMagazine& Magazine = Magazines.FindOrAdd(AutomaticUnit, FM1WeaponMagazine(Weapon->M1AmmoCapacity));
+			if (Magazine.TryFire(Turns.GetTurnNumber(), Weapon->M1ShotsPerTurn))
+			{
+				const int32 Damage = ResolveShotDamage(*Unit, *Target, *Weapon);
+				UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice automatic shot damage=%d ammo=%d"), Damage, Magazine.GetAmmo());
+			}
+		}
+	}
+	AutomaticUnit.Reset();
+	MovementRemainingCm = 0.0;
+	ScheduleAutomaticUnit();
 }
 
 void ACombatSlice::ShowPhase()
@@ -347,10 +491,4 @@ void ACombatSlice::ShowPhase()
 	UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice turn=%d phase=%s commandPoints=%.3f"),
 		Number, *Description, Turns.GetRemainingCommandPoints());
 
-	if (Phase == EFactionTurnPhase::AllyAutomatic || Phase == EFactionTurnPhase::EnemyAutomatic)
-	{
-		FTimerDelegate Timer;
-		Timer.BindUObject(this, &ACombatSlice::CompleteAutomaticPhase, Phase, Number);
-		GetWorldTimerManager().SetTimer(PhaseTimer, Timer, FMath::Max(0.1f, PreviewPhaseSeconds), false);
-	}
 }
