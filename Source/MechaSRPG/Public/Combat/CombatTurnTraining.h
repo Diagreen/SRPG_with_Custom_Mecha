@@ -81,11 +81,12 @@ private:
 	void ToggleOpponentTacticsFromInput();
 	bool TryApproachOpponent();
 	void FinishPlayerTurn();
+	void DiscoverTrainingParts();
 	void CycleTrainingAssembly(int32 Direction);
 	void CycleTrainingMount(int32 Direction);
 	void CycleTrainingPart(int32 Direction);
 	void RestoreTrainingAssembly();
-	void SaveTrainingAssembly() const;
+	bool SaveTrainingAssembly() const;
 	bool HasFabricatedParts(const UAssemblyDefinition& Assembly) const;
 	bool IsDevelopedRegionPilotAvailable() const;
 	void RefreshFabricatedPartReadout();
@@ -118,6 +119,9 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")
 	FString LoadoutSaveSlot;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")
+	TSoftObjectPtr<UWorld> HangarCombatLevel;
 
 	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")
 	TObjectPtr<AFactoryStation> FabricatedPartStock;
