@@ -1,4 +1,6 @@
 #include "Outpost/BaseConstructionCoordinator.h"
+#include "Production/ResourceInventoryComponent.h"
+#include "MechaSRPG.h"
 
 #include "Outpost/BaseConstructionSave.h"
 #include "Outpost/BaseFacilityDefinition.h"
@@ -13,13 +15,20 @@ void ABaseConstructionCoordinator::BeginPlay()
 	Super::BeginPlay();
 	StartClock();
 	if (APlayerController* Player = GetWorld()->GetFirstPlayerController();
-		bEnableClockControls && IsValid(Player) && Player->IsLocalController())
+		(bEnableClockControls || IsValid(UpgradeStockOwner)) && IsValid(Player) && Player->IsLocalController())
 	{
 		EnableInput(Player);
 		if (InputComponent)
 		{
-			InputComponent->BindKey(EKeys::SpaceBar, IE_Pressed, this, &ABaseConstructionCoordinator::ToggleClockPaused);
-			InputComponent->BindKey(EKeys::RightBracket, IE_Pressed, this, &ABaseConstructionCoordinator::CycleClockRate);
+			if (IsValid(UpgradeStockOwner))
+			{
+				InputComponent->BindKey(EKeys::U, IE_Pressed, this, &ABaseConstructionCoordinator::RequestUpgrade);
+			}
+			if (bEnableClockControls)
+			{
+				InputComponent->BindKey(EKeys::SpaceBar, IE_Pressed, this, &ABaseConstructionCoordinator::ToggleClockPaused);
+				InputComponent->BindKey(EKeys::RightBracket, IE_Pressed, this, &ABaseConstructionCoordinator::CycleClockRate);
+			}
 		}
 	}
 }
@@ -107,6 +116,60 @@ bool ABaseConstructionCoordinator::RegisterFacility(const FGuid& FacilityId, con
 	return RegisterJob(FacilityId, Definition, nullptr);
 }
 
+int32 ABaseConstructionCoordinator::GetInfrastructureGradeCap() const
+{
+	return UpgradeLevels.IsValidIndex(BaseLevel - 1) ? UpgradeLevels[BaseLevel - 1].InfrastructureGradeCap : 1;
+}
+
+bool ABaseConstructionCoordinator::IsResearchUnlocked(FName ResearchId) const
+{
+	if (ResearchId.IsNone())
+	{
+		return false;
+	}
+	for (int32 Index = 0; Index < BaseLevel && UpgradeLevels.IsValidIndex(Index); ++Index)
+	{
+		if (UpgradeLevels[Index].UnlockedResearch.Contains(ResearchId))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+void ABaseConstructionCoordinator::RequestUpgrade()
+{
+	const bool bUpgraded = IsValid(UpgradeStockOwner)
+		&& TryUpgrade(UpgradeStockOwner->FindComponentByClass<UResourceInventoryComponent>());
+	UE_LOG(LogMechaSRPG, Display, TEXT("Base upgrade: %s | Level %d | Infrastructure cap %d"),
+		bUpgraded ? TEXT("applied") : TEXT("unavailable"), GetBaseLevel(), GetInfrastructureGradeCap());
+}
+
+bool ABaseConstructionCoordinator::TryUpgrade(UResourceInventoryComponent* Inventory)
+{
+	if (bApplyingUpgrade || !IsValid(Inventory) || Inventory->GetWorld() != GetWorld()
+		|| !UpgradeLevels.IsValidIndex(BaseLevel))
+	{
+		return false;
+	}
+	const FBaseUpgradeLevel& NextLevel = UpgradeLevels[BaseLevel];
+	if (NextLevel.MaterialCost.IsEmpty() || NextLevel.InfrastructureGradeCap < GetInfrastructureGradeCap()
+		|| !Inventory->CanExchange(NextLevel.MaterialCost, {}))
+	{
+		return false;
+	}
+
+	TGuardValue<bool> ApplyingUpgrade(bApplyingUpgrade, true);
+	++BaseLevel;
+	if (!Inventory->TryExchange(NextLevel.MaterialCost, {}))
+	{
+		--BaseLevel;
+		return false;
+	}
+	OnConstructionChanged.Broadcast();
+	return true;
+}
+
 bool ABaseConstructionCoordinator::RegisterPlacedFacility(const FGuid& FacilityId, ABasePlacedFacility* Facility)
 {
 	return IsValid(Facility) && Facility->GetWorld() == GetWorld()
@@ -120,7 +183,9 @@ bool ABaseConstructionCoordinator::RegisterJob(const FGuid& FacilityId, const UB
 	{
 		return Job.FacilityId == FacilityId || (PlacedActor && Job.PlacedActor == PlacedActor);
 	});
-	if (!FacilityId.IsValid() || !IsValid(Definition) || Definition->RequiredWorkerTicks <= 0 || bDuplicate)
+	if (!FacilityId.IsValid() || !IsValid(Definition) || Definition->RequiredWorkerTicks <= 0
+		|| Definition->InfrastructureGrade < 1 || Definition->InfrastructureGrade > GetInfrastructureGradeCap()
+		|| bDuplicate)
 	{
 		return false;
 	}
@@ -219,6 +284,7 @@ bool ABaseConstructionCoordinator::CaptureConstruction(UBaseConstructionSave& Sa
 	}
 	Save.Version = UBaseConstructionSave::CurrentVersion;
 	Save.ElapsedTicks = ElapsedTicks;
+	Save.BaseLevel = BaseLevel;
 	Save.ConstructionWorkers = ConstructionWorkers;
 	Save.SecondsUntilNextTick = GetRemainingClockSeconds();
 	Save.Facilities = MoveTemp(Entries);
@@ -227,7 +293,8 @@ bool ABaseConstructionCoordinator::CaptureConstruction(UBaseConstructionSave& Sa
 
 bool ABaseConstructionCoordinator::RestoreConstruction(const UBaseConstructionSave& Save)
 {
-	if (bAdvancingTick || Save.Version != UBaseConstructionSave::CurrentVersion
+	if (bAdvancingTick || bApplyingUpgrade || Save.Version != UBaseConstructionSave::CurrentVersion
+		|| Save.BaseLevel < 1 || Save.BaseLevel > FMath::Max(1, UpgradeLevels.Num())
 		|| Save.ElapsedTicks < 0 || Save.ConstructionWorkers < 0
 		|| !FMath::IsFinite(Save.SecondsUntilNextTick) || Save.SecondsUntilNextTick < 0.0f
 		|| Save.SecondsUntilNextTick > TickSeconds)
@@ -235,6 +302,8 @@ bool ABaseConstructionCoordinator::RestoreConstruction(const UBaseConstructionSa
 		return false;
 	}
 
+	const int32 RestoredGradeCap = UpgradeLevels.IsValidIndex(Save.BaseLevel - 1)
+		? UpgradeLevels[Save.BaseLevel - 1].InfrastructureGradeCap : 1;
 	TArray<FBaseConstructionJob> Restored;
 	Restored.Reserve(Save.Facilities.Num());
 	TSet<FGuid> SeenIds;
@@ -242,6 +311,7 @@ bool ABaseConstructionCoordinator::RestoreConstruction(const UBaseConstructionSa
 	{
 		const UBaseFacilityDefinition* Definition = Entry.Definition.LoadSynchronous();
 		if (!Entry.FacilityId.IsValid() || SeenIds.Contains(Entry.FacilityId) || !IsValid(Definition)
+			|| Definition->InfrastructureGrade < 1 || Definition->InfrastructureGrade > RestoredGradeCap
 			|| Definition->RequiredWorkerTicks <= 0 || Entry.WorkerTicks < 0
 			|| Entry.WorkerTicks > Definition->RequiredWorkerTicks
 			|| (Entry.bPlaced && (Entry.Placement.ContainsNaN() || !Entry.Placement.IsRotationNormalized()
@@ -285,6 +355,7 @@ bool ABaseConstructionCoordinator::RestoreConstruction(const UBaseConstructionSa
 	TArray<FBaseConstructionJob> Previous = MoveTemp(Facilities);
 	Facilities = MoveTemp(Restored);
 	ElapsedTicks = Save.ElapsedTicks;
+	BaseLevel = Save.BaseLevel;
 	ConstructionWorkers = Save.ConstructionWorkers;
 	NextTickDelay = Save.SecondsUntilNextTick;
 	if (HasActorBegunPlay())

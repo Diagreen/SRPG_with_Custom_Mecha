@@ -14,6 +14,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Facility")
 	FText DisplayName;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Construction", meta = (ClampMin = "1"))
+	int32 InfrastructureGrade = 1;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Facility")
 	TObjectPtr<UStaticMesh> Mesh;
 

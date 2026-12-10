@@ -8,6 +8,22 @@
 class UBaseFacilityDefinition;
 class UBaseConstructionSave;
 class ABasePlacedFacility;
+class UResourceInventoryComponent;
+
+USTRUCT(BlueprintType)
+struct FBaseUpgradeLevel
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Upgrade", meta = (ClampMin = "1"))
+	int32 InfrastructureGradeCap = 1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Upgrade")
+	TMap<FName, int32> MaterialCost;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Upgrade")
+	TSet<FName> UnlockedResearch;
+};
 
 USTRUCT()
 struct FBaseConstructionJob
@@ -59,6 +75,18 @@ public:
 	bool IsClockPaused() const { return bClockPaused; }
 	bool HasClockControls() const { return bEnableClockControls; }
 
+	UFUNCTION(BlueprintCallable, Category = "Base Upgrade")
+	bool TryUpgrade(UResourceInventoryComponent* Inventory);
+
+	UFUNCTION(BlueprintPure, Category = "Base Upgrade")
+	int32 GetBaseLevel() const { return BaseLevel; }
+
+	UFUNCTION(BlueprintPure, Category = "Base Upgrade")
+	int32 GetInfrastructureGradeCap() const;
+
+	UFUNCTION(BlueprintPure, Category = "Base Upgrade")
+	bool IsResearchUnlocked(FName ResearchId) const;
+
 	FBaseConstructionChanged OnConstructionChanged;
 
 protected:
@@ -75,6 +103,7 @@ private:
 	float GetRemainingClockSeconds() const;
 	void ToggleClockPaused();
 	void CycleClockRate();
+	void RequestUpgrade();
 
 	UPROPERTY(EditInstanceOnly, Category = "Construction", meta = (ClampMin = "0"))
 	int32 ConstructionWorkers = 1;
@@ -88,6 +117,14 @@ private:
 	UPROPERTY(EditInstanceOnly, Category = "Base Clock")
 	TArray<int32> ClockRates = {1, 5, 20};
 
+	UPROPERTY(EditInstanceOnly, Category = "Base Upgrade")
+	TArray<FBaseUpgradeLevel> UpgradeLevels;
+
+	UPROPERTY(EditInstanceOnly, Category = "Base Upgrade")
+	TObjectPtr<AActor> UpgradeStockOwner;
+
+	int32 BaseLevel = 1;
+	bool bApplyingUpgrade = false;
 	FTimerHandle ClockTimer;
 	int32 ClockRate = 1;
 	bool bClockPaused = false;
