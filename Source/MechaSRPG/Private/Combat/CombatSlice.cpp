@@ -7,6 +7,11 @@
 #include "InputCoreTypes.h"
 #include "MechaSRPG.h"
 
+namespace
+{
+	const TArray<FKey> PreviewCommandKeys = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five};
+}
+
 ACombatSlice::ACombatSlice()
 {
 	PrimaryActorTick.bCanEverTick = false;
@@ -19,7 +24,7 @@ ACombatSlice::ACombatSlice()
 void ACombatSlice::BeginPlay()
 {
 	Super::BeginPlay();
-	Turns.Start();
+	Turns.Start(false, CommandPointsPerTurn);
 	ShowPhase();
 	if (APlayerController* Player = GetWorld()->GetFirstPlayerController(); Player && Player->IsLocalController())
 	{
@@ -27,7 +32,27 @@ void ACombatSlice::BeginPlay()
 		if (InputComponent)
 		{
 			InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ACombatSlice::EndAllyCommand);
+			for (const FKey& Key : PreviewCommandKeys)
+			{
+				InputComponent->BindKey(Key, IE_Pressed, this, &ACombatSlice::IssuePreviewCommand);
+			}
 		}
+	}
+}
+
+void ACombatSlice::IssuePreviewCommand(FKey Key)
+{
+	const int32 Index = PreviewCommandKeys.IndexOfByKey(Key);
+	if (Index == INDEX_NONE)
+	{
+		return;
+	}
+	const FName UnitId(*FString::Printf(TEXT("Ally%d"), Index + 1));
+	if (Turns.TryIssueAllyCommand(UnitId))
+	{
+		ShowPhase();
+		UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice command=%s movementMultiplier=%.2f"),
+			*UnitId.ToString(), Turns.GetCommandedMovementMultiplier(UnitId));
 	}
 }
 
@@ -62,7 +87,7 @@ void ACombatSlice::ShowPhase()
 	switch (Phase)
 	{
 	case EFactionTurnPhase::AllyCommand:
-		Description = TEXT("Ally command [Enter to end]");
+		Description = TEXT("Ally command [1-5 issue, Enter to end]");
 		break;
 	case EFactionTurnPhase::AllyAutomatic:
 		Description = TEXT("Ally automatic");
@@ -74,8 +99,10 @@ void ACombatSlice::ShowPhase()
 		return;
 	}
 
-	Readout->SetText(FText::FromString(FString::Printf(TEXT("Turn %d | %s"), Number, *Description)));
-	UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice turn=%d phase=%s"), Number, *Description);
+	Readout->SetText(FText::FromString(FString::Printf(TEXT("Turn %d | %s\nCommand points: %.2f"),
+		Number, *Description, Turns.GetRemainingCommandPoints())));
+	UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice turn=%d phase=%s commandPoints=%.3f"),
+		Number, *Description, Turns.GetRemainingCommandPoints());
 
 	if (Phase == EFactionTurnPhase::AllyAutomatic || Phase == EFactionTurnPhase::EnemyAutomatic)
 	{

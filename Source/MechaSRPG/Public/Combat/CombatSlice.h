@@ -6,6 +6,7 @@
 #include "CombatSlice.generated.h"
 
 class UTextRenderComponent;
+struct FKey;
 
 UCLASS()
 class MECHASRPG_API ACombatSlice : public AActor
@@ -21,6 +22,7 @@ protected:
 
 private:
 	void EndAllyCommand();
+	void IssuePreviewCommand(FKey Key);
 	void CompleteAutomaticPhase(EFactionTurnPhase ExpectedPhase, int32 ExpectedTurn);
 	void ShowPhase();
 
@@ -29,6 +31,9 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Combat Slice", meta = (ClampMin = "0.1"))
 	float PreviewPhaseSeconds = 0.8f;
+
+	UPROPERTY(EditInstanceOnly, Category = "Combat Slice", meta = (ClampMin = "0"))
+	int32 CommandPointsPerTurn = 3;
 
 	FFactionTurnState Turns;
 	FTimerHandle PhaseTimer;

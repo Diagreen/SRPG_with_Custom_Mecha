@@ -35,4 +35,37 @@ bool FFactionTurnSequenceTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Enemy automation still concludes the turn"), Turns.GetPhase() == EFactionTurnPhase::EnemyAutomatic);
 	return true;
 }
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFactionCommandPointsTest, "MechaSRPG.Combat.FactionTurn.CommandPoints",
+	EAutomationTestFlags::ClientContext | EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FFactionCommandPointsTest::RunTest(const FString& Parameters)
+{
+	FFactionTurnState State;
+	const FName Ally(TEXT("Ally1"));
+	const FName OtherAlly(TEXT("Ally2"));
+	TestFalse(TEXT("Idle state rejects commands"), State.TryIssueAllyCommand(Ally));
+	TestTrue(TEXT("Start with three points"), State.Start(false, 3));
+	TestEqual(TEXT("Initial points"), State.GetRemainingCommandPoints(), 3.0);
+	TestFalse(TEXT("Invalid ally ID costs nothing"), State.TryIssueAllyCommand(NAME_None));
+	TestTrue(TEXT("First command"), State.TryIssueAllyCommand(Ally));
+	TestEqual(TEXT("First command keeps full movement"), State.GetCommandedMovementMultiplier(Ally), 1.0);
+	TestTrue(TEXT("Repeat command"), State.TryIssueAllyCommand(Ally));
+	TestEqual(TEXT("Repeat halves movement"), State.GetCommandedMovementMultiplier(Ally), 0.5);
+	TestEqual(TEXT("Other ally retains full movement"), State.GetCommandedMovementMultiplier(OtherAlly), 1.0);
+	TestEqual(TEXT("Two commands cost two points"), State.GetRemainingCommandPoints(), 1.0);
+	State.TryCompletePhase(EFactionTurnPhase::AllyCommand, 1);
+	TestFalse(TEXT("Automatic phase rejects player commands"), State.TryIssueAllyCommand(OtherAlly));
+	State.TryCompletePhase(EFactionTurnPhase::AllyAutomatic, 1);
+	State.TryCompletePhase(EFactionTurnPhase::EnemyAutomatic, 1);
+	TestEqual(TEXT("Half of odd remainder rolls over exactly"), State.GetRemainingCommandPoints(), 3.5);
+	TestEqual(TEXT("Repeat penalty resets on the next turn"), State.GetCommandedMovementMultiplier(Ally), 1.0);
+	for (int32 Index = 0; Index < 3; ++Index)
+	{
+		TestTrue(TEXT("A full point can pay one command"), State.TryIssueAllyCommand(Ally));
+	}
+	TestEqual(TEXT("Third command halves the cap again"), State.GetCommandedMovementMultiplier(Ally), 0.25);
+	TestFalse(TEXT("Half a point is insufficient"), State.TryIssueAllyCommand(OtherAlly));
+	TestEqual(TEXT("Rejected command preserves remaining points"), State.GetRemainingCommandPoints(), 0.5);
+	return true;
+}
 #endif
