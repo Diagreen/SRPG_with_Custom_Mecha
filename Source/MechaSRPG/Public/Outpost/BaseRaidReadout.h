@@ -1,0 +1,35 @@
+#pragma once
+
+#include "GameFramework/Actor.h"
+#include "Outpost/BaseRaidSchedule.h"
+#include "BaseRaidReadout.generated.h"
+
+class ABaseConstructionCoordinator;
+class UTextRenderComponent;
+
+UCLASS()
+class MECHASRPG_API ABaseRaidReadout : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ABaseRaidReadout();
+
+protected:
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+private:
+	void RefreshSchedule();
+
+	UPROPERTY(VisibleAnywhere, Category = "Raid")
+	TObjectPtr<UTextRenderComponent> Readout;
+
+	UPROPERTY(EditInstanceOnly, Category = "Raid")
+	TObjectPtr<ABaseConstructionCoordinator> Clock;
+
+	UPROPERTY(EditInstanceOnly, Category = "Raid", meta = (ClampMin = "5", ClampMax = "10"))
+	int32 WarningDays = FBaseRaidSchedule::BaseWarningDays;
+
+	int64 DisplayedDay = INDEX_NONE;
+};
