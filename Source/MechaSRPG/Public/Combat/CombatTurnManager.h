@@ -17,6 +17,17 @@ enum class EDirectAttackResult : uint8
 	InsufficientActionPoints
 };
 
+UENUM(BlueprintType)
+enum class ECombatMoveResult : uint8
+{
+	Moved,
+	InvalidMove,
+	OutOfRange,
+	Blocked,
+	Unsupported,
+	InsufficientActionPoints
+};
+
 USTRUCT(BlueprintType)
 struct FCombatTurnEntry
 {
@@ -56,6 +67,10 @@ public:
 	// Range is measured between actor origins in world units. Visibility-blocking geometry stops the attack.
 	UFUNCTION(BlueprintCallable, Category = "Combat|Attacks")
 	EDirectAttackResult TryDirectAttack(ACombatUnit* Attacker, ACombatUnit* Defender, FName Mount, int32 Cost, int32 Damage, float MaxRange);
+
+	// Moves along a straight, level path. The destination must have supporting ground.
+	UFUNCTION(BlueprintCallable, Category = "Combat|Movement")
+	ECombatMoveResult TryMoveUnit(ACombatUnit* Unit, FVector Destination, int32 Cost, float MaxDistance);
 
 	UFUNCTION(BlueprintCallable, Category = "Combat|Turns")
 	bool AdvanceTurn();

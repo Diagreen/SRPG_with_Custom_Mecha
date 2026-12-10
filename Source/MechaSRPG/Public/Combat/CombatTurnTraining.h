@@ -18,6 +18,9 @@ public:
 	bool TryAttackMount(FName Mount);
 
 	UFUNCTION(BlueprintCallable, Category = "Training")
+	bool TryMoveDirection(FVector2D Direction);
+
+	UFUNCTION(BlueprintCallable, Category = "Training")
 	void FinishTrainingTurn();
 
 protected:
@@ -26,6 +29,7 @@ protected:
 private:
 	void AttackLeft();
 	void AttackRight();
+	void MoveByDirection(FVector2D Direction);
 	void UpdateReadout(const TCHAR* Feedback = TEXT(""));
 
 	UPROPERTY(EditInstanceOnly, Category = "Training")
@@ -42,6 +46,12 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Training", meta = (ClampMin = "1", Units = "cm"))
 	float AttackRange = 600.0f;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training", meta = (ClampMin = "1"))
+	int32 MoveCost = 1;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training", meta = (ClampMin = "1", Units = "cm"))
+	float MoveDistance = 150.0f;
 
 	UPROPERTY(VisibleAnywhere, Category = "Training")
 	TObjectPtr<UTextRenderComponent> Readout;

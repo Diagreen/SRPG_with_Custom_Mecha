@@ -31,6 +31,16 @@ void ACombatTurnTraining::BeginPlay()
 		InputComponent->BindKey(EKeys::One, IE_Pressed, this, &ACombatTurnTraining::AttackLeft);
 		InputComponent->BindKey(EKeys::Two, IE_Pressed, this, &ACombatTurnTraining::AttackRight);
 		InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ACombatTurnTraining::FinishTrainingTurn);
+		const auto BindMove = [this](const FKey& Key, FVector2D Direction)
+		{
+			FInputKeyBinding Binding(FInputChord(Key), IE_Pressed);
+			Binding.KeyDelegate.GetDelegateForManualSet().BindUObject(this, &ACombatTurnTraining::MoveByDirection, Direction);
+			InputComponent->KeyBindings.Add(MoveTemp(Binding));
+		};
+		BindMove(EKeys::Up, FVector2D(-1, 0));
+		BindMove(EKeys::Down, FVector2D(1, 0));
+		BindMove(EKeys::Left, FVector2D(0, 1));
+		BindMove(EKeys::Right, FVector2D(0, -1));
 	}
 }
 
@@ -68,6 +78,37 @@ bool ACombatTurnTraining::TryAttackMount(FName Mount)
 	return false;
 }
 
+bool ACombatTurnTraining::TryMoveDirection(FVector2D Direction)
+{
+	ACombatUnit* Unit = GetActiveUnit();
+	if (!Unit || Direction.ContainsNaN() || Direction.IsNearlyZero() || MoveCost <= 0)
+	{
+		return false;
+	}
+
+	const FVector2D Offset = Direction.GetSafeNormal() * MoveDistance;
+	const FVector Destination = Unit->GetActorLocation() + FVector(Offset.X, Offset.Y, 0);
+	switch (TryMoveUnit(Unit, Destination, MoveCost, MoveDistance))
+	{
+	case ECombatMoveResult::Moved:
+		UpdateReadout();
+		return true;
+	case ECombatMoveResult::Blocked:
+		UpdateReadout(TEXT("Movement blocked"));
+		break;
+	case ECombatMoveResult::Unsupported:
+		UpdateReadout(TEXT("No ground at destination"));
+		break;
+	case ECombatMoveResult::InsufficientActionPoints:
+		UpdateReadout(TEXT("Not enough AP"));
+		break;
+	default:
+		UpdateReadout(TEXT("Cannot move"));
+		break;
+	}
+	return false;
+}
+
 void ACombatTurnTraining::FinishTrainingTurn()
 {
 	AdvanceTurn();
@@ -84,12 +125,17 @@ void ACombatTurnTraining::AttackRight()
 	TryAttackMount(APartDamageTarget::RightMount);
 }
 
+void ACombatTurnTraining::MoveByDirection(FVector2D Direction)
+{
+	TryMoveDirection(Direction);
+}
+
 void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 {
 	const ACombatUnit* Active = GetActiveUnit();
 	const TCHAR* Label = Active == UnitA ? TEXT("A") : TEXT("B");
 	const FText Text = Active
-		? FText::FromString(FString::Printf(TEXT("Unit %s  |  AP %d\n[1] Left  [2] Right  [Enter] End Turn%s%s"),
+		? FText::FromString(FString::Printf(TEXT("Unit %s  |  AP %d\n[Arrow Keys] Move  [1] Left  [2] Right  [Enter] End Turn%s%s"),
 			Label, Active->GetActionPoints(), *Feedback ? TEXT("\n") : TEXT(""), Feedback))
 		: FText::FromString(TEXT("No active unit"));
 	Readout->SetText(Text);

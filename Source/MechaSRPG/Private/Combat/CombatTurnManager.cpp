@@ -2,6 +2,14 @@
 #include "Engine/World.h"
 #include "Units/CombatUnit.h"
 
+namespace
+{
+	constexpr float MovementRadius = 45.0f;
+	constexpr float MovementHalfHeight = 65.0f;
+	const FVector MovementCenterOffset(0, 0, MovementHalfHeight + 5.0f);
+	const FVector GroundProbeOffset(0, 0, 10.0f);
+}
+
 ACombatTurnManager::ACombatTurnManager()
 {
 	PrimaryActorTick.bCanEverTick = false;
@@ -94,6 +102,58 @@ EDirectAttackResult ACombatTurnManager::TryDirectAttack(ACombatUnit* Attacker, A
 
 	Defender->ApplyPartDamage(Mount, Damage);
 	return EDirectAttackResult::Hit;
+}
+
+ECombatMoveResult ACombatTurnManager::TryMoveUnit(ACombatUnit* Unit, FVector Destination, int32 Cost, float MaxDistance)
+{
+	if (!Unit || Unit != GetActiveUnit() || Destination.ContainsNaN() || Cost < 0
+		|| !FMath::IsFinite(MaxDistance) || MaxDistance <= 0.0f)
+	{
+		return ECombatMoveResult::InvalidMove;
+	}
+
+	const FVector Start = Unit->GetActorLocation();
+	if (!FMath::IsNearlyEqual(Start.Z, Destination.Z) || Start.Equals(Destination))
+	{
+		return ECombatMoveResult::InvalidMove;
+	}
+	if (FVector::DistSquared(Start, Destination) > FMath::Square(static_cast<double>(MaxDistance) + UE_KINDA_SMALL_NUMBER))
+	{
+		return ECombatMoveResult::OutOfRange;
+	}
+	if (Cost > Unit->GetActionPoints())
+	{
+		return ECombatMoveResult::InsufficientActionPoints;
+	}
+
+	FCollisionQueryParams Query(SCENE_QUERY_STAT(CombatMovement), false, Unit);
+	if (GetWorld()->SweepTestByChannel(Start + MovementCenterOffset, Destination + MovementCenterOffset,
+		FQuat::Identity, ECC_Visibility, FCollisionShape::MakeCapsule(MovementRadius, MovementHalfHeight), Query))
+	{
+		return ECombatMoveResult::Blocked;
+	}
+	for (const FCombatTurnEntry& Entry : TurnOrder)
+	{
+		const ACombatUnit* Other = Entry.Unit.Get();
+		if (Other != Unit && IsValid(Other) && !Other->IsActorBeingDestroyed()
+			&& FMath::PointDistToSegmentSquared(Other->GetActorLocation(), Start, Destination) < FMath::Square(2.0f * MovementRadius))
+		{
+			return ECombatMoveResult::Blocked;
+		}
+	}
+	if (!GetWorld()->LineTraceTestByChannel(Destination + GroundProbeOffset, Destination - GroundProbeOffset, ECC_Visibility, Query))
+	{
+		return ECombatMoveResult::Unsupported;
+	}
+
+	const int32 PreviousBudget = Unit->GetActionPoints();
+	Unit->TrySpendActionPoints(Cost);
+	if (!Unit->SetActorLocation(Destination, false, nullptr, ETeleportType::TeleportPhysics))
+	{
+		Unit->BeginTurn(PreviousBudget);
+		return ECombatMoveResult::InvalidMove;
+	}
+	return ECombatMoveResult::Moved;
 }
 
 bool ACombatTurnManager::AdvanceTurn()
