@@ -49,6 +49,16 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Construction")
 	void SetConstructionWorkers(int32 Workers);
 
+	UFUNCTION(BlueprintCallable, Category = "Base Clock")
+	bool SetClockRate(int32 Rate);
+
+	UFUNCTION(BlueprintCallable, Category = "Base Clock")
+	void SetClockPaused(bool bPaused);
+
+	int32 GetClockRate() const { return ClockRate; }
+	bool IsClockPaused() const { return bClockPaused; }
+	bool HasClockControls() const { return bEnableClockControls; }
+
 	FBaseConstructionChanged OnConstructionChanged;
 
 protected:
@@ -62,6 +72,9 @@ private:
 	void AdvanceTick();
 	void RefreshPower();
 	void StartClock();
+	float GetRemainingClockSeconds() const;
+	void ToggleClockPaused();
+	void CycleClockRate();
 
 	UPROPERTY(EditInstanceOnly, Category = "Construction", meta = (ClampMin = "0"))
 	int32 ConstructionWorkers = 1;
@@ -69,7 +82,15 @@ private:
 	UPROPERTY(Transient)
 	TArray<FBaseConstructionJob> Facilities;
 
+	UPROPERTY(EditInstanceOnly, Category = "Base Clock")
+	bool bEnableClockControls = false;
+
+	UPROPERTY(EditInstanceOnly, Category = "Base Clock")
+	TArray<int32> ClockRates = {1, 5, 20};
+
 	FTimerHandle ClockTimer;
+	int32 ClockRate = 1;
+	bool bClockPaused = false;
 	int64 ElapsedTicks = 0;
 	float NextTickDelay = TickSeconds;
 	bool bAdvancingTick = false;

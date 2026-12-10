@@ -36,12 +36,19 @@ void ABaseRaidReadout::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 void ABaseRaidReadout::RefreshSchedule()
 {
-	const FBaseRaidSchedule Schedule = FBaseRaidSchedule::FromClockTicks(Clock->GetElapsedTicks(), WarningDays);
-	if (Schedule.CurrentDay == DisplayedDay)
+	const int64 Tick = Clock->GetElapsedTicks();
+	const int32 Rate = Clock->GetClockRate();
+	const bool bPaused = Clock->IsClockPaused();
+	if (Tick == DisplayedTick && Rate == DisplayedRate && bPaused == bDisplayedPaused)
 	{
 		return;
 	}
+	const FBaseRaidSchedule Schedule = FBaseRaidSchedule::FromClockTicks(Tick, WarningDays);
+	const bool bDayChanged = Schedule.CurrentDay != DisplayedDay;
+	DisplayedTick = Tick;
 	DisplayedDay = Schedule.CurrentDay;
+	DisplayedRate = Rate;
+	bDisplayedPaused = bPaused;
 	FString Text;
 	switch (Schedule.Phase)
 	{
@@ -55,6 +62,18 @@ void ABaseRaidReadout::RefreshSchedule()
 		Text = FString::Printf(TEXT("Raid arrival | Day %lld"), Schedule.RaidDay);
 		break;
 	}
+	if (bDayChanged)
+	{
+		UE_LOG(LogMechaSRPG, Display, TEXT("Base raid schedule: %s"), *Text);
+	}
+	constexpr int64 MinutesPerDay = 24 * 60;
+	const int64 MinuteOfDay = (Tick % ABaseConstructionCoordinator::TicksPerDay) * MinutesPerDay
+		/ ABaseConstructionCoordinator::TicksPerDay;
+	Text += FString::Printf(TEXT("\n%02lld:%02lld | %dx%s"), MinuteOfDay / 60, MinuteOfDay % 60,
+		Rate, bPaused ? TEXT(" Paused") : TEXT(""));
+	if (Clock->HasClockControls())
+	{
+		Text += TEXT("\n[Space] Pause / Resume  [Right bracket] Speed");
+	}
 	Readout->SetText(FText::FromString(Text));
-	UE_LOG(LogMechaSRPG, Display, TEXT("Base raid schedule: %s"), *Text);
 }
