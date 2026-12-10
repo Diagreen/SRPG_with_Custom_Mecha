@@ -1,0 +1,63 @@
+#pragma once
+
+#include "GameFramework/Actor.h"
+#include "Outpost/BaseFacilityState.h"
+#include "TimerManager.h"
+#include "BaseConstructionCoordinator.generated.h"
+
+class UBaseFacilityDefinition;
+
+USTRUCT()
+struct FBaseConstructionJob
+{
+	GENERATED_BODY()
+
+	FGuid FacilityId;
+	FBaseFacilityState Progress;
+
+	UPROPERTY()
+	TObjectPtr<const UBaseFacilityDefinition> Definition;
+};
+
+DECLARE_MULTICAST_DELEGATE(FBaseConstructionChanged);
+
+UCLASS()
+class MECHASRPG_API ABaseConstructionCoordinator : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	static constexpr float TickSeconds = 10.0f;
+	static constexpr int64 TicksPerDay = 60;
+
+	// The placement owner supplies the ID after validating the footprint and materials.
+	bool RegisterFacility(const FGuid& FacilityId, const UBaseFacilityDefinition* Definition);
+	bool RemoveFacility(const FGuid& FacilityId);
+	bool TryGetFacility(const FGuid& FacilityId, int32& WorkerTicks, EBaseFacilityOperation& Operation) const;
+	const FBasePowerBalance& GetPowerBalance() const { return Power; }
+	int64 GetElapsedTicks() const { return ElapsedTicks; }
+	int64 GetElapsedDays() const { return ElapsedTicks / TicksPerDay; }
+
+	UFUNCTION(BlueprintCallable, Category = "Construction")
+	void SetConstructionWorkers(int32 Workers);
+
+	FBaseConstructionChanged OnConstructionChanged;
+
+protected:
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+private:
+	void AdvanceTick();
+	void RefreshPower();
+
+	UPROPERTY(EditInstanceOnly, Category = "Construction", meta = (ClampMin = "0"))
+	int32 ConstructionWorkers = 1;
+
+	UPROPERTY(Transient)
+	TArray<FBaseConstructionJob> Facilities;
+
+	FTimerHandle ClockTimer;
+	int64 ElapsedTicks = 0;
+	FBasePowerBalance Power;
+};
