@@ -1,4 +1,5 @@
 #include "Production/ConveyorNetwork.h"
+#include "Algo/AllOf.h"
 #include "Production/ConveyorCheckpointSave.h"
 
 #include "Production/ResourceInventoryComponent.h"
@@ -148,14 +149,15 @@ bool FConveyorNetwork::TryUnloadInto(FIntPoint Location, UResourceInventoryCompo
 	return true;
 }
 
-void FConveyorNetwork::Advance()
+int32 FConveyorNetwork::Advance()
 {
 	if (bExchangingWithPort)
 	{
-		return;
+		return 0;
 	}
 	// Read the old slots throughout the tick so a transfer never depends on cell registration order.
 	FCellMap Next = Cells;
+	int32 MovedItems = 0;
 	struct FTransfer
 	{
 		FIntPoint Source;
@@ -173,6 +175,7 @@ void FConveyorNetwork::Advance()
 			{
 				NextCell.Items[Slot + 1] = Cell.Items[Slot];
 				NextCell.Items[Slot] = {};
+				++MovedItems;
 			}
 		}
 		if (Cell.Items[SlotsPerCell - 1].Resource.IsNone())
@@ -203,7 +206,56 @@ void FConveyorNetwork::Advance()
 		Source.PreferredOutput = (Transfer.OutputIndex + 1) % Source.OutputCount;
 		Destination.PreferredInput = (Transfer.InputIndex + 1) % Destination.InputCount;
 	}
+	MovedItems += Transfers.Num() + AdvanceFullLoops(Next);
 	Cells = MoveTemp(Next);
+	return MovedItems;
+}
+
+int32 FConveyorNetwork::AdvanceFullLoops(FCellMap& Next) const
+{
+	// A saturated simple loop can shift atomically because every departure frees its successor.
+	TSet<FIntPoint> Visited;
+	TArray<FIntPoint> Path;
+	int32 MovedItems = 0;
+	for (const TPair<FIntPoint, FCell>& Entry : Cells)
+	{
+		const FIntPoint Start = Entry.Key;
+		Path.Reset();
+		FIntPoint Position = Start;
+		const FCell* Cell = &Entry.Value;
+		while (Cell && !Visited.Contains(Position) && Cell->InputCount == 1 && Cell->OutputCount == 1
+			&& Algo::AllOf(Cell->Items, [](const FSlot& Item) { return !Item.Resource.IsNone(); }))
+		{
+			Visited.Add(Position);
+			Path.Add(Position);
+			const FIntPoint Direction = Cell->Outgoing[0];
+			Position += Direction;
+			Cell = Cells.Find(Position);
+			if (!Cell || Cell->Incoming[0] != Direction)
+			{
+				break;
+			}
+			if (Position != Start)
+			{
+				continue;
+			}
+
+			for (const FIntPoint Location : Path)
+			{
+				const FCell& Old = Cells.FindChecked(Location);
+				const FCell& Previous = Cells.FindChecked(Location - Old.Incoming[0]);
+				FCell& Updated = Next.FindChecked(Location);
+				for (int32 Slot = 1; Slot < SlotsPerCell; ++Slot)
+				{
+					Updated.Items[Slot] = Old.Items[Slot - 1];
+				}
+				Updated.Items[0] = {Previous.Items[SlotsPerCell - 1].Resource, Old.Incoming[0]};
+			}
+			MovedItems += Path.Num() * SlotsPerCell;
+			break;
+		}
+	}
+	return MovedItems;
 }
 
 FName FConveyorNetwork::GetItem(FIntPoint Location, int32 Slot) const

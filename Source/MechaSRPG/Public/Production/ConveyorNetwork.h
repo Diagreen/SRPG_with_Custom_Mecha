@@ -23,7 +23,7 @@ public:
 		FIntPoint OtherIncoming = FIntPoint::ZeroValue, FIntPoint OtherOutgoing = FIntPoint::ZeroValue);
 	bool TryLoadFrom(FIntPoint Location, FName Resource, UResourceInventoryComponent& Source);
 	bool TryUnloadInto(FIntPoint Location, UResourceInventoryComponent& Destination);
-	void Advance();
+	int32 Advance();
 	FName GetItem(FIntPoint Location, int32 Slot) const;
 	FIntPoint GetItemDirection(FIntPoint Location, int32 Slot) const;
 	bool IsExternalPort(FIntPoint Location, bool bSupply) const;
@@ -57,6 +57,8 @@ private:
 	int32 ChooseOutput(FIntPoint Location, const FCell& Source) const;
 	int32 CountDownstream(FIntPoint Location, const FCell& Source) const;
 	bool HasUpstream(FIntPoint Location, const FCell& Destination) const;
+
+	int32 AdvanceFullLoops(FCellMap& Next) const;
 
 	FCellMap Cells;
 	bool bExchangingWithPort = false;
