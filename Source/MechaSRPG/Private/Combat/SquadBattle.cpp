@@ -538,7 +538,21 @@ void ASquadBattle::UpdateReadout(const TCHAR* Status)
 			const int32 EnemyIndex = Enemies.IndexOfByPredicate(IsUnit);
 			return EnemyIndex != INDEX_NONE ? FString::Printf(TEXT("Enemy %d"), EnemyIndex + 1) : FString();
 		};
+		const auto FormatParts = [](const ACombatUnit& Unit)
+		{
+			const auto Health = [&Unit](FName Mount)
+			{
+				int32 HP = 0;
+				return Unit.GetPartHealth(Mount, HP) ? FString::FromInt(HP) : FString(TEXT("-"));
+			};
+			return FString::Printf(TEXT("L %s  R %s  Body %s"),
+				*Health(APartDamageTarget::LeftMount), *Health(APartDamageTarget::RightMount), *Health(APartDamageTarget::BodyMount));
+		};
 		FString TargetName = Target ? FormatUnitName(Target) : FString();
+		if (Target)
+		{
+			TargetName += TEXT(" | ") + FormatParts(*Target);
+		}
 		int32 WeaponHealth = 0;
 		if (Target && Target->GetPartHealth(WeaponMount, WeaponHealth))
 		{
@@ -553,8 +567,8 @@ void ASquadBattle::UpdateReadout(const TCHAR* Status)
 					FVector::Distance(Active->GetActorLocation(), Target->GetActorLocation()) / 100.0, Stats.Range / 100.0)
 				: TEXT("\nYour weapon is disabled");
 		}
-		const FString Text = FString::Printf(TEXT("%s | AP %d\n%s\n%s%s"),
-			*FormatUnitName(Active), Active->GetActionPoints(),
+		const FString Text = FString::Printf(TEXT("%s | AP %d | %s\n%s\n%s%s"),
+			*FormatUnitName(Active), Active->GetActionPoints(), *FormatParts(*Active),
 			bPlayerTurn ? TEXT("[T] Ally  [Tab] Target  [1-3] Attack  [4] Cover\n[5] Weapon  [R] Reaction  [Arrows] Move  [Enter] End") : TEXT("Enemy turn"),
 			*FString::Printf(TEXT("%s%s%s"), *TargetName,
 				*Status ? TEXT("  ") : TEXT(""), Status), *RangeLine);
