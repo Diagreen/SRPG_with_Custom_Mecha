@@ -3,31 +3,40 @@
 #include "Assembly/AssemblyDefinition.h"
 #include "Engine/World.h"
 #include "Misc/PackageName.h"
+#include "Units/PilotDefinition.h"
 
-bool UHangarSortie::Queue(UWorld& Home, const TSoftObjectPtr<UWorld>& Destination, const UAssemblyDefinition& Assembly)
+bool UHangarSortie::Queue(UWorld& Home, const TSoftObjectPtr<UWorld>& Destination, const TArray<FHangarMember>& Members)
 {
 	const FString DestinationName = UWorld::RemovePIEPrefix(Destination.ToSoftObjectPath().GetLongPackageName());
 	const FString HomeName = UWorld::RemovePIEPrefix(Home.GetPackage()->GetName());
-	if (DestinationName == HomeName || !FPackageName::DoesPackageExist(DestinationName))
+	if (Members.Num() != MemberCount || DestinationName == HomeName || !FPackageName::DoesPackageExist(DestinationName))
 	{
 		return false;
 	}
-	PendingAssembly = DuplicateObject<UAssemblyDefinition>(&Assembly, this);
+
+	TArray<FHangarMember> Snapshot = Members;
+	for (FHangarMember& Member : Snapshot)
+	{
+		if (!IsValid(Member.Assembly) || !IsValid(Member.Pilot))
+		{
+			return false;
+		}
+		Member.Assembly = DuplicateObject<UAssemblyDefinition>(Member.Assembly.Get(), this);
+	}
+	PendingMembers = MoveTemp(Snapshot);
 	PendingDestination = FName(*DestinationName);
 	PendingReturnMap = FName(*HomeName);
 	return true;
 }
 
-const UAssemblyDefinition* UHangarSortie::Consume(UWorld& Destination, FName& OutReturnMap)
+TArray<FHangarMember> UHangarSortie::Consume(UWorld& Destination, FName& OutReturnMap)
 {
-	if (!PendingAssembly || PendingDestination != FName(*UWorld::RemovePIEPrefix(Destination.GetPackage()->GetName())))
+	if (PendingMembers.IsEmpty() || PendingDestination != FName(*UWorld::RemovePIEPrefix(Destination.GetPackage()->GetName())))
 	{
-		return nullptr;
+		return {};
 	}
 	OutReturnMap = PendingReturnMap;
-	const UAssemblyDefinition* Assembly = PendingAssembly.Get();
-	PendingAssembly = nullptr;
 	PendingDestination = NAME_None;
 	PendingReturnMap = NAME_None;
-	return Assembly;
+	return MoveTemp(PendingMembers);
 }

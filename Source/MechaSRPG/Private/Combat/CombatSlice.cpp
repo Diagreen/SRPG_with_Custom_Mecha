@@ -1,5 +1,6 @@
 #include "Combat/CombatSlice.h"
 
+#include "Assembly/AssemblyDefinition.h"
 #include "Assembly/HangarSortie.h"
 #include "Assembly/WeaponPartDefinition.h"
 #include "Combat/M1Ballistics.h"
@@ -14,6 +15,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "MechaSRPG.h"
 #include "Units/CombatUnit.h"
+#include "Units/PilotDefinition.h"
 
 namespace
 {
@@ -40,10 +42,22 @@ void ACombatSlice::BeginPlay()
 	{
 		if (UHangarSortie* Sortie = Instance->GetSubsystem<UHangarSortie>())
 		{
-			if (const UAssemblyDefinition* Assembly = Sortie->Consume(*GetWorld(), HangarReturnMap))
+			const TArray<FHangarMember> Members = Sortie->Consume(*GetWorld(), HangarReturnMap);
+			if (!Members.IsEmpty())
 			{
-				bHangarResultReady = Allies.IsEmpty() || !IsValid(Allies[0]) || !Allies[0]->TryEquipAssembly(Assembly);
-				UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice hangar loadout equipped=%d"), !bHangarResultReady);
+				bHangarResultReady = Members.Num() != Allies.Num();
+				for (int32 Index = 0; Index < Members.Num() && !bHangarResultReady; ++Index)
+				{
+					ACombatUnit* Unit = Allies[Index].Get();
+					const FHangarMember& Member = Members[Index];
+					bHangarResultReady = !IsValid(Unit) || !Unit->TryEquipAssembly(Member.Assembly)
+						|| !Unit->TryAssignPilot(Member.Pilot);
+					if (!bHangarResultReady)
+					{
+						UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice roster unit=%d frame=%s pilot=%s"),
+							Index + 1, *Member.Assembly->DisplayName.ToString(), *Member.Pilot->DisplayName.ToString());
+					}
+				}
 			}
 		}
 	}

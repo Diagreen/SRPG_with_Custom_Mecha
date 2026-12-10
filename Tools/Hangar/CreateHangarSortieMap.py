@@ -16,5 +16,16 @@ destination = assets.load_asset(f"{ROOT}/L_Test_CombatSlice")
 assert destination
 training.set_editor_property("hangar_combat_level", destination)
 training.set_editor_property("loadout_save_slot", "HangarSortie")
+pilot_root = "/Game/MechaSRPG/Pilots"
+vanguard_path = f"{pilot_root}/DA_Pilot_Vanguard"
+pilots = [assets.load_asset(vanguard_path)]
+for name in ("Atlas", "Kestrel", "Rook", "Vale"):
+    path = f"{pilot_root}/DA_Pilot_{name}"
+    pilot = assets.load_asset(path) if assets.does_asset_exist(path) else assets.duplicate_asset(vanguard_path, path)
+    assert pilot
+    pilot.set_editor_property("display_name", name)
+    assert assets.save_loaded_asset(pilot)
+    pilots.append(pilot)
+training.set_editor_property("hangar_pilots", pilots)
 assert levels.save_current_level()
 unreal.log("HANGAR_SORTIE_MAP_SAVED")

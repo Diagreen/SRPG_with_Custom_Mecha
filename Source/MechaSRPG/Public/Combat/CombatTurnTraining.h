@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assembly/HangarSortie.h"
 #include "Combat/CombatTurnManager.h"
 #include "Combat/Chunks/CombatCommandSet.h"
 #include "Engine/TimerHandle.h"
@@ -82,6 +83,11 @@ private:
 	bool TryApproachOpponent();
 	void FinishPlayerTurn();
 	void DiscoverTrainingParts();
+	void InitializeHangarRoster();
+	void CycleHangarMember();
+	void CycleHangarPilot();
+	void StoreHangarSelection();
+	bool SaveHangarRoster();
 	void CycleTrainingAssembly(int32 Direction);
 	void CycleTrainingMount(int32 Direction);
 	void CycleTrainingPart(int32 Direction);
@@ -122,6 +128,14 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")
 	TSoftObjectPtr<UWorld> HangarCombatLevel;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")
+	TArray<TObjectPtr<UPilotDefinition>> HangarPilots;
+
+	UPROPERTY(Transient)
+	TArray<FHangarMember> HangarRoster;
+
+	int32 SelectedHangarMember = 0;
 
 	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")
 	TObjectPtr<AFactoryStation> FabricatedPartStock;
