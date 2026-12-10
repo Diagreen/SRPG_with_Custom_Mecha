@@ -1,6 +1,7 @@
 #include "Combat/CombatSlice.h"
 
 #include "Assembly/WeaponPartDefinition.h"
+#include "Combat/M1Ballistics.h"
 #include "Components/InputComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/World.h"
@@ -14,6 +15,7 @@ namespace
 	const TArray<FKey> AllyCommandKeys = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five};
 	const FName WeaponMount(TEXT("Weapon"));
 	const FName BodyMount(TEXT("Body"));
+	const FName SensorMount(TEXT("Head"));
 }
 
 ACombatSlice::ACombatSlice()
@@ -83,6 +85,7 @@ void ACombatSlice::FireSelectedAlly()
 	const UWeaponPartDefinition* Weapon = FindReadyWeapon(*Shooter, *Target);
 	if (!Weapon)
 	{
+		UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice shot rejected: sensor, range, angle, or path"));
 		return;
 	}
 	FM1WeaponMagazine& Magazine = Magazines.FindOrAdd(SelectedAlly, FM1WeaponMagazine(Weapon->M1AmmoCapacity));
@@ -92,27 +95,60 @@ void ACombatSlice::FireSelectedAlly()
 			Magazine.GetAmmo(), Magazine.GetShotsUsed(Turns.GetTurnNumber()));
 		return;
 	}
-	const int32 Damage = Target->ApplyPartDamage(BodyMount, Weapon->AttackStats.Damage);
-	UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice shot damage=%d ammo=%d moveCm=%.2f"),
-		Damage, Magazine.GetAmmo(), MovementRemainingCm);
+	const int32 Damage = ResolveShotDamage(*Shooter, *Target, *Weapon);
+	UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice shot damage=%d ammo=%d moveCm=%.2f indirect=%d"),
+		Damage, Magazine.GetAmmo(), MovementRemainingCm, Weapon->bM1IndirectFire);
 	ShowPhase();
 }
 
 const UWeaponPartDefinition* ACombatSlice::FindReadyWeapon(const ACombatUnit& Shooter, const ACombatUnit& Target) const
 {
 	const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Shooter.GetEquippedPart(WeaponMount));
+	const UPartDefinition* Sensor = Shooter.GetEquippedPart(SensorMount);
 	int32 WeaponHP = 0;
+	int32 SensorHP = 0;
+	const double SensorRange = Sensor
+		? (Shooter.GetPartHealth(SensorMount, SensorHP) && SensorHP > 0 ? Sensor->M1SensorRangeCm : 0.0)
+		: FallbackSensorRangeCm;
 	const FVector SightOffset(0, 0, 65);
-	const FCollisionQueryParams Query(SCENE_QUERY_STAT(CombatSliceFire), false, &Shooter);
+	const FVector Start = Shooter.GetActorLocation() + SightOffset;
+	const FVector End = Target.GetActorLocation() + SightOffset;
+	const FVector Offset = End - Start;
 	if (!Weapon || Shooter.IsCombatDisabled() || Target.IsCombatDisabled()
 		|| !Shooter.GetPartHealth(WeaponMount, WeaponHP) || WeaponHP <= 0
-		|| FVector::DistSquared(Shooter.GetActorLocation(), Target.GetActorLocation()) > FMath::Square(Weapon->AttackStats.Range)
-		|| GetWorld()->LineTraceTestByChannel(Shooter.GetActorLocation() + SightOffset,
-			Target.GetActorLocation() + SightOffset, ECC_Visibility, Query))
+		|| !M1Ballistics::IsWithinRange(Offset, SensorRange)
+		|| !M1Ballistics::IsWithinRange(Offset, Weapon->AttackStats.Range))
 	{
 		return nullptr;
 	}
+	const FCollisionQueryParams Query(SCENE_QUERY_STAT(CombatSliceFire), false, &Shooter);
+	if (!Weapon->bM1IndirectFire)
+	{
+		return M1Ballistics::AllowsDirectElevation(Offset, Weapon->M1MaxElevationDegrees)
+			&& !GetWorld()->LineTraceTestByChannel(Start, End, ECC_Visibility, Query) ? Weapon : nullptr;
+	}
+	constexpr int32 ArcSegments = 16;
+	FVector Previous = Start;
+	for (int32 Segment = 1; Segment <= ArcSegments; ++Segment)
+	{
+		const FVector Point = M1Ballistics::SampleArc(Start, End,
+			static_cast<double>(Segment) / ArcSegments, Weapon->M1ArcRiseCm);
+		if (GetWorld()->LineTraceTestByChannel(Previous, Point, ECC_Visibility, Query))
+		{
+			return nullptr;
+		}
+		Previous = Point;
+	}
 	return Weapon;
+}
+
+int32 ACombatSlice::ResolveShotDamage(const ACombatUnit& Shooter, ACombatUnit& Target,
+	const UWeaponPartDefinition& Weapon) const
+{
+	const double Chance = M1Ballistics::HitChance(Weapon.M1BaseHitChance,
+		Target.GetActorLocation().Z - Shooter.GetActorLocation().Z, UphillPenaltyPerMeter,
+		DownhillBonusPerMeter, Weapon.bM1IndirectFire);
+	return FMath::FRand() < Chance ? Target.ApplyPartDamage(BodyMount, Weapon.AttackStats.Damage) : 0;
 }
 
 void ACombatSlice::ResolveReactions(ACombatUnit& Mover, const TArray<TObjectPtr<ACombatUnit>>& Opponents)
@@ -146,7 +182,7 @@ void ACombatSlice::ResolveReactions(ACombatUnit& Mover, const TArray<TObjectPtr<
 			continue;
 		}
 		++Count;
-		const int32 Damage = Mover.ApplyPartDamage(BodyMount, Weapon->AttackStats.Damage);
+		const int32 Damage = ResolveShotDamage(*Shooter, Mover, *Weapon);
 		if (Damage > 0)
 		{
 			MovementRemainingCm = FMath::Max(0.0, MovementRemainingCm - Weapon->M1SuppressionCm);

@@ -40,4 +40,16 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon|M1", meta = (ClampMin = "0", Units = "cm"))
 	float M1SuppressionCm = 80.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon|M1")
+	bool bM1IndirectFire = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon|M1", meta = (ClampMin = "0", ClampMax = "90"))
+	float M1MaxElevationDegrees = 35.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon|M1", meta = (ClampMin = "0", Units = "cm"))
+	float M1ArcRiseCm = 240.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon|M1", meta = (ClampMin = "0", ClampMax = "1"))
+	float M1BaseHitChance = 0.85f;
 };

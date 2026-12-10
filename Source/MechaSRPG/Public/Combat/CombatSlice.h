@@ -32,6 +32,7 @@ private:
 	void FireSelectedAlly();
 	const UWeaponPartDefinition* FindReadyWeapon(const ACombatUnit& Shooter, const ACombatUnit& Target) const;
 	void ResolveReactions(ACombatUnit& Mover, const TArray<TObjectPtr<ACombatUnit>>& Opponents);
+	int32 ResolveShotDamage(const ACombatUnit& Shooter, ACombatUnit& Target, const UWeaponPartDefinition& Weapon) const;
 	void StopMovement();
 	void CompleteAutomaticPhase(EFactionTurnPhase ExpectedPhase, int32 ExpectedTurn);
 	void ShowPhase();
@@ -56,6 +57,15 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Combat Slice", meta = (ClampMin = "1"))
 	float MovementSpeedCmPerSecond = 280.0f;
+
+	UPROPERTY(EditInstanceOnly, Category = "Combat Slice", meta = (ClampMin = "0", Units = "cm"))
+	float FallbackSensorRangeCm = 720.0f;
+
+	UPROPERTY(EditInstanceOnly, Category = "Combat Slice", meta = (ClampMin = "0"))
+	float UphillPenaltyPerMeter = 0.1f;
+
+	UPROPERTY(EditInstanceOnly, Category = "Combat Slice", meta = (ClampMin = "0"))
+	float DownhillBonusPerMeter = 0.1f;
 
 	FFactionTurnState Turns;
 	FTimerHandle PhaseTimer;
