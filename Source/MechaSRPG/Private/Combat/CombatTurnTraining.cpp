@@ -68,6 +68,10 @@ void ACombatTurnTraining::BeginPlay()
 		InputComponent->BindKey(EKeys::Four, IE_Pressed, this, &ACombatTurnTraining::AttackCover);
 		InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ACombatTurnTraining::FinishPlayerTurn);
 		InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ACombatTurnTraining::ReserveReaction);
+		if (bAllowOpponentTacticsSelection)
+		{
+			InputComponent->BindKey(EKeys::L, IE_Pressed, this, &ACombatTurnTraining::ToggleOpponentTacticsFromInput);
+		}
 		const auto BindPart = [this](const FKey& Key, int32 Direction)
 		{
 			FInputKeyBinding Binding(FInputChord(Key), IE_Pressed);
@@ -271,6 +275,22 @@ bool ACombatTurnTraining::TryPrepareNextSortie()
 	return true;
 }
 
+bool ACombatTurnTraining::TryToggleOpponentTactics()
+{
+	if (!bSelectingAssembly || !bAutomateUnitB || !bAllowOpponentTacticsSelection || !IsValid(OpponentCommandSet))
+	{
+		return false;
+	}
+	bUseAlternateOpponentTactics = !bUseAlternateOpponentTactics;
+	UpdateReadout();
+	return true;
+}
+
+void ACombatTurnTraining::ToggleOpponentTacticsFromInput()
+{
+	TryToggleOpponentTactics();
+}
+
 void ACombatTurnTraining::RefreshFabricatedPartReadout()
 {
 	if (bSelectingAssembly)
@@ -377,7 +397,7 @@ void ACombatTurnTraining::ExecuteOpponentAction()
 
 	if (UnitB->GetActionPoints() > 0 && IsValid(UnitA))
 	{
-		if (IsValid(OpponentCommandSet))
+		if (IsValid(OpponentCommandSet) && (!bAllowOpponentTacticsSelection || bUseAlternateOpponentTactics))
 		{
 			for (const FCombatCommandRule& Rule : OpponentCommandSet->Rules)
 			{
@@ -694,6 +714,13 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 		if (*Feedback)
 		{
 			Supply += FString::Printf(TEXT("\n%s"), Feedback);
+		}
+		if (bAutomateUnitB && bAllowOpponentTacticsSelection && IsValid(OpponentCommandSet))
+		{
+			const FString TacticsName = bUseAlternateOpponentTactics
+				? (OpponentCommandSet->DisplayName.IsEmpty() ? OpponentCommandSet->GetName() : OpponentCommandSet->DisplayName.ToString())
+				: TEXT("Standard");
+			Supply += FString::Printf(TEXT("\n[L] Opponent tactics: %s"), *TacticsName);
 		}
 		Readout->SetText(FText::FromString(FString::Printf(
 			TEXT("Loadout: %s%s%s\n[Left/Right] Preset  [Up/Down] Slot\n[, / .] Part  [Enter] Deploy%s"),

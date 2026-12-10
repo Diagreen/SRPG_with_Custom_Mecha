@@ -50,6 +50,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Training")
 	bool TryPrepareNextSortie();
 
+	UFUNCTION(BlueprintCallable, Category = "Training|Opponent")
+	bool TryToggleOpponentTactics();
+
 	bool CaptureTrainingLoadout(UAssemblyLoadoutSave& Save) const;
 	bool TryRestoreTrainingLoadout(const UAssemblyLoadoutSave& Save);
 
@@ -65,6 +68,7 @@ private:
 	void ExecuteOpponentAction();
 	bool TryExecuteOpponentCommand(ETrainingOpponentCommand Command);
 	bool MatchesOpponentRule(const FCombatCommandRule& Rule) const;
+	void ToggleOpponentTacticsFromInput();
 	bool TryApproachOpponent();
 	void FinishPlayerTurn();
 	void CycleTrainingAssembly(int32 Direction);
@@ -127,6 +131,9 @@ private:
 	TObjectPtr<UCombatCommandSet> OpponentCommandSet;
 
 	UPROPERTY(EditInstanceOnly, Category = "Training|Opponent")
+	bool bAllowOpponentTacticsSelection = false;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training|Opponent")
 	TArray<ETrainingOpponentCommand> OpponentCommands{
 		ETrainingOpponentCommand::AttackBody,
 		ETrainingOpponentCommand::ApproachOpponent,
@@ -170,6 +177,7 @@ private:
 	EDirectAttackResult LastReactionResult = EDirectAttackResult::InvalidAttack;
 	FTimerHandle OpponentActionTimer;
 	bool bSelectingAssembly = false;
+	bool bUseAlternateOpponentTactics = false;
 	int32 SelectedAssemblyIndex = INDEX_NONE;
 	int32 SelectedMountIndex = INDEX_NONE;
 	TWeakObjectPtr<UResourceInventoryComponent> ObservedPartsStock;

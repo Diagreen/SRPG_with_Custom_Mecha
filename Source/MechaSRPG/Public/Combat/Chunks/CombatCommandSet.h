@@ -44,5 +44,8 @@ class MECHASRPG_API UCombatCommandSet : public UPrimaryDataAsset
 
 public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Commands")
+	FText DisplayName;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Commands")
 	TArray<FCombatCommandRule> Rules;
 };
