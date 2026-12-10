@@ -69,6 +69,7 @@ private:
 	bool TryEnemyApproach(ACombatUnit& Active, const ACombatUnit* Target = nullptr);
 	bool AdvanceSquadTurn();
 	bool CheckBattleResult();
+	void ShowBattleResult(const TCHAR* ReturnInstruction, bool bRewardsDelivered = false);
 	bool IsPlayerTurn() const;
 	void AttachReadout(ULocalPlayer* LocalPlayer);
 	void UpdateReadout(const TCHAR* Status = TEXT(""));

@@ -282,7 +282,7 @@ bool ASquadBattle::TryReturnToOutpost()
 	{
 		return true;
 	}
-	Readout->SetText(FText::FromString(TEXT("Could not save outpost rewards. [Enter] Retry return")));
+	ShowBattleResult(TEXT("Could not save outpost rewards. [Enter] Retry return"));
 	return false;
 }
 
@@ -461,20 +461,47 @@ bool ASquadBattle::CheckBattleResult()
 	Result = bAlliesAlive ? ESquadBattleResult::AlliesWin : bEnemiesAlive ? ESquadBattleResult::EnemiesWin : ESquadBattleResult::Draw;
 	GetWorldTimerManager().ClearTimer(EnemyTimer);
 	EndCombat();
-	const TCHAR* Outcome = Result == ESquadBattleResult::AlliesWin ? TEXT("Allies win")
-		: Result == ESquadBattleResult::EnemiesWin ? TEXT("Enemies win") : TEXT("Draw");
-	FString Text(Outcome);
 	if (GetOutpostSortie())
 	{
-		Text += TEXT("\n[Enter] Return to outpost");
+		ShowBattleResult(TEXT("[Enter] Return to outpost"));
 	}
 	else if (Result == ESquadBattleResult::AlliesWin && IsValid(RewardStation) && !VictoryRewards.IsEmpty())
 	{
 		UResourceInventoryComponent* Inventory = RewardStation->GetProductionInventory();
-		Text += Inventory && Inventory->TryExchange({}, VictoryRewards) ? TEXT("\nRewards delivered") : TEXT("\nReward deposit failed");
+		const bool bDelivered = Inventory && Inventory->TryExchange({}, VictoryRewards);
+		ShowBattleResult(bDelivered ? TEXT("Rewards delivered") : TEXT("Reward deposit failed"), bDelivered);
+	}
+	else
+	{
+		ShowBattleResult(TEXT(""));
+	}
+	return true;
+}
+
+void ASquadBattle::ShowBattleResult(const TCHAR* ReturnInstruction, bool bRewardsDelivered)
+{
+	const TCHAR* Outcome = Result == ESquadBattleResult::AlliesWin ? TEXT("Allies win")
+		: Result == ESquadBattleResult::EnemiesWin ? TEXT("Enemies win") : TEXT("Draw");
+	FString Text(Outcome);
+	if (Result == ESquadBattleResult::AlliesWin && (GetOutpostSortie() || bRewardsDelivered) && !VictoryRewards.IsEmpty())
+	{
+		TArray<FName> Resources;
+		VictoryRewards.GetKeys(Resources);
+		Resources.Sort(FNameLexicalLess());
+		TArray<FString> Amounts;
+		for (const FName Resource : Resources)
+		{
+			Amounts.Add(FString::Printf(TEXT("%d %s"), VictoryRewards.FindRef(Resource), *Resource.ToString()));
+		}
+		Text += FString::Printf(TEXT("\n%s: %s"), bRewardsDelivered ? TEXT("Deposited") : TEXT("Victory rewards"),
+			*FString::Join(Amounts, TEXT(", ")));
+	}
+	if (*ReturnInstruction)
+	{
+		Text += TEXT("\n");
+		Text += ReturnInstruction;
 	}
 	Readout->SetText(FText::FromString(Text));
-	return true;
 }
 
 void ASquadBattle::UpdateReadout(const TCHAR* Status)
