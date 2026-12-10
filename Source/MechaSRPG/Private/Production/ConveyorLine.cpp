@@ -3,9 +3,13 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "MechaSRPG.h"
+#include "ProfilingDebugging/CsvProfiler.h"
+#include "Production/ConveyorCheckpointSave.h"
 #include "Production/ConveyorProcessor.h"
 #include "Production/FactoryStation.h"
 #include "Production/ResourceInventoryComponent.h"
+
+CSV_DEFINE_CATEGORY(MechaLogistics, true);
 
 namespace
 {
@@ -81,6 +85,24 @@ void AConveyorLine::BeginPlay()
 			return;
 		}
 	}
+	if (!InitialFillResource.IsNone())
+	{
+		TArray<FConveyorSavedCell> InitialCells;
+		Network.CaptureCells(InitialCells);
+		for (FConveyorSavedCell& Cell : InitialCells)
+		{
+			for (FConveyorSavedSlot& Slot : Cell.Slots)
+			{
+				Slot = {InitialFillResource, Cell.Incoming[0]};
+			}
+		}
+		if (!Network.RestoreCells(InitialCells))
+		{
+			UE_LOG(LogMechaSRPG, Error, TEXT("Could not seed conveyor cargo"));
+			return;
+		}
+		UpdateItems();
+	}
 	GetWorldTimerManager().SetTimer(ConveyorTimer, this, &AConveyorLine::AdvanceLine, FMath::Max(0.02f, StepSeconds), true);
 }
 
@@ -97,7 +119,12 @@ void AConveyorLine::AdvanceLine()
 	UResourceInventoryComponent* Delivery = FindPortInventory(DeliveryPort, ExitCell, false);
 
 	const bool bDelivered = Delivery && Network.TryUnloadInto(ExitCell, *Delivery);
-	Network.Advance();
+	{
+		CSV_SCOPED_TIMING_STAT(MechaLogistics, ConveyorStep);
+		[[maybe_unused]] const int32 MovedItems = Network.Advance();
+		CSV_CUSTOM_STAT(MechaLogistics, MovedItems, MovedItems, ECsvCustomStatOp::Accumulate);
+		CSV_CUSTOM_STAT(MechaLogistics, TickCount, 1, ECsvCustomStatOp::Accumulate);
+	}
 	if (Supply)
 	{
 		Network.TryLoadFrom(EntryCell, Resource, *Supply);
