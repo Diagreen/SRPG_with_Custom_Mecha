@@ -4,6 +4,14 @@
 #include "AssemblyDefinition.generated.h"
 
 class UUnitFrameDefinition;
+class UWeaponPartDefinition;
+
+struct FAssemblyPreviewStats
+{
+	int64 TotalPartHealth = 0;
+	const UPartDefinition* Sensor = nullptr;
+	const UWeaponPartDefinition* Weapon = nullptr;
+};
 
 USTRUCT(BlueprintType)
 struct FAssemblyMount
@@ -29,6 +37,8 @@ public:
 	// The output is replaced only if the complete assembly is valid.
 	UFUNCTION(BlueprintPure, Category = "Assembly")
 	bool TryBuildStartingHealth(TMap<FName, int32>& OutHealth) const;
+
+	bool TryBuildPreviewStats(FAssemblyPreviewStats& OutStats) const;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly")
 	FText DisplayName;

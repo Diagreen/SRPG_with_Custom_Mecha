@@ -1071,6 +1071,22 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 		const FString Name = Choice
 			? (Choice->DisplayName.IsEmpty() ? Choice->GetName() : Choice->DisplayName.ToString())
 			: TEXT("No valid loadout");
+		FString AssemblyStats;
+		FAssemblyPreviewStats Preview;
+		if (!HangarCombatLevel.IsNull() && Choice && Choice->TryBuildPreviewStats(Preview))
+		{
+			AssemblyStats = FString::Printf(TEXT("\nPart HP total: %lld"), Preview.TotalPartHealth);
+			if (Preview.Sensor)
+			{
+				AssemblyStats += FString::Printf(TEXT(" | Sensor: %.1f m"), Preview.Sensor->M1SensorRangeCm / 100.0f);
+			}
+			if (const UWeaponPartDefinition* Weapon = Preview.Weapon)
+			{
+				AssemblyStats += FString::Printf(TEXT("\nWeapon: %d damage | %.1f m | %d shots/turn | %d ammo"),
+					Weapon->AttackStats.Damage, Weapon->AttackStats.Range / 100.0f,
+					Weapon->M1ShotsPerTurn, Weapon->M1AmmoCapacity);
+			}
+		}
 		FString MountText;
 		if (Choice && Choice->Mounts.IsValidIndex(SelectedMountIndex))
 		{
@@ -1079,7 +1095,7 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 			{
 				MountText = FString::Printf(TEXT("\n%s: %s (%d HP)"),
 					*Mount.MountId.ToString(), *Mount.Part->PartId.ToString(), Mount.Part->MaxHealth);
-				if (const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Mount.Part))
+				if (const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Mount.Part); Weapon && HangarCombatLevel.IsNull())
 				{
 					const FWeaponAttackStats& Stats = Weapon->AttackStats;
 					MountText += FString::Printf(TEXT("\n%d AP | %d damage | %.1f m"),
@@ -1128,8 +1144,8 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 				IsDevelopedRegionPilotAvailable() ? TEXT("ready for deployment") : TEXT("requires region development"));
 		}
 		Readout->SetText(FText::FromString(FString::Printf(
-			TEXT("Loadout: %s%s%s\n[Left/Right] Preset  [Up/Down] Slot\n[, / .] Part  [Enter] Deploy%s"),
-			*Name, bCustomized ? TEXT(" (custom)") : TEXT(""), *MountText, *Supply)));
+			TEXT("Loadout: %s%s%s%s\n[Left/Right] Preset  [Up/Down] Slot\n[, / .] Part  [Enter] Deploy%s"),
+			*Name, bCustomized ? TEXT(" (custom)") : TEXT(""), *MountText, *AssemblyStats, *Supply)));
 		return;
 	}
 	if (Winner)

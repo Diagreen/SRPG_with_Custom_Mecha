@@ -1,5 +1,6 @@
 #include "Assembly/AssemblyDefinition.h"
 #include "Assembly/UnitFrameDefinition.h"
+#include "Assembly/WeaponPartDefinition.h"
 
 bool UAssemblyDefinition::TryBuildStartingHealth(TMap<FName, int32>& OutHealth) const
 {
@@ -53,5 +54,32 @@ bool UAssemblyDefinition::TryBuildStartingHealth(TMap<FName, int32>& OutHealth) 
 	}
 
 	OutHealth = MoveTemp(StartingHealth);
+	return true;
+}
+
+bool UAssemblyDefinition::TryBuildPreviewStats(FAssemblyPreviewStats& OutStats) const
+{
+	TMap<FName, int32> StartingHealth;
+	if (!TryBuildStartingHealth(StartingHealth))
+	{
+		return false;
+	}
+
+	static const FName SensorMount(TEXT("Head"));
+	static const FName WeaponMount(TEXT("Weapon"));
+	FAssemblyPreviewStats Stats;
+	for (const FAssemblyMount& Mount : Mounts)
+	{
+		Stats.TotalPartHealth += StartingHealth.FindChecked(Mount.MountId);
+		if (Mount.MountId == SensorMount)
+		{
+			Stats.Sensor = Mount.Part.Get();
+		}
+		else if (Mount.MountId == WeaponMount)
+		{
+			Stats.Weapon = Cast<UWeaponPartDefinition>(Mount.Part.Get());
+		}
+	}
+	OutStats = Stats;
 	return true;
 }
