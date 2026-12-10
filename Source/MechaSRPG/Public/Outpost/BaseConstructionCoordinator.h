@@ -6,6 +6,7 @@
 #include "BaseConstructionCoordinator.generated.h"
 
 class UBaseFacilityDefinition;
+class UBaseConstructionSave;
 
 USTRUCT()
 struct FBaseConstructionJob
@@ -37,6 +38,8 @@ public:
 	const FBasePowerBalance& GetPowerBalance() const { return Power; }
 	int64 GetElapsedTicks() const { return ElapsedTicks; }
 	int64 GetElapsedDays() const { return ElapsedTicks / TicksPerDay; }
+	bool CaptureConstruction(UBaseConstructionSave& Save) const;
+	bool RestoreConstruction(const UBaseConstructionSave& Save);
 
 	UFUNCTION(BlueprintCallable, Category = "Construction")
 	void SetConstructionWorkers(int32 Workers);
@@ -50,6 +53,7 @@ protected:
 private:
 	void AdvanceTick();
 	void RefreshPower();
+	void StartClock();
 
 	UPROPERTY(EditInstanceOnly, Category = "Construction", meta = (ClampMin = "0"))
 	int32 ConstructionWorkers = 1;
@@ -59,5 +63,7 @@ private:
 
 	FTimerHandle ClockTimer;
 	int64 ElapsedTicks = 0;
+	float NextTickDelay = TickSeconds;
+	bool bAdvancingTick = false;
 	FBasePowerBalance Power;
 };

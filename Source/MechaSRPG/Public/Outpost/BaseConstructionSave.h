@@ -1,0 +1,46 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/SaveGame.h"
+#include "BaseConstructionSave.generated.h"
+
+class UBaseFacilityDefinition;
+
+USTRUCT()
+struct FBaseConstructionEntry
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	FGuid FacilityId;
+
+	UPROPERTY()
+	TSoftObjectPtr<UBaseFacilityDefinition> Definition;
+
+	UPROPERTY()
+	int32 WorkerTicks = 0;
+};
+
+UCLASS()
+class MECHASRPG_API UBaseConstructionSave : public USaveGame
+{
+	GENERATED_BODY()
+
+public:
+	static constexpr int32 CurrentVersion = 1;
+
+	UPROPERTY()
+	int32 Version = CurrentVersion;
+
+	UPROPERTY()
+	int64 ElapsedTicks = 0;
+
+	UPROPERTY()
+	int32 ConstructionWorkers = 0;
+
+	UPROPERTY()
+	float SecondsUntilNextTick = 10.0f;
+
+	UPROPERTY()
+	TArray<FBaseConstructionEntry> Facilities;
+};
