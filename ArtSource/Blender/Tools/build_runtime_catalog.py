@@ -151,6 +151,19 @@ def build_side(side, frames):
     return presets, list(parts.values())
 
 
+def assign_native_combat_organs(roster):
+    suffixes = ("Hook", "Probe", "MaceTail", "ShearCrest", "DorsalCluster")
+    for index, suffix in enumerate(suffixes, 1):
+        actor = roster[f"Enemy{index}"]
+        original = actor.get_editor_property("starting_assembly")
+        frame = original.get_editor_property("frame")
+        frame_id = frame.get_editor_property("frame_id")
+        path = f"{CATALOG}/Native/Presets/DA_Unit_{frame_id}_{suffix}"
+        variant = assets.load_asset(path)
+        assert variant and variant.get_editor_property("frame") == frame, path
+        actor.set_editor_property("starting_assembly", variant)
+
+
 def main():
     allies, allied_parts = build_side("Allied", read_frames("Allied"))
     native_source = os.environ.get("MECHA_NATIVE_FULL_EXPORTS")
@@ -179,6 +192,7 @@ def main():
             actor.set_editor_property("starting_assembly", presets[index * (len(presets) - 1) // 4])
             actor.set_actor_rotation(unreal.Rotator(yaw=90 if side == "Ally" else -90), False)
             actor.get_component_by_class(unreal.TextRenderComponent).set_visibility(False)
+    assign_native_combat_organs(roster)
     assert levels.save_current_level()
     unreal.log("MODULAR_COMBAT_MAP_SAVED")
 

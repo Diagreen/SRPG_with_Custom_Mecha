@@ -26,6 +26,10 @@ protected:
 	virtual void Tick(float DeltaSeconds) override;
 
 private:
+#if WITH_DEV_AUTOMATION_TESTS
+	friend class FNativeOrganCombatTest;
+#endif
+
 	void EndAllyCommand();
 	void IssueAllyCommand(FKey Key);
 	void MoveSelectedAlly();
@@ -42,6 +46,7 @@ private:
 	ACombatUnit* FindAutomaticTarget(const ACombatUnit& Unit, bool bRequireShot) const;
 	const TArray<TObjectPtr<ACombatUnit>>& GetAutomaticOpponents() const;
 	void ShowPhase();
+	bool UpdateEncounterResult(bool bTurnEnded = false);
 
 	UPROPERTY(VisibleAnywhere, Category = "Combat Slice")
 	TObjectPtr<UTextRenderComponent> Readout;
@@ -83,6 +88,7 @@ private:
 	float DownhillBonusPerMeter = 0.1f;
 
 	FFactionTurnState Turns;
+	int32 EncounterTurnLimit = 5;
 	FTimerHandle PhaseTimer;
 	TWeakObjectPtr<ACombatUnit> SelectedAlly;
 	TWeakObjectPtr<ACombatUnit> AutomaticUnit;

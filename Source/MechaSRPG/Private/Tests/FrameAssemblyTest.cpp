@@ -1,6 +1,8 @@
 #include "Assembly/AssemblyDefinition.h"
 #include "Assembly/AssemblyLoadoutSave.h"
 #include "Assembly/UnitFrameDefinition.h"
+#include "Assembly/WeaponPartDefinition.h"
+#include "Combat/CombatSlice.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -96,4 +98,95 @@ bool FFrameAssemblyTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Reset restores the legacy proxy"), Proxy->IsVisible());
 	return true;
 }
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNativeOrganCombatTest, "MechaSRPG.Combat.Weapon.NativeOrganDestruction",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FNativeOrganCombatTest::RunTest(const FString& Parameters)
+{
+	const TCHAR* Presets[] = {
+		TEXT("NativeFrame_A_Runner_Hook"),
+		TEXT("NativeFrame_A_Sentinel_Probe"),
+		TEXT("NativeFrame_B_Burrower_MaceTail"),
+		TEXT("NativeFrame_C_Runner_ShearCrest"),
+		TEXT("NativeFrame_C_Elder_DorsalCluster"),
+	};
+	const FName WeaponMount(TEXT("Weapon"));
+	const FName BodyMount(TEXT("Body"));
+	const UAssemblyDefinition* TargetPreset = LoadObject<UAssemblyDefinition>(nullptr,
+		TEXT("/Game/MechaSRPG/Mecha/Modular/Allied/Presets/DA_Unit_Allied_A_Body_Standard.DA_Unit_Allied_A_Body_Standard"));
+	if (!TestNotNull(TEXT("Allied target preset"), TargetPreset))
+	{
+		return false;
+	}
+
+	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+	if (!TestNotNull(TEXT("Combat test world created"), World))
+	{
+		return false;
+	}
+	ON_SCOPE_EXIT { World->DestroyWorld(false); };
+	World->InitializeActorsForPlay(FURL());
+	ACombatSlice* Slice = World->SpawnActor<ACombatSlice>();
+	ACombatUnit* Native = World->SpawnActor<ACombatUnit>();
+	ACombatUnit* Target = World->SpawnActor<ACombatUnit>(FVector(300, 0, 0), FRotator::ZeroRotator);
+	if (!TestNotNull(TEXT("Faction combat controller"), Slice)
+		|| !TestNotNull(TEXT("Native shooter"), Native) || !TestNotNull(TEXT("Allied target"), Target))
+	{
+		return false;
+	}
+	Slice->Allies.Add(Target);
+	Slice->Enemies.Add(Native);
+
+	for (const TCHAR* Name : Presets)
+	{
+		const FString AssetPath = FString::Printf(
+			TEXT("/Game/MechaSRPG/Mecha/Modular/Native/Presets/DA_Unit_%s.DA_Unit_%s"), Name, Name);
+		const UAssemblyDefinition* Preset = LoadObject<UAssemblyDefinition>(nullptr, *AssetPath);
+		Native->ResetForTraining();
+		Target->ResetForTraining();
+		if (!TestNotNull(Name, Preset) || !TestTrue(TEXT("Real native assembly equips"), Native->TryEquipAssembly(Preset))
+			|| !TestTrue(TEXT("Target assembly equips"), Target->TryEquipAssembly(TargetPreset)))
+		{
+			return false;
+		}
+		const UWeaponPartDefinition* Organ = Cast<UWeaponPartDefinition>(Native->GetEquippedPart(WeaponMount));
+		if (!TestNotNull(TEXT("Equipped organ is a weapon"), Organ)
+			|| !TestNotNull(TEXT("Organ has its own mesh"), Organ->Mesh.Get()))
+		{
+			return false;
+		}
+
+		Slice->Turns.Stop();
+		Slice->Turns.Start();
+		Slice->Turns.TryCompletePhase(EFactionTurnPhase::AllyCommand, 1);
+		Slice->Turns.TryCompletePhase(EFactionTurnPhase::AllyAutomatic, 1);
+		if (!TestTrue(TEXT("Enemy automatic phase"), Slice->Turns.GetPhase() == EFactionTurnPhase::EnemyAutomatic))
+		{
+			return false;
+		}
+		Slice->Magazines.Reset();
+		Slice->AutomaticUnit = Native;
+		Slice->FinishAutomaticUnit();
+		const FM1WeaponMagazine* Magazine = Slice->Magazines.Find(Native);
+		if (!TestNotNull(TEXT("Intact organ actually fired"), Magazine))
+		{
+			return false;
+		}
+		TestEqual(TEXT("Intact organ consumed one ammo"), Magazine->GetAmmo(), Organ->M1AmmoCapacity - 1);
+
+		TestEqual(TEXT("Organ destruction removes its HP"), Native->ApplyPartDamage(WeaponMount, Organ->MaxHealth), Organ->MaxHealth);
+		TestFalse(TEXT("Organ destruction alone leaves the native unit active"), Native->IsCombatDisabled());
+		int32 TargetHealth = 0;
+		TestTrue(TEXT("Target body health is readable"), Target->GetPartHealth(BodyMount, TargetHealth));
+		Slice->Magazines.Reset();
+		Slice->AutomaticUnit = Native;
+		Slice->FinishAutomaticUnit();
+		TestFalse(TEXT("Destroyed organ cannot fire with a fresh magazine"), Slice->Magazines.Contains(Native));
+		int32 HealthAfter = 0;
+		Target->GetPartHealth(BodyMount, HealthAfter);
+		TestEqual(TEXT("Target takes no additional damage"), HealthAfter, TargetHealth);
+	}
+	return true;
+}
+
 #endif
