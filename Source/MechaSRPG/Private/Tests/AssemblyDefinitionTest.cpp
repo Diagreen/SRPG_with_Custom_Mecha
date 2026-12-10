@@ -1,6 +1,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Assembly/AssemblyDefinition.h"
+#include "Assembly/AssemblyLoadoutSave.h"
 #include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/ScopeExit.h"
 #include "Units/CombatUnit.h"
@@ -73,6 +75,36 @@ bool FAssemblyDefinitionTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Other mount remains independently queryable"), Unit->GetPartHealth(RightId, HP));
 	TestEqual(TEXT("Damage does not affect the other mount"), HP, 45);
 	TestEqual(TEXT("Combat does not mutate the shared part asset"), Arm->MaxHealth, 45);
+
+	UPartDefinition* LightArm = NewObject<UPartDefinition>(Assembly);
+	LightArm->PartId = TEXT("Arm_LightTest");
+	LightArm->Slot = EPartSlot::Arm;
+	LightArm->MaxHealth = 25;
+	UAssemblyDefinition* Customized = NewObject<UAssemblyDefinition>(Assembly);
+	Customized->Mounts = Assembly->Mounts;
+	Customized->Mounts[0].Part = LightArm;
+	UAssemblyLoadoutSave* Save = NewObject<UAssemblyLoadoutSave>();
+	TArray<uint8> Serialized;
+	if (!TestTrue(TEXT("A mixed loadout can be saved"), Save->Capture(*Assembly, *Customized))
+		|| !TestTrue(TEXT("Loadout serializes through SaveGame"), UGameplayStatics::SaveGameToMemory(Save, Serialized)))
+	{
+		return false;
+	}
+	const UAssemblyLoadoutSave* Loaded = Cast<UAssemblyLoadoutSave>(UGameplayStatics::LoadGameFromMemory(Serialized));
+	if (!TestNotNull(TEXT("Loadout deserializes through SaveGame"), Loaded))
+	{
+		return false;
+	}
+	TestNull(TEXT("A missing replacement part rejects the complete restore"), Loaded->BuildAssembly(*Assembly, {}, Assembly));
+	const UAssemblyDefinition* Restored = Loaded->BuildAssembly(*Assembly, {LightArm}, Assembly);
+	if (!TestNotNull(TEXT("Known mount and part IDs restore a loadout"), Restored))
+	{
+		return false;
+	}
+	TestTrue(TEXT("Restored loadout builds valid health"), Restored->TryBuildStartingHealth(Health));
+	TestEqual(TEXT("Restored left HP uses the custom definition"), Health.FindRef(LeftId), 25);
+	TestEqual(TEXT("Restored right HP uses the preset definition"), Health.FindRef(RightId), 45);
+	TestTrue(TEXT("Save restore leaves the authored preset unchanged"), Assembly->Mounts[0].Part == Arm);
 	return true;
 }
 #endif

@@ -66,6 +66,8 @@ private:
 	void CycleTrainingAssembly(int32 Direction);
 	void CycleTrainingMount(int32 Direction);
 	void CycleTrainingPart(int32 Direction);
+	void RestoreTrainingAssembly();
+	void SaveTrainingAssembly() const;
 	APartDamageTarget* GetOpponent(const ACombatUnit* Unit) const;
 	void AttackLeft();
 	void AttackRight();
@@ -90,6 +92,9 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")
 	TArray<TObjectPtr<UPartDefinition>> AvailableTrainingParts;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")
+	FString LoadoutSaveSlot;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UAssemblyDefinition> SelectedAssembly;
