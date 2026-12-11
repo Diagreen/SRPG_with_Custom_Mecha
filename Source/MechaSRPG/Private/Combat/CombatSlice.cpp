@@ -37,6 +37,29 @@ namespace
 	const FName SensorMount(TEXT("Head"));
 	const FName ExpeditionTestReturnMap(TEXT("/Game/MechaSRPG/Maps/Test/L_Test_BaseBuild"));
 
+	bool IntersectsCarrier(const FBox& Hull, const FVector& Start, const FVector& End)
+	{
+		const FBox Clearance = Hull.ExpandBy(FVector(24.0, 24.0, 0.0));
+		const FVector UnitCenter(0.0, 0.0, 52.0);
+		return FMath::LineBoxIntersection(Clearance, Start + UnitCenter, End + UnitCenter, End - Start);
+	}
+
+	FBox GetAttachedHullBounds(const ACombatUnit& Carrier)
+	{
+		FBox Bounds(ForceInit);
+		TArray<AActor*> Attached;
+		Carrier.GetAttachedActors(Attached);
+		for (const AActor* Actor : Attached)
+		{
+			if (IsValid(Actor))
+			{
+				Bounds += Actor->GetComponentsBoundingBox(true);
+			}
+		}
+		return Bounds;
+	}
+
+
 	bool RestoreEmbarkedRoster(AActor& Owner, const TArray<TObjectPtr<ACombatUnit>>& Allies)
 	{
 		FGuid RunId;
@@ -402,14 +425,46 @@ void ACombatSlice::Tick(float DeltaSeconds)
 	const FVector ProbeHeight(0, 0, 52);
 	const bool bBlocked = GetWorld()->SweepSingleByChannel(Hit, Start + ProbeHeight, Next + ProbeHeight,
 		FQuat::Identity, ECC_Visibility, FCollisionShape::MakeCapsule(24, 51), Query);
+	bool bCarrierObstructed = false;
+	if (IsValid(ExpeditionCarrier) && !ExpeditionCarrier->IsCombatDisabled())
+	{
+		const FBox Hull = GetAttachedHullBounds(*ExpeditionCarrier);
+		if (Hull.IsValid && Unit == ExpeditionCarrier)
+		{
+			const FVector Travel = Next - Start;
+			const auto BlocksHull = [&Hull, &Travel, Unit](const ACombatUnit* Other)
+			{
+				if (!IsValid(Other) || Other == Unit || Other->IsCombatDisabled())
+				{
+					return false;
+				}
+				const FVector Position = Other->GetActorLocation();
+				return IntersectsCarrier(Hull, Position, Position - Travel);
+			};
+			bCarrierObstructed = Allies.ContainsByPredicate(BlocksHull) || Enemies.ContainsByPredicate(BlocksHull);
+			FCollisionQueryParams TerrainQuery = Query;
+			TArray<AActor*> AttachedHull;
+			ExpeditionCarrier->GetAttachedActors(AttachedHull);
+			TerrainQuery.AddIgnoredActors(AttachedHull);
+			const FVector BottomClearance(0.0, 0.0, FMath::Max(0.0, Start.Z + 5.0 - Hull.Min.Z));
+			const FVector HullCenter = Hull.GetCenter() + BottomClearance;
+			bCarrierObstructed = bCarrierObstructed
+				|| GetWorld()->SweepTestByChannel(HullCenter, HullCenter + Travel, FQuat::Identity,
+					ECC_Visibility, FCollisionShape::MakeBox(Hull.GetExtent()), TerrainQuery);
+		}
+		else if (Hull.IsValid)
+		{
+			bCarrierObstructed = IntersectsCarrier(Hull, Start, Next);
+		}
+	}
 	FHitResult Ground;
 	const bool bHasGround = GetWorld()->LineTraceSingleByChannel(Ground, Next + ProbeHeight,
 		Next - ProbeHeight, ECC_Visibility, Query) && Ground.ImpactNormal.Z >= 0.7;
-	if (Distance <= UE_KINDA_SMALL_NUMBER || bBlocked || !bHasGround || !Unit->SetActorLocation(Next))
+	if (Distance <= UE_KINDA_SMALL_NUMBER || bBlocked || bCarrierObstructed || !bHasGround || !Unit->SetActorLocation(Next))
 	{
 		StopMovement();
-		UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice movement stopped distance=%.2f blocked=%d ground=%d"),
-			Distance, bBlocked, bHasGround);
+		UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice movement stopped distance=%.2f blocked=%d ground=%d carrier=%d"),
+			Distance, bBlocked, bHasGround, bCarrierObstructed);
 		if (AutomaticUnit.IsValid())
 		{
 			FinishAutomaticUnit();
