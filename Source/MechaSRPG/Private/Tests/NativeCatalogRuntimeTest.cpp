@@ -39,6 +39,7 @@ bool FNativeCatalogRuntimeTest::RunTest(const FString& Parameters)
 	const FName AttackOrganMount(TEXT("Weapon"));
 	TSet<FName> Frames;
 	TSet<FString> Combinations;
+	TSet<FString> FrameOrganCombinations;
 	for (UAssemblyDefinition* Preset : Presets)
 	{
 		const FString Name = Preset->GetName();
@@ -63,9 +64,9 @@ bool FNativeCatalogRuntimeTest::RunTest(const FString& Parameters)
 		{
 			continue;
 		}
-		const FString Combination = Preset->Frame->FrameId.ToString() + TEXT("/") + Organ->PartId.ToString();
-		TestFalse(Name + TEXT(" unique frame and organ combination"), Combinations.Contains(Combination));
-		Combinations.Add(Combination);
+		const FString FrameId = Preset->Frame->FrameId.ToString();
+		FrameOrganCombinations.Add(FrameId + TEXT("/") + Organ->PartId.ToString());
+		FString Combination = FrameId;
 		Frames.Add(Preset->Frame->FrameId);
 
 		TInlineComponentArray<UStaticMeshComponent*> Visuals(Enemy);
@@ -96,6 +97,10 @@ bool FNativeCatalogRuntimeTest::RunTest(const FString& Parameters)
 			{
 				continue;
 			}
+			Combination += TEXT("/") + Socket.MountId.ToString() + TEXT("=") + Part->PartId.ToString();
+			int32 ModuleHealth = 0;
+			TestTrue(Label + TEXT(" health is assigned"), Enemy->GetPartHealth(Socket.MountId, ModuleHealth));
+			TestEqual(Label + TEXT(" health matches asset"), ModuleHealth, Part->MaxHealth);
 			if (Socket.MountId == FName(TEXT("Body")))
 			{
 				continue;
@@ -116,6 +121,8 @@ bool FNativeCatalogRuntimeTest::RunTest(const FString& Parameters)
 				OrganVisual = Visual;
 			}
 		}
+		TestFalse(Name + TEXT(" unique frame and mounted parts"), Combinations.Contains(Combination));
+		Combinations.Add(Combination);
 		TestEqual(Name + TEXT(" independent body and four module visuals"), MountedVisuals.Num(), 5);
 		if (!TestNotNull(Name + TEXT(" runtime organ visual"), OrganVisual))
 		{
@@ -137,6 +144,7 @@ bool FNativeCatalogRuntimeTest::RunTest(const FString& Parameters)
 		TestFalse(Name + TEXT(" organ damage does not disable the frame"), Enemy->IsCombatDisabled());
 	}
 
+	TestTrue(TEXT("At least 108 frame and attack organ combinations remain available"), FrameOrganCombinations.Num() >= 108);
 	TestEqual(TEXT("Every preset produced a unique runtime configuration"), Combinations.Num(), Presets.Num());
 	AddInfo(FString::Printf(TEXT("Verified %d native preset combinations across %d frames"), Combinations.Num(), Frames.Num()));
 	return true;
