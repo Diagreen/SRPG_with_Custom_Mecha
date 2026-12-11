@@ -195,3 +195,5 @@ Win64 Development Editor 통합 검증 빌드에서 agent-desktop으로 두 맵�
 PR #59의 후속 커밋 207ffd8에서 Win64 Shipping Unity 빌드의 내부 무장 슬롯 이름 충돌을 해결하고 `L_Test_ModularCombat`, `L_Test_BaseBuild`, 적 프리셋 디렉터리를 패키징 대상에 넣었다. UAT 빌드·쿠킹·패키징·아카이브가 완료됐고, 아카이브 매니페스트에서 격납고·기본 전투·모듈 전투·거점 맵과 원주생물 프리셋 108개를 확인했다. 로컬 검증 패키지만 시작 맵을 격납고로 바꿨다. agent-desktop으로 Shipping 실행 파일에서 1번 기체의 머리를 Panoramic으로 교체하고 무게 1,850→1,868kg, 출격 후 전투 HUD, 프로세스 재실행 후 커스텀 조립과 1,868kg 복원을 확인했다.
 
 PR #59 후속 커밋 7fd50a7에서 `-MechaScenario=Hangar`, `ModularCombat`, `BaseBuild`를 추가했다. Win64 Shipping 빌드와 UAT 쿠킹·패키징을 통과했다. agent-desktop으로 세 테스트 맵과 옵션 없는 기본 전초기지 실행을 확인했다. BaseBuild에서 20배속 진행 후 K/L로 저장 시점 복원과 디스크 저장 파일 생성을 확인했다.
+
+PR #59의 fca9a51에서 아군 몸통 18종을 교체 가능한 파츠로 분리했다. 조립 자동화 5개와 Win64 Shipping 빌드·쿠킹·패키징을 통과했다. 이전 Shipping의 격납고 저장을 복사해 Panoramic 머리와 1,868kg을 복원했고, 같은 프레임에 Wedge 몸통을 장착한 뒤 1,838kg을 확인했다. 5턴 후퇴 결과에서 격납고로 돌아왔고, 패키지 재실행 후에도 Wedge와 1,838kg이 복원됐다. 격납고의 출격 맵 CombatSlice에는 기존 훈련용 적 외형이 표시된다. 생체 모듈 적은 ModularCombat에서 플레이할 수 있다.
