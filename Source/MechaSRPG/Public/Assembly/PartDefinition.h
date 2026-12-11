@@ -28,6 +28,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly")
 	FName PartId;
 
+	// Zero marks assets whose mass has not been authored.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly", meta = (ClampMin = "0", Units = "kg"))
+	float MassKg = 0.0f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly")
 	TArray<FName> CompatibleInterfaces;
 
