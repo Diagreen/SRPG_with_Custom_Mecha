@@ -101,6 +101,7 @@ private:
 
 	FSlateBrush TerrainPreviewBrush;
 	TSharedPtr<SWidget> TerrainPreview;
+	bool bTerrainPreviewOwnsCursor = false;
 	TMap<FName, FExpeditionSettlement> Settlements;
 	TSet<FName> ClearedEncounterSites;
 	TMap<FName, int32> LoadedSupplies;

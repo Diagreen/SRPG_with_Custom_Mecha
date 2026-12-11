@@ -22,8 +22,11 @@
 #include "Units/PilotDefinition.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Images/SImage.h"
+#include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SConstraintCanvas.h"
+#include "Widgets/SOverlay.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
 
@@ -425,10 +428,45 @@ void AExpeditionShipyard::ToggleTerrainPreview()
 			break;
 		}
 	}
+	TSharedRef<SConstraintCanvas> Encounters = SNew(SConstraintCanvas);
+	const TWeakObjectPtr<AExpeditionShipyard> Shipyard(this);
+	for (const FExpeditionSite& Site : GetExpeditionTestSites())
+	{
+		if (Site.Kind != EExpeditionSiteKind::Encounter || ClearedEncounterSites.Contains(Site.Id))
+		{
+			continue;
+		}
+		const FName SiteId = Site.Id;
+		const bool bBasin = SiteId == TEXT("CentralEncounter");
+		const EExpeditionTerrain Terrain = bBasin ? EExpeditionTerrain::Basin : EExpeditionTerrain::Ridge;
+		const float X = (Size + Gap + Site.Position.X * (Size - 1)) / Width;
+		const float Y = Site.Position.Y * (Size - 1) / Size;
+		Encounters->AddSlot()
+			.Anchors(FAnchors(X, Y))
+			.Alignment(FVector2D(0.5, 0.5))
+			.AutoSize(true)
+			[
+				SNew(SButton)
+				.Text(FText::FromString(bBasin ? TEXT("Basin") : TEXT("Ridge")))
+				.IsEnabled_Lambda([Shipyard]()
+				{
+					return Shipyard.IsValid() && Shipyard->bDeparted && IsValid(Shipyard->Clock)
+						&& !Shipyard->Clock->IsRunClockStopped();
+				})
+				.OnClicked_Lambda([Shipyard, SiteId, Terrain]()
+				{
+					if (AExpeditionShipyard* Yard = Shipyard.Get())
+					{
+						Yard->OpenEncounterTest(SiteId, ExpeditionEncounterMap(Terrain));
+					}
+					return FReply::Handled();
+				})
+			];
+	}
 	TerrainPreview = SNew(SBox)
 		.HAlign(HAlign_Center)
 		.VAlign(VAlign_Center)
-		.Visibility(EVisibility::HitTestInvisible)
+		.Visibility(EVisibility::SelfHitTestInvisible)
 		[
 			SNew(SBorder)
 			.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
@@ -451,7 +489,15 @@ void AExpeditionShipyard::ToggleTerrainPreview()
 				]
 				+ SVerticalBox::Slot().AutoHeight()
 				[
-					SNew(SImage).Image(&TerrainPreviewBrush)
+					SNew(SOverlay)
+					+ SOverlay::Slot()
+					[
+						SNew(SImage).Image(&TerrainPreviewBrush)
+					]
+					+ SOverlay::Slot()
+					[
+						Encounters
+					]
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
 				[
@@ -470,6 +516,14 @@ void AExpeditionShipyard::ToggleTerrainPreview()
 			]
 		];
 	Viewport->AddViewportWidgetContent(TerrainPreview.ToSharedRef(), 20);
+	if (APlayerController* Player = GetWorld()->GetFirstPlayerController(); Player && !Player->bShowMouseCursor)
+	{
+		bTerrainPreviewOwnsCursor = true;
+		Player->SetShowMouseCursor(true);
+		FInputModeGameAndUI InputMode;
+		InputMode.SetHideCursorDuringCapture(false);
+		Player->SetInputMode(InputMode);
+	}
 	UE_LOG(LogMechaSRPG, Display, TEXT("Expedition terrain preview seed=%08X settlements=%d"), Seed, Settlements.Num());
 }
 
@@ -482,6 +536,15 @@ void AExpeditionShipyard::CloseTerrainPreview()
 			Viewport->RemoveViewportWidgetContent(TerrainPreview.ToSharedRef());
 		}
 		TerrainPreview.Reset();
+		if (bTerrainPreviewOwnsCursor)
+		{
+			if (APlayerController* Player = GetWorld()->GetFirstPlayerController())
+			{
+				Player->SetShowMouseCursor(false);
+				Player->SetInputMode(FInputModeGameOnly());
+			}
+			bTerrainPreviewOwnsCursor = false;
+		}
 	}
 }
 
