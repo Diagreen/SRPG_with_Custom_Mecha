@@ -140,4 +140,7 @@ public:
 
 	UPROPERTY()
 	TMap<FName, int32> ExpeditionSettlementCargo;
+
+	UPROPERTY()
+	TArray<uint8> ExpeditionRoster;
 };

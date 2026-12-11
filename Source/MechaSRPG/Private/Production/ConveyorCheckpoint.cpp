@@ -1,5 +1,6 @@
 #include "Production/ConveyorCheckpoint.h"
 
+#include "Assembly/HangarSortie.h"
 #include "Components/InputComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -213,6 +214,11 @@ bool AConveyorCheckpoint::Capture(UConveyorCheckpointSave& Snapshot) const
 		Snapshot.ExpeditionCompletionTick = Shipyard->CompletionTick;
 		Snapshot.ExpeditionSupplies = Shipyard->LoadedSupplies;
 		Snapshot.ExpeditionSettlementCargo = Shipyard->LoadedSettlementCargo;
+		if (Shipyard->EmbarkedRoster
+			&& !UGameplayStatics::SaveGameToMemory(Shipyard->EmbarkedRoster, Snapshot.ExpeditionRoster))
+		{
+			return false;
+		}
 	}
 	return true;
 }
@@ -309,6 +315,15 @@ bool AConveyorCheckpoint::Apply(const UConveyorCheckpointSave& Snapshot)
 		return true;
 	};
 	const bool bHasCargo = !Snapshot.ExpeditionSupplies.IsEmpty();
+	UHangarRosterSave* Embarked = nullptr;
+	if (!Snapshot.ExpeditionRoster.IsEmpty())
+	{
+		Embarked = Cast<UHangarRosterSave>(UGameplayStatics::LoadGameFromMemory(Snapshot.ExpeditionRoster));
+		if (!bHasCargo || !Embarked || !AExpeditionShipyard::IsRosterValid(*Embarked))
+		{
+			return false;
+		}
+	}
 	if (Snapshot.ExpeditionCompletionTick < INDEX_NONE
 		|| (Snapshot.ExpeditionCompletionTick != INDEX_NONE && (!IsValid(Shipyard) || !BaseSave))
 		|| (bHasCargo == Snapshot.ExpeditionSettlementCargo.IsEmpty())
@@ -349,7 +364,7 @@ bool AConveyorCheckpoint::Apply(const UConveyorCheckpointSave& Snapshot)
 		if (IsValid(Shipyard))
 		{
 			Shipyard->RestoreConstruction(Snapshot.ExpeditionCompletionTick,
-				Snapshot.ExpeditionSupplies, Snapshot.ExpeditionSettlementCargo);
+				Snapshot.ExpeditionSupplies, Snapshot.ExpeditionSettlementCargo, Embarked);
 		}
 		BaseConstruction->OnConstructionChanged.Broadcast();
 		UE_LOG(LogMechaSRPG, Display, TEXT("Base checkpoint restored level=%d ticks=%lld food=%d water=%d researchPending=%d researchCompleted=%d"),

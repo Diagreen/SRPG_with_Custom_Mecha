@@ -5,6 +5,7 @@
 
 class ABaseConstructionCoordinator;
 class UTextRenderComponent;
+class UHangarRosterSave;
 
 UCLASS()
 class MECHASRPG_API AExpeditionShipyard : public AActor
@@ -23,6 +24,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Expedition")
 	bool TryLoadCargo();
 
+	UFUNCTION(BlueprintCallable, Category = "Expedition")
+	bool TryEmbarkHangarRoster();
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -31,10 +35,12 @@ private:
 	friend class AConveyorCheckpoint;
 	void RefreshConstruction();
 	void RestoreConstruction(int64 SavedCompletionTick, const TMap<FName, int32>& SavedSupplies,
-		const TMap<FName, int32>& SavedSettlementCargo);
+		const TMap<FName, int32>& SavedSettlementCargo, UHangarRosterSave* SavedRoster);
 	void StartFromInput();
 	void LoadCargoFromInput();
+	void EmbarkFromInput();
 	void UpdateCargoReadout();
+	static bool IsRosterValid(const UHangarRosterSave& Roster);
 	int64 GetRemainingTicks() const;
 
 	UPROPERTY(VisibleAnywhere, Category = "Expedition")
@@ -57,6 +63,15 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Expedition")
 	TMap<FName, int32> SettlementManifest;
+
+	UPROPERTY(EditInstanceOnly, Category = "Expedition")
+	FString RunSessionProfile;
+
+	UPROPERTY(EditInstanceOnly, Category = "Expedition")
+	FString HangarRosterSlot;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UHangarRosterSave> EmbarkedRoster;
 
 	TMap<FName, int32> LoadedSupplies;
 	TMap<FName, int32> LoadedSettlementCargo;

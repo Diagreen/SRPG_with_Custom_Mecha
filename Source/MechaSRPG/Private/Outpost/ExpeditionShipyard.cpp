@@ -1,13 +1,19 @@
 #include "Outpost/ExpeditionShipyard.h"
 
+#include "Assembly/AssemblyLoadoutSave.h"
+#include "Assembly/HangarSortie.h"
 #include "Components/InputComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
+#include "Kismet/GameplayStatics.h"
 #include "MechaSRPG.h"
 #include "Outpost/BaseConstructionCoordinator.h"
+#include "Outpost/RunCheckpointSave.h"
+#include "Outpost/RunSessionSave.h"
 #include "Production/ResourceInventoryComponent.h"
+#include "Units/PilotDefinition.h"
 
 AExpeditionShipyard::AExpeditionShipyard()
 {
@@ -20,7 +26,7 @@ AExpeditionShipyard::AExpeditionShipyard()
 void AExpeditionShipyard::BeginPlay()
 {
 	Super::BeginPlay();
-	RestoreConstruction(CompletionTick, {}, {});
+	RestoreConstruction(CompletionTick, {}, {}, nullptr);
 	if (IsValid(Clock))
 	{
 		Clock->OnConstructionChanged.AddUObject(this, &AExpeditionShipyard::RefreshConstruction);
@@ -32,6 +38,7 @@ void AExpeditionShipyard::BeginPlay()
 		{
 			InputComponent->BindKey(EKeys::J, IE_Pressed, this, &AExpeditionShipyard::StartFromInput);
 			InputComponent->BindKey(EKeys::H, IE_Pressed, this, &AExpeditionShipyard::LoadCargoFromInput);
+			InputComponent->BindKey(EKeys::Y, IE_Pressed, this, &AExpeditionShipyard::EmbarkFromInput);
 		}
 	}
 }
@@ -106,6 +113,44 @@ bool AExpeditionShipyard::TryLoadCargo()
 	return true;
 }
 
+bool AExpeditionShipyard::IsRosterValid(const UHangarRosterSave& Roster)
+{
+	if (Roster.Members.Num() != UHangarSortie::MemberCount)
+	{
+		return false;
+	}
+	TSet<const UPilotDefinition*> Pilots;
+	for (const FHangarSavedMember& Member : Roster.Members)
+	{
+		const UPilotDefinition* Pilot = Member.Pilot.LoadSynchronous();
+		if (!IsValid(Pilot) || Pilots.Contains(Pilot)
+			|| !Cast<UAssemblyLoadoutSave>(UGameplayStatics::LoadGameFromMemory(Member.Loadout)))
+		{
+			return false;
+		}
+		Pilots.Add(Pilot);
+	}
+	return true;
+}
+
+bool AExpeditionShipyard::TryEmbarkHangarRoster()
+{
+	if (!HasCompletedVessel() || Clock->IsRunClockStopped() || LoadedSupplies.IsEmpty() || IsValid(EmbarkedRoster))
+	{
+		return false;
+	}
+	FGuid ActiveRunId;
+	const FString Slot = URunSessionSave::ResolveSlot(HangarRosterSlot, RunSessionProfile, ActiveRunId);
+	UHangarRosterSave* Roster = Cast<UHangarRosterSave>(URunCheckpointSave::LoadSection(Slot, ActiveRunId));
+	if (!Roster || !IsRosterValid(*Roster))
+	{
+		return false;
+	}
+	EmbarkedRoster = Roster;
+	UpdateCargoReadout();
+	return true;
+}
+
 int64 AExpeditionShipyard::GetRemainingTicks() const
 {
 	return FMath::Max<int64>(0, CompletionTick - Clock->GetElapsedTicks());
@@ -151,23 +196,35 @@ void AExpeditionShipyard::UpdateCargoReadout()
 	{
 		SettlementCount += Entry.Value;
 	}
+	const int32 Embarked = EmbarkedRoster ? EmbarkedRoster->Members.Num() : 0;
 	Readout->SetText(FText::FromString(FString::Printf(
-		TEXT("Expedition vessel loaded | Supplies %lld | Settlement %lld"), SupplyCount, SettlementCount)));
-	UE_LOG(LogMechaSRPG, Display, TEXT("Expedition cargo supplies=%lld settlement=%lld"), SupplyCount, SettlementCount);
+		TEXT("Supplies %lld | Settlement %lld\n%s"), SupplyCount, SettlementCount,
+		Embarked ? TEXT("5 mechs and 5 pilots embarked") : TEXT("[Y] Embark saved hangar roster"))));
+	UE_LOG(LogMechaSRPG, Display, TEXT("Expedition cargo supplies=%lld settlement=%lld embarked=%d"),
+		SupplyCount, SettlementCount, Embarked);
 }
 
 void AExpeditionShipyard::RestoreConstruction(int64 SavedCompletionTick, const TMap<FName, int32>& SavedSupplies,
-	const TMap<FName, int32>& SavedSettlementCargo)
+	const TMap<FName, int32>& SavedSettlementCargo, UHangarRosterSave* SavedRoster)
 {
 	CompletionTick = SavedCompletionTick;
 	LoadedSupplies = SavedSupplies;
 	LoadedSettlementCargo = SavedSettlementCargo;
+	EmbarkedRoster = SavedRoster;
 	DisplayedRemaining = INDEX_NONE;
 	if (CompletionTick == INDEX_NONE)
 	{
 		Readout->SetText(FText::FromString(TEXT("Expedition shipyard | [J] Build vessel")));
 	}
 	RefreshConstruction();
+}
+
+void AExpeditionShipyard::EmbarkFromInput()
+{
+	if (!TryEmbarkHangarRoster() && HasCompletedVessel() && !LoadedSupplies.IsEmpty() && !IsValid(EmbarkedRoster))
+	{
+		Readout->SetText(FText::FromString(TEXT("No saved five-unit hangar roster | [Y] Retry")));
+	}
 }
 
 void AExpeditionShipyard::LoadCargoFromInput()
