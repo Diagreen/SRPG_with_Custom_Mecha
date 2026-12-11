@@ -11,21 +11,6 @@ class UResourceInventoryComponent;
 class UTextRenderComponent;
 
 UCLASS()
-class MECHASRPG_API URunSessionSave : public USaveGame
-{
-	GENERATED_BODY()
-
-public:
-	static constexpr int32 CurrentVersion = 1;
-
-	UPROPERTY()
-	int32 Version = CurrentVersion;
-
-	UPROPERTY()
-	FGuid RunId;
-};
-
-UCLASS()
 class MECHASRPG_API URunResultSave : public USaveGame
 {
 	GENERATED_BODY()

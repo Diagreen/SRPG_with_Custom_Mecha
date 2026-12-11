@@ -128,6 +128,9 @@ private:
 	FString LoadoutSaveSlot;
 
 	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")
+	FString RunSessionProfile;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")
 	TSoftObjectPtr<UWorld> HangarCombatLevel;
 
 	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")

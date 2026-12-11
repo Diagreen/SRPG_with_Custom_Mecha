@@ -9,6 +9,7 @@
 #include "Outpost/BaseConstructionSave.h"
 #include "Outpost/RunOutcome.h"
 #include "Outpost/RunResultDisplay.h"
+#include "Outpost/RunSessionSave.h"
 #include "Production/ResourceInventoryComponent.h"
 #include "UObject/UnrealType.h"
 
@@ -135,6 +136,35 @@ bool FRunResultDisplayTest::RunTest(const FString& Parameters)
 		Label && Label->Text.ToString().Contains(TEXT("Score 14")));
 	TestTrue(TEXT("A restored return shows the core already departed"),
 		Core->IsHidden() && !Reopened->IsActorTickEnabled());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRunSessionScopeTest, "MechaSRPG.Run.CheckpointScope",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FRunSessionScopeTest::RunTest(const FString& Parameters)
+{
+	const FString Profile = TEXT("RunScopeTest_") + FGuid::NewGuid().ToString(EGuidFormats::Digits);
+	const FString SessionSlot = URunSessionSave::GetSessionSlot(Profile);
+	ON_SCOPE_EXIT { UGameplayStatics::DeleteGameInSlot(SessionSlot, 0); };
+	const FString Hangar = TEXT("HangarSortie");
+	const FString Outpost = TEXT("OutpostDeployment");
+	TestEqual(TEXT("Before starting a new run, the legacy slots remain readable"),
+		URunSessionSave::ResolveSlot(Hangar, Profile), Hangar);
+
+	URunSessionSave* Session = NewObject<URunSessionSave>();
+	Session->RunId = FGuid::NewGuid();
+	TestTrue(TEXT("Write the active run"), UGameplayStatics::SaveGameToSlot(Session, SessionSlot, 0));
+	const FString Suffix = TEXT("_") + Session->RunId.ToString(EGuidFormats::Digits);
+	TestEqual(TEXT("Hangar uses the active run ID"), URunSessionSave::ResolveSlot(Hangar, Profile), Hangar + Suffix);
+	TestEqual(TEXT("Outpost uses the same active run ID"), URunSessionSave::ResolveSlot(Outpost, Profile), Outpost + Suffix);
+	TestEqual(TEXT("Independent maps keep their slot"), URunSessionSave::ResolveSlot(Hangar, FString()), Hangar);
+	TestTrue(TEXT("A disabled checkpoint stays disabled"), URunSessionSave::ResolveSlot(FString(), Profile).IsEmpty());
+
+	++Session->Version;
+	TestTrue(TEXT("Write an unsupported format"), UGameplayStatics::SaveGameToSlot(Session, SessionSlot, 0));
+	TestTrue(TEXT("An unreadable run cannot overwrite the legacy slot"),
+		URunSessionSave::ResolveSlot(Hangar, Profile).IsEmpty());
 	return true;
 }
 #endif

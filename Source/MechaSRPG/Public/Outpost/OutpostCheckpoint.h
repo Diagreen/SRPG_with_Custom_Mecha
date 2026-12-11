@@ -100,6 +100,9 @@ private:
 	FString SaveSlot;
 
 	UPROPERTY(EditInstanceOnly, Category = "Outpost")
+	FString RunSessionProfile;
+
+	UPROPERTY(EditInstanceOnly, Category = "Outpost")
 	TObjectPtr<AFactoryStation> StockSource;
 
 	UPROPERTY(EditInstanceOnly, Category = "Outpost")

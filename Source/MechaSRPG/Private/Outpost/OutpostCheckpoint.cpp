@@ -12,6 +12,7 @@
 #include "Outpost/OutpostSurveyDock.h"
 #include "Outpost/SurveyRegion.h"
 #include "Outpost/OutpostSortie.h"
+#include "Outpost/RunSessionSave.h"
 #include "Production/FactoryConstructionSite.h"
 #include "Production/FactoryStation.h"
 #include "Production/ResourceInventoryComponent.h"
@@ -25,6 +26,7 @@ AOutpostCheckpoint::AOutpostCheckpoint()
 void AOutpostCheckpoint::BeginPlay()
 {
 	Super::BeginPlay();
+	SaveSlot = URunSessionSave::ResolveSlot(SaveSlot, RunSessionProfile);
 	if (UGameInstance* Instance = GetGameInstance())
 	{
 		if (UOutpostSortie* Sortie = Instance->GetSubsystem<UOutpostSortie>())

@@ -1,4 +1,5 @@
 #include "Combat/CombatTurnTraining.h"
+#include "Outpost/RunSessionSave.h"
 #include "Algo/AnyOf.h"
 #include "Assembly/AssemblyDefinition.h"
 #include "Assembly/AssemblyLoadoutSave.h"
@@ -35,6 +36,7 @@ ACombatTurnTraining::ACombatTurnTraining()
 void ACombatTurnTraining::BeginPlay()
 {
 	Super::BeginPlay();
+	LoadoutSaveSlot = URunSessionSave::ResolveSlot(LoadoutSaveSlot, RunSessionProfile);
 	if (IsValid(UnitA))
 	{
 		UnitAStart = UnitA->GetActorTransform();

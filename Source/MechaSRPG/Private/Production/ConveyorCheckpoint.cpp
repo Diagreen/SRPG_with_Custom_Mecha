@@ -9,6 +9,7 @@
 #include "Misc/PackageName.h"
 #include "Outpost/BaseConstructionCoordinator.h"
 #include "Outpost/BaseConstructionSave.h"
+#include "Outpost/RunSessionSave.h"
 #include "Production/ConveyorCheckpointSave.h"
 #include "Production/ConveyorLine.h"
 #include "Production/ConveyorProcessor.h"
@@ -329,8 +330,7 @@ void AConveyorCheckpoint::ConfigureRunCheckpoint(const FGuid& RunId)
 
 FString AConveyorCheckpoint::GetCheckpointSlot() const
 {
-	return SaveSlot.IsEmpty() || !ActiveRunId.IsValid()
-		? SaveSlot : SaveSlot + TEXT("_") + ActiveRunId.ToString(EGuidFormats::Digits);
+	return URunSessionSave::ScopeSlot(SaveSlot, ActiveRunId);
 }
 
 bool AConveyorCheckpoint::HasCheckpoint() const

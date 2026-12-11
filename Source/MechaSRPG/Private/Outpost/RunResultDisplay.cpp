@@ -8,6 +8,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "MechaSRPG.h"
 #include "Outpost/BaseConstructionCoordinator.h"
+#include "Outpost/RunSessionSave.h"
 #include "Production/ConveyorCheckpoint.h"
 #include "Production/ResourceInventoryComponent.h"
 #include "TimerManager.h"
@@ -36,17 +37,11 @@ void ARunResultDisplay::BeginPlay()
 	{
 		return;
 	}
-	const FString SessionSlot = GetSessionSlot();
-	if (UGameplayStatics::DoesSaveGameExist(SessionSlot, 0))
+	if (!URunSessionSave::TryLoadActiveId(ResultSaveSlot, ActiveRunId))
 	{
-		const URunSessionSave* Session = Cast<URunSessionSave>(UGameplayStatics::LoadGameFromSlot(SessionSlot, 0));
-		if (!Session || Session->Version != URunSessionSave::CurrentVersion || !Session->RunId.IsValid())
-		{
-			bRunFinished = true;
-			Readout->SetText(FText::FromString(TEXT("Run session unavailable")));
-			return;
-		}
-		ActiveRunId = Session->RunId;
+		bRunFinished = true;
+		Readout->SetText(FText::FromString(TEXT("Run session unavailable")));
+		return;
 	}
 	if (IsValid(Checkpoint))
 	{
@@ -81,12 +76,12 @@ void ARunResultDisplay::BeginPlay()
 
 FString ARunResultDisplay::GetResultSlot() const
 {
-	return ActiveRunId.IsValid() ? ResultSaveSlot + TEXT("_") + ActiveRunId.ToString(EGuidFormats::Digits) : ResultSaveSlot;
+	return URunSessionSave::ScopeSlot(ResultSaveSlot, ActiveRunId);
 }
 
 FString ARunResultDisplay::GetSessionSlot() const
 {
-	return ResultSaveSlot + TEXT("_Active");
+	return URunSessionSave::GetSessionSlot(ResultSaveSlot);
 }
 
 void ARunResultDisplay::RestoreActiveCheckpoint()
