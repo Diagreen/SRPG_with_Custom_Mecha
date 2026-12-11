@@ -3,6 +3,7 @@
 #include "Assembly/WeaponPartDefinition.h"
 #include "Combat/Chunks/M1CommandSet.h"
 #include "Combat/CombatSlice.h"
+#include "Components/LineBatchComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -100,6 +101,20 @@ bool FNativeOrganApproachTest::RunTest(const FString& Parameters)
 	RunEnemy(Range * 2.5f, Range * 2.5f);
 	TestTrue(TEXT("Approach stops at blocking terrain"), Native->GetActorLocation().X > 0 && Native->GetActorLocation().X < Range);
 	TestFalse(TEXT("Blocked enemy cannot fire through the obstacle"), Slice->Magazines.Contains(Native));
+
+	Slice->Turns.Stop();
+	Slice->Turns.Start();
+	Slice->SelectedAlly = Target;
+	Native->SetActorLocation(FVector::ZeroVector);
+	Target->SetActorLocation(FVector(Range * 0.75f, 0, 0));
+	TestEqual(TEXT("The overview marks an enemy that can react here"), Slice->RefreshReactionPreview(), 1);
+	TestTrue(TEXT("The live organ draws a range outline"), !Slice->ReactionPreview->BatchedLines.IsEmpty());
+	Target->SetActorLocation(FVector(Range * 2.5f, 0, 0));
+	TestEqual(TEXT("An out-of-range target is not currently threatened"), Slice->RefreshReactionPreview(), 0);
+	TestTrue(TEXT("The nominal range remains visible from outside it"), !Slice->ReactionPreview->BatchedLines.IsEmpty());
+	Slice->Magazines.Add(Native, FM1WeaponMagazine(0));
+	TestEqual(TEXT("A depleted enemy has no reaction threat"), Slice->RefreshReactionPreview(), 0);
+	TestTrue(TEXT("A depleted enemy has no outline"), Slice->ReactionPreview->BatchedLines.IsEmpty());
 	return true;
 }
 #endif
