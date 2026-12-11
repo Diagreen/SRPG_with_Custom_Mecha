@@ -1,5 +1,6 @@
 #include "Combat/CombatTurnTraining.h"
 #include "Outpost/RunCheckpointSave.h"
+#include "Production/ConveyorCheckpointSave.h"
 #include "Outpost/RunSessionSave.h"
 #include "Algo/AnyOf.h"
 #include "Assembly/AssemblyDefinition.h"
@@ -38,6 +39,18 @@ void ACombatTurnTraining::BeginPlay()
 {
 	Super::BeginPlay();
 	LoadoutSaveSlot = URunSessionSave::ResolveSlot(LoadoutSaveSlot, RunSessionProfile, ActiveRunId);
+	const FString ExpeditionSlot = URunSessionSave::ScopeSlot(ExpeditionCheckpointSlot, ActiveRunId);
+	if (const UConveyorCheckpointSave* Saved = Cast<UConveyorCheckpointSave>(
+		URunCheckpointSave::LoadSection(ExpeditionSlot, ActiveRunId)); Saved && Saved->bExpeditionDeparted)
+	{
+		if (IsValid(UnitA))
+		{
+			UnitA->SetActorHiddenInGame(true);
+			UnitA->SetActorEnableCollision(false);
+		}
+		Readout->SetText(FText::FromString(TEXT("Hangar roster away on expedition")));
+		return;
+	}
 	if (IsValid(UnitA))
 	{
 		UnitAStart = UnitA->GetActorTransform();

@@ -75,6 +75,7 @@ bool FExpeditionShipyardTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Load both manifests"), Shipyard->TryLoadCargo());
 	TestFalse(TEXT("Cargo is not charged twice"), Shipyard->TryLoadCargo());
 	TestEqual(TEXT("Both manifests debit the stock once"), Inventory->GetStock(Alloy), 1);
+	TestFalse(TEXT("Cargo alone cannot depart without a saved crew"), Shipyard->TryDepart());
 	return true;
 }
 #endif

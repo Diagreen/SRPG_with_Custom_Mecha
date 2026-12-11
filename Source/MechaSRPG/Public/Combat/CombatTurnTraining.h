@@ -129,6 +129,10 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")
 	FString RunSessionProfile;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")
+	FString ExpeditionCheckpointSlot;
+
 	FGuid ActiveRunId;
 
 	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")

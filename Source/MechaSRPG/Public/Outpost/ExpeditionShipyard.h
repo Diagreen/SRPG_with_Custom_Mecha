@@ -4,6 +4,7 @@
 #include "ExpeditionShipyard.generated.h"
 
 class ABaseConstructionCoordinator;
+class AConveyorCheckpoint;
 class UTextRenderComponent;
 class UHangarRosterSave;
 
@@ -27,6 +28,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Expedition")
 	bool TryEmbarkHangarRoster();
 
+	UFUNCTION(BlueprintCallable, Category = "Expedition")
+	bool TryDepart();
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -35,10 +39,11 @@ private:
 	friend class AConveyorCheckpoint;
 	void RefreshConstruction();
 	void RestoreConstruction(int64 SavedCompletionTick, const TMap<FName, int32>& SavedSupplies,
-		const TMap<FName, int32>& SavedSettlementCargo, UHangarRosterSave* SavedRoster);
+		const TMap<FName, int32>& SavedSettlementCargo, UHangarRosterSave* SavedRoster, bool bSavedDeparted);
 	void StartFromInput();
 	void LoadCargoFromInput();
 	void EmbarkFromInput();
+	void DepartFromInput();
 	void UpdateCargoReadout();
 	static bool IsRosterValid(const UHangarRosterSave& Roster);
 	int64 GetRemainingTicks() const;
@@ -51,6 +56,9 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Expedition")
 	TObjectPtr<AActor> StockOwner;
+
+	UPROPERTY(EditInstanceOnly, Category = "Expedition")
+	TObjectPtr<AConveyorCheckpoint> RunCheckpoint;
 
 	UPROPERTY(EditInstanceOnly, Category = "Expedition")
 	TMap<FName, int32> ConstructionCost;
@@ -79,4 +87,5 @@ private:
 	int64 DisplayedRemaining = INDEX_NONE;
 	bool bStarting = false;
 	bool bLoading = false;
+	bool bDeparted = false;
 };

@@ -143,4 +143,7 @@ public:
 
 	UPROPERTY()
 	TArray<uint8> ExpeditionRoster;
+
+	UPROPERTY()
+	bool bExpeditionDeparted = false;
 };

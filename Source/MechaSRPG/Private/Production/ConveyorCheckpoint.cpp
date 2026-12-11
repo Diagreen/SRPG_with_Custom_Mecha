@@ -214,6 +214,7 @@ bool AConveyorCheckpoint::Capture(UConveyorCheckpointSave& Snapshot) const
 		Snapshot.ExpeditionCompletionTick = Shipyard->CompletionTick;
 		Snapshot.ExpeditionSupplies = Shipyard->LoadedSupplies;
 		Snapshot.ExpeditionSettlementCargo = Shipyard->LoadedSettlementCargo;
+		Snapshot.bExpeditionDeparted = Shipyard->bDeparted;
 		if (Shipyard->EmbarkedRoster
 			&& !UGameplayStatics::SaveGameToMemory(Shipyard->EmbarkedRoster, Snapshot.ExpeditionRoster))
 		{
@@ -324,7 +325,8 @@ bool AConveyorCheckpoint::Apply(const UConveyorCheckpointSave& Snapshot)
 			return false;
 		}
 	}
-	if (Snapshot.ExpeditionCompletionTick < INDEX_NONE
+	if ((Snapshot.bExpeditionDeparted && !Embarked)
+		|| Snapshot.ExpeditionCompletionTick < INDEX_NONE
 		|| (Snapshot.ExpeditionCompletionTick != INDEX_NONE && (!IsValid(Shipyard) || !BaseSave))
 		|| (bHasCargo == Snapshot.ExpeditionSettlementCargo.IsEmpty())
 		|| (bHasCargo && (!BaseSave || Snapshot.ExpeditionCompletionTick == INDEX_NONE
@@ -364,7 +366,7 @@ bool AConveyorCheckpoint::Apply(const UConveyorCheckpointSave& Snapshot)
 		if (IsValid(Shipyard))
 		{
 			Shipyard->RestoreConstruction(Snapshot.ExpeditionCompletionTick,
-				Snapshot.ExpeditionSupplies, Snapshot.ExpeditionSettlementCargo, Embarked);
+				Snapshot.ExpeditionSupplies, Snapshot.ExpeditionSettlementCargo, Embarked, Snapshot.bExpeditionDeparted);
 		}
 		BaseConstruction->OnConstructionChanged.Broadcast();
 		UE_LOG(LogMechaSRPG, Display, TEXT("Base checkpoint restored level=%d ticks=%lld food=%d water=%d researchPending=%d researchCompleted=%d"),

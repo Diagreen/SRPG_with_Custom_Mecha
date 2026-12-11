@@ -12,6 +12,7 @@
 #include "Outpost/BaseConstructionCoordinator.h"
 #include "Outpost/RunCheckpointSave.h"
 #include "Outpost/RunSessionSave.h"
+#include "Production/ConveyorCheckpoint.h"
 #include "Production/ResourceInventoryComponent.h"
 #include "Units/PilotDefinition.h"
 
@@ -26,7 +27,7 @@ AExpeditionShipyard::AExpeditionShipyard()
 void AExpeditionShipyard::BeginPlay()
 {
 	Super::BeginPlay();
-	RestoreConstruction(CompletionTick, {}, {}, nullptr);
+	RestoreConstruction(CompletionTick, {}, {}, nullptr, false);
 	if (IsValid(Clock))
 	{
 		Clock->OnConstructionChanged.AddUObject(this, &AExpeditionShipyard::RefreshConstruction);
@@ -39,6 +40,7 @@ void AExpeditionShipyard::BeginPlay()
 			InputComponent->BindKey(EKeys::J, IE_Pressed, this, &AExpeditionShipyard::StartFromInput);
 			InputComponent->BindKey(EKeys::H, IE_Pressed, this, &AExpeditionShipyard::LoadCargoFromInput);
 			InputComponent->BindKey(EKeys::Y, IE_Pressed, this, &AExpeditionShipyard::EmbarkFromInput);
+			InputComponent->BindKey(EKeys::O, IE_Pressed, this, &AExpeditionShipyard::DepartFromInput);
 		}
 	}
 }
@@ -151,6 +153,25 @@ bool AExpeditionShipyard::TryEmbarkHangarRoster()
 	return true;
 }
 
+bool AExpeditionShipyard::TryDepart()
+{
+	if (bDeparted || !HasCompletedVessel() || Clock->IsRunClockStopped()
+		|| !IsValid(EmbarkedRoster) || LoadedSupplies.IsEmpty() || LoadedSettlementCargo.IsEmpty()
+		|| !IsValid(RunCheckpoint))
+	{
+		return false;
+	}
+	bDeparted = true;
+	if (!RunCheckpoint->SaveLogistics())
+	{
+		bDeparted = false;
+		return false;
+	}
+	UpdateCargoReadout();
+	UE_LOG(LogMechaSRPG, Display, TEXT("Expedition vessel departed tick=%lld"), Clock->GetElapsedTicks());
+	return true;
+}
+
 int64 AExpeditionShipyard::GetRemainingTicks() const
 {
 	return FMath::Max<int64>(0, CompletionTick - Clock->GetElapsedTicks());
@@ -197,26 +218,36 @@ void AExpeditionShipyard::UpdateCargoReadout()
 		SettlementCount += Entry.Value;
 	}
 	const int32 Embarked = EmbarkedRoster ? EmbarkedRoster->Members.Num() : 0;
+	const TCHAR* Status = bDeparted ? TEXT("Vessel departed") : Embarked
+		? TEXT("5 mechs and 5 pilots embarked | [O] Depart") : TEXT("[Y] Embark saved hangar roster");
 	Readout->SetText(FText::FromString(FString::Printf(
-		TEXT("Supplies %lld | Settlement %lld\n%s"), SupplyCount, SettlementCount,
-		Embarked ? TEXT("5 mechs and 5 pilots embarked") : TEXT("[Y] Embark saved hangar roster"))));
+		TEXT("Supplies %lld | Settlement %lld\n%s"), SupplyCount, SettlementCount, Status)));
 	UE_LOG(LogMechaSRPG, Display, TEXT("Expedition cargo supplies=%lld settlement=%lld embarked=%d"),
 		SupplyCount, SettlementCount, Embarked);
 }
 
 void AExpeditionShipyard::RestoreConstruction(int64 SavedCompletionTick, const TMap<FName, int32>& SavedSupplies,
-	const TMap<FName, int32>& SavedSettlementCargo, UHangarRosterSave* SavedRoster)
+	const TMap<FName, int32>& SavedSettlementCargo, UHangarRosterSave* SavedRoster, bool bSavedDeparted)
 {
 	CompletionTick = SavedCompletionTick;
 	LoadedSupplies = SavedSupplies;
 	LoadedSettlementCargo = SavedSettlementCargo;
 	EmbarkedRoster = SavedRoster;
+	bDeparted = bSavedDeparted;
 	DisplayedRemaining = INDEX_NONE;
 	if (CompletionTick == INDEX_NONE)
 	{
 		Readout->SetText(FText::FromString(TEXT("Expedition shipyard | [J] Build vessel")));
 	}
 	RefreshConstruction();
+}
+
+void AExpeditionShipyard::DepartFromInput()
+{
+	if (!TryDepart() && !bDeparted && IsValid(EmbarkedRoster))
+	{
+		Readout->SetText(FText::FromString(TEXT("Departure could not be saved | [O] Retry")));
+	}
 }
 
 void AExpeditionShipyard::EmbarkFromInput()
