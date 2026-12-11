@@ -150,4 +150,7 @@ public:
 
 	UPROPERTY()
 	TMap<FName, FExpeditionSettlement> ExpeditionSettlements;
+
+	UPROPERTY()
+	TSet<FName> ClearedExpeditionEncounterSites;
 };

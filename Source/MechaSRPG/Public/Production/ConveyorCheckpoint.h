@@ -24,6 +24,7 @@ public:
 
 	void ConfigureRunCheckpoint(const FString& RunProfile, const FGuid& RunId);
 	bool HasCheckpoint() const;
+	static bool RecordExpeditionVictory(const FString& Slot, const FGuid& RunId, FName SiteId);
 
 protected:
 	virtual void BeginPlay() override;

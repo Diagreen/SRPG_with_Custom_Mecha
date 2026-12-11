@@ -58,7 +58,7 @@ private:
 	void EstablishSettlementTest();
 	void OpenSettlementTest();
 	static bool IsSettlementSite(FName SiteId);
-	void OpenEncounterTest(FName Map);
+	void OpenEncounterTest(FName SiteId, FName Map);
 	void UpdateCargoReadout();
 	static bool IsRosterValid(const UHangarRosterSave& Roster);
 	int64 GetRemainingTicks() const;
@@ -102,6 +102,7 @@ private:
 	FSlateBrush TerrainPreviewBrush;
 	TSharedPtr<SWidget> TerrainPreview;
 	TMap<FName, FExpeditionSettlement> Settlements;
+	TSet<FName> ClearedEncounterSites;
 	TMap<FName, int32> LoadedSupplies;
 	TMap<FName, int32> LoadedSettlementCargo;
 	int64 CompletionTick = INDEX_NONE;

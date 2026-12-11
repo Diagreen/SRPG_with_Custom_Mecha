@@ -23,6 +23,7 @@
 #include "MechaSRPG.h"
 #include "Outpost/RunCheckpointSave.h"
 #include "Outpost/RunSessionSave.h"
+#include "Production/ConveyorCheckpoint.h"
 #include "Production/ConveyorCheckpointSave.h"
 #include "Units/CombatUnit.h"
 #include "Units/PilotDefinition.h"
@@ -545,6 +546,11 @@ void ACombatSlice::EndAllyCommand()
 {
 	if (bHangarResultReady)
 	{
+		if (!TrySaveExpeditionVictory())
+		{
+			SetCombatHudText(FText::FromString(TEXT("Victory | Could not save expedition progress | Enter: Retry")));
+			return;
+		}
 		bHangarResultReady = false;
 		UGameplayStatics::OpenLevel(this, HangarReturnMap);
 		return;
@@ -710,6 +716,23 @@ void ACombatSlice::FinishAutomaticUnit()
 	}
 }
 
+bool ACombatSlice::TrySaveExpeditionVictory()
+{
+	if (PendingExpeditionVictory.IsNone())
+	{
+		return true;
+	}
+	FGuid RunId;
+	const FString Slot = URunSessionSave::ResolveSlot(TEXT("BaseBuildLogistics"), TEXT("BaseBuildRunResult"), RunId);
+	if (!AConveyorCheckpoint::RecordExpeditionVictory(Slot, RunId, PendingExpeditionVictory))
+	{
+		return false;
+	}
+	UE_LOG(LogMechaSRPG, Display, TEXT("Expedition encounter cleared site=%s"), *PendingExpeditionVictory.ToString());
+	PendingExpeditionVictory = NAME_None;
+	return true;
+}
+
 bool ACombatSlice::UpdateEncounterResult(bool bTurnEnded)
 {
 	if (Turns.GetPhase() == EFactionTurnPhase::Inactive)
@@ -743,6 +766,16 @@ bool ACombatSlice::UpdateEncounterResult(bool bTurnEnded)
 	if (!bHangarResultReady)
 	{
 		DisableInput(GetWorld()->GetFirstPlayerController());
+	}
+	if (Result == EM1EncounterResult::Victory && bHangarResultReady && IsValid(ExpeditionCarrier)
+		&& GetWorld()->URL.HasOption(TEXT("ExpeditionTestReturn")))
+	{
+		PendingExpeditionVictory = FName(GetWorld()->URL.GetOption(TEXT("ExpeditionSite="), TEXT("")));
+		if (!TrySaveExpeditionVictory())
+		{
+			SetCombatHudText(FText::FromString(TEXT("Victory | Could not save expedition progress | Enter: Retry")));
+			return true;
+		}
 	}
 	const TCHAR* ReturnPrompt = HangarReturnMap == ExpeditionTestReturnMap
 		? TEXT(" | Enter: Return to base") : TEXT(" | Enter: Return to hangar");

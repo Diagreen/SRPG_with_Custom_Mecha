@@ -44,3 +44,4 @@ struct FExpeditionSite
 MECHASRPG_API TConstArrayView<FExpeditionSite> GetExpeditionTestSites();
 
 MECHASRPG_API FName ExpeditionEncounterMap(EExpeditionTerrain Terrain);
+MECHASRPG_API bool IsExpeditionEncounterSite(FName SiteId);

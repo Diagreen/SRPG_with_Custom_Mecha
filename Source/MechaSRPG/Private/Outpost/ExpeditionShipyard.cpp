@@ -482,12 +482,12 @@ void AExpeditionShipyard::CloseTerrainPreview()
 
 void AExpeditionShipyard::OpenBasinTest()
 {
-	OpenEncounterTest(ExpeditionEncounterMap(EExpeditionTerrain::Basin));
+	OpenEncounterTest(TEXT("CentralEncounter"), ExpeditionEncounterMap(EExpeditionTerrain::Basin));
 }
 
 void AExpeditionShipyard::OpenRidgeTest()
 {
-	OpenEncounterTest(ExpeditionEncounterMap(EExpeditionTerrain::Ridge));
+	OpenEncounterTest(TEXT("NorthEncounter"), ExpeditionEncounterMap(EExpeditionTerrain::Ridge));
 }
 
 void AExpeditionShipyard::EstablishSettlementTest()
@@ -507,10 +507,15 @@ void AExpeditionShipyard::OpenSettlementTest()
 	}
 }
 
-void AExpeditionShipyard::OpenEncounterTest(FName Map)
+void AExpeditionShipyard::OpenEncounterTest(FName SiteId, FName Map)
 {
 	if (!bDeparted || !IsValid(Clock) || Clock->IsRunClockStopped() || !IsValid(RunCheckpoint))
 	{
+		return;
+	}
+	if (ClearedEncounterSites.Contains(SiteId))
+	{
+		Readout->SetText(FText::FromString(FString::Printf(TEXT("Encounter cleared: %s"), *SiteId.ToString())));
 		return;
 	}
 	if (!RunCheckpoint->SaveLogistics())
@@ -519,7 +524,7 @@ void AExpeditionShipyard::OpenEncounterTest(FName Map)
 		return;
 	}
 	UE_LOG(LogMechaSRPG, Display, TEXT("Expedition encounter test opening %s"), *Map.ToString());
-	UGameplayStatics::OpenLevel(this, Map, true, TEXT("ExpeditionTestReturn"));
+	UGameplayStatics::OpenLevel(this, Map, true, FString::Printf(TEXT("ExpeditionTestReturn?ExpeditionSite=%s"), *SiteId.ToString()));
 }
 
 void AExpeditionShipyard::DepartFromInput()

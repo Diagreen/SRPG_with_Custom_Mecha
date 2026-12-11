@@ -110,6 +110,8 @@ private:
 	FFactionTurnState Turns;
 	int32 EncounterTurnLimit = 5;
 	FName HangarReturnMap;
+	FName PendingExpeditionVictory;
+	bool TrySaveExpeditionVictory();
 	bool bHangarResultReady = false;
 	FTimerHandle PhaseTimer;
 	TWeakObjectPtr<ACombatUnit> SelectedAlly;

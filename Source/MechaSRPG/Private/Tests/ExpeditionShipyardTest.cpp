@@ -138,6 +138,14 @@ bool FExpeditionShipyardTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
+	const FName Encounter(TEXT("CentralEncounter"));
+	TestFalse(TEXT("A settlement site cannot be recorded as a cleared encounter"),
+		AConveyorCheckpoint::RecordExpeditionVictory(SaveSlot, FGuid(), Site));
+	TestTrue(TEXT("Record a victory for the departed vessel"),
+		AConveyorCheckpoint::RecordExpeditionVictory(SaveSlot, FGuid(), Encounter));
+	TestTrue(TEXT("Recording the same victory is idempotent"),
+		AConveyorCheckpoint::RecordExpeditionVictory(SaveSlot, FGuid(), Encounter));
+	TestTrue(TEXT("Restore the victory before continuing at the shipyard"), Checkpoint->RestoreLogistics());
 	TestFalse(TEXT("An unknown site cannot consume the vessel"), Shipyard->TryEstablishSettlement(TEXT("UnknownSite")));
 	CheckpointSlot->SetPropertyValue_InContainer(Checkpoint, FString());
 	TestFalse(TEXT("A failed checkpoint rolls back settlement"), Shipyard->TryEstablishSettlement(Site));
@@ -159,6 +167,8 @@ bool FExpeditionShipyardTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("The active vessel and cargo are cleared"), Saved->ExpeditionCompletionTick == INDEX_NONE
 		&& Saved->ExpeditionSupplies.IsEmpty() && Saved->ExpeditionSettlementCargo.IsEmpty()
 		&& Saved->ExpeditionRoster.IsEmpty() && !Saved->bExpeditionDeparted);
+	TestTrue(TEXT("The encounter stays cleared after settlement"), Saved->ClearedExpeditionEncounterSites.Contains(Encounter));
+	TestEqual(TEXT("One victory is recorded"), Saved->ClearedExpeditionEncounterSites.Num(), 1);
 	TestEqual(TEXT("Supplies follow the vessel"), Settlement->Supplies.FindRef(Alloy), 1);
 	TestEqual(TEXT("Construction cargo follows the vessel"), Settlement->ConstructionCargo.FindRef(Alloy), 1);
 	const UHangarRosterSave* Garrison = Cast<UHangarRosterSave>(UGameplayStatics::LoadGameFromMemory(Settlement->Garrison));
