@@ -47,11 +47,13 @@ public:
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	virtual void Tick(float DeltaSeconds) override;
 
 private:
 	void RefreshAtDeadline();
 	bool ResolveAndSave(bool bCoreLost);
-	void ShowResult(const URunResultSave& Result);
+	void ShowResult(const URunResultSave& Result, bool bPlayDeparture);
+	void CompleteDeparture();
 
 	UPROPERTY(VisibleAnywhere, Category = "Run")
 	TObjectPtr<UTextRenderComponent> Readout;
@@ -68,6 +70,8 @@ private:
 	UPROPERTY(EditInstanceOnly, Category = "Run")
 	FString ResultSaveSlot;
 
+	FVector DepartureOrigin = FVector::ZeroVector;
+	float DepartureElapsed = 0.0f;
 	bool bRunFinished = false;
 	bool bResolving = false;
 	bool bCoreLossReported = false;

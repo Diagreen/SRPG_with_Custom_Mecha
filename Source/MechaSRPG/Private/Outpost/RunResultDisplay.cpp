@@ -6,8 +6,16 @@
 #include "Outpost/BaseConstructionCoordinator.h"
 #include "Production/ResourceInventoryComponent.h"
 
+namespace
+{
+	constexpr float CoreDepartureSeconds = 2.0f;
+	constexpr double CoreDepartureHeightCm = 700.0;
+}
+
 ARunResultDisplay::ARunResultDisplay()
 {
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
 	Readout = CreateDefaultSubobject<UTextRenderComponent>(TEXT("RunResult"));
 	SetRootComponent(Readout);
 	Readout->SetHorizontalAlignment(EHTA_Center);
@@ -27,7 +35,7 @@ void ARunResultDisplay::BeginPlay()
 		const URunResultSave* Saved = Cast<URunResultSave>(UGameplayStatics::LoadGameFromSlot(ResultSaveSlot, 0));
 		if (Saved && Saved->Version == URunResultSave::CurrentVersion)
 		{
-			ShowResult(*Saved);
+			ShowResult(*Saved, false);
 		}
 		else
 		{
@@ -92,11 +100,11 @@ bool ARunResultDisplay::ResolveAndSave(bool bCoreLost)
 		Readout->SetText(FText::FromString(TEXT("Run result could not be saved")));
 		return false;
 	}
-	ShowResult(*Save);
+	ShowResult(*Save, true);
 	return true;
 }
 
-void ARunResultDisplay::ShowResult(const URunResultSave& Result)
+void ARunResultDisplay::ShowResult(const URunResultSave& Result, bool bPlayDeparture)
 {
 	bRunFinished = true;
 	Clock->StopClockForRunEnd();
@@ -104,4 +112,43 @@ void ARunResultDisplay::ShowResult(const URunResultSave& Result)
 		Result.bCoreLost ? TEXT("Core lost") : TEXT("Return complete"), Result.CompletedDays, Result.Score)));
 	UE_LOG(LogMechaSRPG, Display, TEXT("Run result day=%lld score=%lld coreLost=%d"),
 		Result.CompletedDays, Result.Score, Result.bCoreLost);
+	if (!Result.bCoreLost)
+	{
+		if (bPlayDeparture)
+		{
+			DepartureOrigin = Core->GetActorLocation();
+			DepartureElapsed = 0.0f;
+			Core->SetActorEnableCollision(false);
+			SetActorTickEnabled(true);
+		}
+		else
+		{
+			CompleteDeparture();
+		}
+	}
+}
+
+void ARunResultDisplay::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (!IsValid(Core))
+	{
+		SetActorTickEnabled(false);
+		return;
+	}
+	DepartureElapsed += DeltaSeconds;
+	const double Alpha = FMath::Clamp(DepartureElapsed / CoreDepartureSeconds, 0.0f, 1.0f);
+	const FVector Offset(0.0, 0.0, CoreDepartureHeightCm * Alpha * Alpha);
+	Core->SetActorLocation(DepartureOrigin + Offset);
+	if (Alpha >= 1.0)
+	{
+		CompleteDeparture();
+	}
+}
+
+void ARunResultDisplay::CompleteDeparture()
+{
+	SetActorTickEnabled(false);
+	Core->SetActorHiddenInGame(true);
+	Core->SetActorEnableCollision(false);
 }

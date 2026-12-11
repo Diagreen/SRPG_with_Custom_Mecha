@@ -1,4 +1,5 @@
 #if WITH_DEV_AUTOMATION_TESTS
+#include "Components/SceneComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
@@ -64,6 +65,10 @@ bool FRunResultDisplayTest::RunTest(const FString& Parameters)
 	UResourceInventoryComponent* Inventory = NewObject<UResourceInventoryComponent>(Core);
 	Core->AddInstanceComponent(Inventory);
 	Inventory->RegisterComponent();
+	USceneComponent* CoreRoot = NewObject<USceneComponent>(Core);
+	Core->AddInstanceComponent(CoreRoot);
+	Core->SetRootComponent(CoreRoot);
+	CoreRoot->RegisterComponent();
 	const FName Alloy(TEXT("Alloy"));
 	TestTrue(TEXT("Core carries seven alloy"), Inventory->RestoreStock({{Alloy, 7}}));
 
@@ -114,13 +119,22 @@ bool FRunResultDisplayTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("The saved result records day 100"), Saved->CompletedDays, int64(100));
 	TestEqual(TEXT("The saved score uses core stock"), Saved->Score, int64(14));
 	TestFalse(TEXT("An already finished run cannot be resolved as a loss"), Display->ReportCoreLoss());
+	const double GroundHeight = Core->GetActorLocation().Z;
+	TestTrue(TEXT("A new successful return starts the departure"), Display->IsActorTickEnabled());
+	Display->TickActor(1.0f, LEVELTICK_All, Display->PrimaryActorTick);
+	TestTrue(TEXT("The core climbs during departure"), Core->GetActorLocation().Z > GroundHeight && !Core->IsHidden());
+	Display->TickActor(1.0f, LEVELTICK_All, Display->PrimaryActorTick);
+	TestTrue(TEXT("The departed core is hidden and the animation ends"), Core->IsHidden() && !Display->IsActorTickEnabled());
 	Display->Destroy();
 
+	Core->SetActorHiddenInGame(false);
 	TestTrue(TEXT("Change the core stock before reopening the results"), Inventory->RestoreStock({{Alloy, 1}}));
 	const ARunResultDisplay* Reopened = SpawnDisplay();
 	const UTextRenderComponent* Label = Reopened->FindComponentByClass<UTextRenderComponent>();
 	TestTrue(TEXT("Reopening shows the persisted outcome and score"),
 		Label && Label->Text.ToString().Contains(TEXT("Score 14")));
+	TestTrue(TEXT("A restored return shows the core already departed"),
+		Core->IsHidden() && !Reopened->IsActorTickEnabled());
 	return true;
 }
 #endif
