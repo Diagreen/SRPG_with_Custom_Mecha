@@ -104,6 +104,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNativeOrganCombatTest, "MechaSRPG.Combat.Weapo
 bool FNativeOrganCombatTest::RunTest(const FString& Parameters)
 {
 	const TCHAR* Presets[] = {
+		TEXT("NativeFrame_A_Runner"),
 		TEXT("NativeFrame_A_Runner_Hook"),
 		TEXT("NativeFrame_A_Sentinel_Probe"),
 		TEXT("NativeFrame_B_Burrower_MaceTail"),
@@ -155,6 +156,10 @@ bool FNativeOrganCombatTest::RunTest(const FString& Parameters)
 		{
 			return false;
 		}
+
+		Target->SetActorLocation(FVector(Organ->AttackStats.Range + 10.0f, 0, 0));
+		TestNull(TEXT("Organ rejects a target beyond its range"), Slice->FindReadyWeapon(*Native, *Target));
+		Target->SetActorLocation(FVector(Organ->AttackStats.Range * 0.75f, 0, 0));
 
 		Slice->Turns.Stop();
 		Slice->Turns.Start();
