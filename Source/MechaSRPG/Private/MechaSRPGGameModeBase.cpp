@@ -1,7 +1,9 @@
 #include "MechaSRPGGameModeBase.h"
 #include "MechaSRPG.h"
 #include "Assembly/HangarSortie.h"
+#include "Components/InputComponent.h"
 #include "EngineUtils.h"
+#include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Outpost/RunCheckpointSave.h"
 #include "Outpost/RunSessionSave.h"
@@ -20,6 +22,15 @@ void AMechaSRPGGameModeBase::BeginPlay()
 	if (Site.IsEmpty() || !UGameplayStatics::GetCurrentLevelName(this).Equals(TEXT("L_Test_ExpeditionSettlement")))
 	{
 		return;
+	}
+
+	if (APlayerController* Player = GetWorld()->GetFirstPlayerController(); Player && Player->IsLocalController())
+	{
+		EnableInput(Player);
+		if (InputComponent)
+		{
+			InputComponent->BindKey(EKeys::F10, IE_Pressed, this, &AMechaSRPGGameModeBase::ReturnToExpeditionShipyard);
+		}
 	}
 
 	FGuid RunId;
@@ -46,4 +57,9 @@ void AMechaSRPGGameModeBase::BeginPlay()
 		Unit->SetActorEnableCollision(false);
 	}
 	UE_LOG(LogMechaSRPG, Warning, TEXT("Settlement garrison unavailable site=%s"), *Site);
+}
+
+void AMechaSRPGGameModeBase::ReturnToExpeditionShipyard()
+{
+	UGameplayStatics::OpenLevel(this, TEXT("/Game/MechaSRPG/Maps/Test/L_Test_BaseBuild"));
 }
