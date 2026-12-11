@@ -1231,9 +1231,12 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 		const FString Name = Choice
 			? (Choice->DisplayName.IsEmpty() ? Choice->GetName() : Choice->DisplayName.ToString())
 			: TEXT("No valid loadout");
+		const UAssemblyDefinition* Preset = PlayerAssemblies.IsValidIndex(SelectedAssemblyIndex)
+			? PlayerAssemblies[SelectedAssemblyIndex].Get() : nullptr;
+		const bool bCustomized = Choice && Preset && Choice != Preset;
 		FString AssemblyStats;
 		FAssemblyPreviewStats Preview;
-		if (!HangarCombatLevel.IsNull() && Choice && Choice->TryBuildPreviewStats(Preview))
+		if (Choice && (Choice->Frame || !HangarCombatLevel.IsNull()) && Choice->TryBuildPreviewStats(Preview))
 		{
 			AssemblyStats = FString::Printf(TEXT("\nPart HP total: %lld"), Preview.TotalPartHealth);
 			if (Preview.Sensor)
@@ -1243,7 +1246,13 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 			AssemblyStats += Preview.MissingMassCount == 0
 				? FString::Printf(TEXT("\nMass: %.1f kg"), Preview.MassKg)
 				: FString::Printf(TEXT("\nMass: incomplete (%d missing)"), Preview.MissingMassCount);
-			if (const UWeaponPartDefinition* Weapon = Preview.Weapon)
+			FAssemblyPreviewStats Baseline;
+			if (bCustomized && Preview.MissingMassCount == 0 && Preset->TryBuildPreviewStats(Baseline)
+				&& Baseline.MissingMassCount == 0)
+			{
+				AssemblyStats += FString::Printf(TEXT(" (%+.1f kg vs preset)"), Preview.MassKg - Baseline.MassKg);
+			}
+			if (const UWeaponPartDefinition* Weapon = Preview.Weapon; Weapon && !HangarCombatLevel.IsNull())
 			{
 				AssemblyStats += FString::Printf(TEXT("\nWeapon: %d damage | %.1f m | %d shots/turn | %d ammo"),
 					Weapon->AttackStats.Damage, Weapon->AttackStats.Range / 100.0f,
@@ -1258,6 +1267,10 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 			{
 				MountText = FString::Printf(TEXT("\n%s: %s (%d HP)"),
 					*Mount.MountId.ToString(), *Mount.Part->PartId.ToString(), Mount.Part->MaxHealth);
+				if (Choice->Frame && FMath::IsFinite(Mount.Part->MassKg) && Mount.Part->MassKg > 0.0f)
+				{
+					MountText += FString::Printf(TEXT(" | %.1f kg"), Mount.Part->MassKg);
+				}
 				if (const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Mount.Part); Weapon && HangarCombatLevel.IsNull())
 				{
 					const FWeaponAttackStats& Stats = Weapon->AttackStats;
@@ -1266,8 +1279,7 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 				}
 			}
 		}
-		const bool bCustomized = Choice && PlayerAssemblies.IsValidIndex(SelectedAssemblyIndex)
-			&& Choice != PlayerAssemblies[SelectedAssemblyIndex].Get();
+
 		FString Supply;
 		if (HangarRoster.IsValidIndex(SelectedHangarMember))
 		{
