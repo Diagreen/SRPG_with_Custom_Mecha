@@ -27,3 +27,14 @@ Unreal의 L_Test_NativeModules는 독립 메시 60개를 임포트하고 여섯 
 Allied/ModuleFBX에는 아군 독립 메시 144개와 몸통 후보 기반 프레임 18개를 기록했다. L_Test_AlliedModules에서 계열당 2개 조립을 볼 수 있으며 후열은 같은 계열의 다른 머리·무장을 장착했다. 장착점 호환 범위는 A·B·C 및 슬롯별 초기 검증 규격이다.
 
 분지와 능선 조우 맵의 적 편성을 확인하려면 Unreal Editor Python에서 "Tools/verify_expedition_modules.py"를 실행한다. 각 조우의 적 5기에서 프레임, 장착점 호환 규격, 개별 메시, 교체형 기관 배치를 검사한다.
+
+## 조립·분해 렌더
+
+[Previews](Previews/)에 아군 3기와 원주생물 3기의 조립·분해 비교를 보관한다. 왼쪽은 기본 장착 데이터로 조립한 상태이고 오른쪽은 같은 메시를 펼친 상태다. 아군은 몸통·머리·좌우 팔·좌우 다리·스러스터·무장이 독립 메시다. 원주생물은 몸체·갑각·이동기관·감각기관·공격기관이 독립 메시다. 원주생물의 여러 다리는 하나의 이동기관 모듈에 속한다.
+
+Blender 4.5에서 저장소 루트 기준으로 다시 렌더링할 수 있다.
+
+```powershell
+blender -b --python-exit-code 1 --python ArtSource/Blender/Tools/render_module_assembly.py -- Allied.png --side Allied --frame Allied_A_Body_Standard
+blender -b --python-exit-code 1 --python ArtSource/Blender/Tools/render_module_assembly.py -- Native.png --side Native --frame NativeFrame_B_Sentinel
+```
