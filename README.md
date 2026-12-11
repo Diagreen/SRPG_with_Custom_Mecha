@@ -165,3 +165,14 @@ git lfs unlock Content/Maps/Example.umap
 ```
 
 LFS로 추적하는 확장자는 `.gitattributes`를 참고하세요.
+
+### Unreal MCP 에디터 연결
+
+UE 5.8에서 Unreal MCP와 All Toolsets를 활성화하고 에디터를 다시 열면 MCP를 사용할 수 있습니다. 프로젝트 파일을 변경하지 않고 검증하려면 Unreal Editor를 실행할 때 `-EnablePlugins=ModelContextProtocol,AllToolsets`를 전달합니다. Output Log 콘솔에서 `ModelContextProtocol.StartServer 8018`을 실행하고 Codex에 해당 로컬 주소를 등록합니다.
+
+```powershell
+codex mcp add unreal-mcp-5-8 --url http://127.0.0.1:8018/mcp
+codex mcp get unreal-mcp-5-8
+```
+
+새 Codex 세션에서 도구 목록을 요청한 뒤 `EditorToolset.EditorAppToolset`의 `IsPIERunning`으로 연결을 확인합니다. 동일한 포트를 쓰는 에디터 인스턴스는 하나만 실행합니다. MCP는 개발용 에디터에서 시작하며 패키지 실행에는 필요하지 않습니다.
