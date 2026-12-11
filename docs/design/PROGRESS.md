@@ -158,3 +158,6 @@ PR #49의 후속 커밋 61a50ec에서 `MechaSRPG.Base.Development.TenDays`를 �
 
 
 [PR #54](https://github.com/Diagreen/SRPG_with_Custom_Mecha/pull/54)에서 원주생물 공격기관 108개에 6종의 시험 전투 수치를 에셋으로 지정했다. Hook·MaceTail·ShearCrest는 180~280cm 단거리 직사, ThroatSac·Probe는 500~680cm 직사, DorsalCluster는 700cm 곡사다. 피해·사용 횟수·턴당 사용 수를 종류별로 두고 카탈로그 재생성 시 같은 값이 적용된다. 새 Unreal 프로세스에서 108개 값을 다시 읽어 확인했으며 Win64 Development Editor 및 자동화 35개가 통과했다. 각 기관의 사거리 안 자동 발사, 사거리 밖 발사 거부, 기관 파괴 후 발사 차단을 확인했다. 접근 전술과 밸런스는 검증 범위에 포함하지 않았다.
+
+
+[PR #55](https://github.com/Diagreen/SRPG_with_Custom_Mecha/pull/55)에서 접근 후 발사 청크가 이동 거리 한도 안에서 유효 사격 위치까지 전진한다. 이미 사격할 수 있으면 제자리에서 발사한다. 자동화에서 Hook의 사거리 도달, 이동 한도 소진, 장애물에 의한 정지와 사격 거부를 확인했다. Win64 Development Editor와 자동화 36개가 통과했다. agent-desktop으로 모듈형 전투 맵 첫 자동 턴을 진행했고, Hook 개체가 이동 거리 160cm를 남긴 채 멈춰 한 차례 공격하는 로그를 확인했다. 다른 두 개체는 지면 검사에서 정지했다. 우회 경로 탐색은 이번 범위 밖이다.
