@@ -27,3 +27,11 @@
 아군 A·B·C 계열의 기본 조립 5기를 실제 파츠 FBX와 장착 좌표로 복원했다. 가장 넓은 기체는 2.24m이며, 갑판은 5.04 × 11.46m, 램프는 폭 3.44m·경사 16.4°다. 선체 옆 통행 구역 1.20m와 각 기체 사이 0.60m를 잡았다. 메시 경계 상자를 기준으로 기체가 갑판 안에 있고 서로 겹치지 않는 것을 확인했다. 이 배치는 다섯 시험 조립을 대상으로 한다.
 
 다시 생성하려면 Blender에서 build_expedition_carrier.py에 아군 ModuleFBX 폴더와 출력 폴더를 전달한다. FBX는 선체 부품만 포함한다. Unreal에서 단일 스태틱 메시로 가져올 경우 Combine Meshes를 사용한다. 이동, 충돌, 램프 주행, 접이식 정착 상태는 별도 구현 범위다.
+
+## 정착형 서브 거점 코어
+
+[Blender 원본](../../Blender/Vessel/ExpeditionSettlement.blend) · [정착 상태 렌더](../../Blender/Vessel/ExpeditionSettlement.png) · [FBX](../../Blender/Vessel/SM_ExpeditionSettlement.fbx)
+
+주행형의 차체, 궤도, 갑판, 조종실과 램프를 포함한 선체 오브젝트 22개의 트랜스폼을 그대로 사용했다. 지지대와 받침, 좌우 정비 구획, 중앙 코어 및 통신 마스트를 별도 컬렉션에 추가했다. 받침 네 개가 지면에 닿고, FBX를 새 Blender 씬에서 다시 열었을 때 선체와 모듈 46개가 로딩되는 것을 확인했다.
+
+ExpeditionCarrier.blend에서 build_expedition_settlement.py를 실행하고 출력 폴더를 넘기면 정착형을 다시 생성할 수 있다. 두 상태의 전환 애니메이션과 Unreal의 서브 거점 배치에는 별도 구현이 필요하다.
