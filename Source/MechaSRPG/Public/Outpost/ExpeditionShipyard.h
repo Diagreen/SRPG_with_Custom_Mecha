@@ -56,6 +56,7 @@ private:
 	void OpenBasinTest();
 	void OpenRidgeTest();
 	void EstablishSettlementTest();
+	void OpenSettlementTest();
 	static bool IsSettlementSite(FName SiteId);
 	void OpenEncounterTest(FName Map);
 	void UpdateCargoReadout();

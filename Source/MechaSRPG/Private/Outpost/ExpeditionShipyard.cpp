@@ -64,6 +64,7 @@ void AExpeditionShipyard::BeginPlay()
 				InputComponent->BindKey(EKeys::F7, IE_Pressed, this, &AExpeditionShipyard::OpenBasinTest);
 				InputComponent->BindKey(EKeys::F8, IE_Pressed, this, &AExpeditionShipyard::OpenRidgeTest);
 				InputComponent->BindKey(EKeys::F9, IE_Pressed, this, &AExpeditionShipyard::EstablishSettlementTest);
+				InputComponent->BindKey(EKeys::F10, IE_Pressed, this, &AExpeditionShipyard::OpenSettlementTest);
 			}
 		}
 	}
@@ -468,6 +469,15 @@ void AExpeditionShipyard::EstablishSettlementTest()
 	if (IsEncounterTestShipyard(*this))
 	{
 		TryEstablishSettlement(TEXT("WestSettlement"));
+	}
+}
+
+void AExpeditionShipyard::OpenSettlementTest()
+{
+	if (Settlements.Contains(TEXT("WestSettlement")) && IsValid(RunCheckpoint) && RunCheckpoint->SaveLogistics())
+	{
+		UGameplayStatics::OpenLevel(this, TEXT("/Game/MechaSRPG/Maps/Test/L_Test_ExpeditionSettlement"),
+			true, TEXT("SettlementSite=WestSettlement"));
 	}
 }
 

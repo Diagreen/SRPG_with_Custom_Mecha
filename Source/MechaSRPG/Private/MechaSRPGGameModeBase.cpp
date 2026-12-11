@@ -1,5 +1,12 @@
 #include "MechaSRPGGameModeBase.h"
 #include "MechaSRPG.h"
+#include "Assembly/HangarSortie.h"
+#include "EngineUtils.h"
+#include "Kismet/GameplayStatics.h"
+#include "Outpost/RunCheckpointSave.h"
+#include "Outpost/RunSessionSave.h"
+#include "Production/ConveyorCheckpointSave.h"
+#include "Units/PartDamageTarget.h"
 
 AMechaSRPGGameModeBase::AMechaSRPGGameModeBase()
 {
@@ -9,4 +16,34 @@ void AMechaSRPGGameModeBase::BeginPlay()
 {
 	Super::BeginPlay();
 	UE_LOG(LogMechaSRPG, Log, TEXT("MechaSRPG game mode started."));
+	const FString Site = UGameplayStatics::ParseOption(OptionsString, TEXT("SettlementSite"));
+	if (Site.IsEmpty() || !UGameplayStatics::GetCurrentLevelName(this).Equals(TEXT("L_Test_ExpeditionSettlement")))
+	{
+		return;
+	}
+
+	FGuid RunId;
+	const FString Slot = URunSessionSave::ResolveSlot(TEXT("BaseBuildLogistics"), TEXT("BaseBuildRunResult"), RunId);
+	const UConveyorCheckpointSave* Checkpoint = Cast<UConveyorCheckpointSave>(URunCheckpointSave::LoadSection(Slot, RunId));
+	const FExpeditionSettlement* Settlement = Checkpoint ? Checkpoint->ExpeditionSettlements.Find(FName(*Site)) : nullptr;
+	TArray<TObjectPtr<ACombatUnit>> Units;
+	for (TActorIterator<APartDamageTarget> Unit(GetWorld()); Unit; ++Unit)
+	{
+		Units.Add(*Unit);
+	}
+	Units.Sort([](const ACombatUnit& Left, const ACombatUnit& Right)
+	{
+		return Left.GetActorLocation().Y < Right.GetActorLocation().Y;
+	});
+	if (Settlement && UHangarSortie::ApplySavedRoster(*this, Settlement->Garrison, Units))
+	{
+		UE_LOG(LogMechaSRPG, Display, TEXT("Settlement garrison deployed site=%s units=%d"), *Site, Units.Num());
+		return;
+	}
+	for (ACombatUnit* Unit : Units)
+	{
+		Unit->SetActorHiddenInGame(true);
+		Unit->SetActorEnableCollision(false);
+	}
+	UE_LOG(LogMechaSRPG, Warning, TEXT("Settlement garrison unavailable site=%s"), *Site);
 }

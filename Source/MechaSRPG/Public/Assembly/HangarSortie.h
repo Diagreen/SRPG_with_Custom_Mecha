@@ -4,6 +4,7 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "HangarSortie.generated.h"
 
+class ACombatUnit;
 class UAssemblyDefinition;
 class UPilotDefinition;
 class UWorld;
@@ -51,6 +52,8 @@ class MECHASRPG_API UHangarSortie : public UGameInstanceSubsystem
 
 public:
 	static constexpr int32 MemberCount = 5;
+
+	static bool ApplySavedRoster(AActor& Owner, const TArray<uint8>& Data, const TArray<TObjectPtr<ACombatUnit>>& Units);
 
 	bool Queue(UWorld& Home, const TSoftObjectPtr<UWorld>& Destination, const TArray<FHangarMember>& Members);
 	TArray<FHangarMember> Consume(UWorld& Destination, FName& OutReturnMap);
