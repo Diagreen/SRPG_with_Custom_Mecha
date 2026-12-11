@@ -422,6 +422,23 @@ bool AConveyorCheckpoint::HasCheckpoint() const
 	return URunCheckpointSave::HasSection(Slot, CheckpointRunId);
 }
 
+bool AConveyorCheckpoint::RecordExpeditionRetreat(const FString& Slot, const FGuid& RunId)
+{
+	UConveyorCheckpointSave* Snapshot = Cast<UConveyorCheckpointSave>(URunCheckpointSave::LoadSection(Slot, RunId));
+	if (!Snapshot || !Snapshot->bExpeditionDeparted)
+	{
+		return false;
+	}
+	for (TMap<FName, int32>* Manifest : {&Snapshot->ExpeditionSupplies, &Snapshot->ExpeditionSettlementCargo})
+	{
+		for (TPair<FName, int32>& Item : *Manifest)
+		{
+			Item.Value -= Item.Value / 2;
+		}
+	}
+	return URunCheckpointSave::SaveSection(Snapshot, Slot, RunId);
+}
+
 bool AConveyorCheckpoint::RecordExpeditionVictory(const FString& Slot, const FGuid& RunId, FName SiteId)
 {
 	if (!IsExpeditionEncounterSite(SiteId))

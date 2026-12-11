@@ -74,9 +74,9 @@ bool FExpeditionShipyardTest::RunTest(const FString& Parameters)
 	FindFProperty<FMapProperty>(Type, TEXT("ConstructionCost"))
 		->ContainerPtrToValuePtr<TMap<FName, int32>>(Shipyard)->Add(Alloy, 2);
 	FindFProperty<FMapProperty>(Type, TEXT("SupplyManifest"))
-		->ContainerPtrToValuePtr<TMap<FName, int32>>(Shipyard)->Add(Alloy, 1);
+		->ContainerPtrToValuePtr<TMap<FName, int32>>(Shipyard)->Add(Alloy, 4);
 	FindFProperty<FMapProperty>(Type, TEXT("SettlementManifest"))
-		->ContainerPtrToValuePtr<TMap<FName, int32>>(Shipyard)->Add(Alloy, 1);
+		->ContainerPtrToValuePtr<TMap<FName, int32>>(Shipyard)->Add(Alloy, 5);
 	Shipyard->FinishSpawning(FTransform::Identity);
 	World->GetTimerManager().Tick(0.0f);
 	Line->DispatchBeginPlay();
@@ -107,7 +107,7 @@ bool FExpeditionShipyardTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("The second shared tick completes construction"), Shipyard->HasCompletedVessel());
 	TestFalse(TEXT("Combined cargo cannot be loaded partially"), Shipyard->TryLoadCargo());
 	TestEqual(TEXT("Failed loading leaves all stock"), Inventory->GetStock(Alloy), 1);
-	TestTrue(TEXT("Provide enough stock for both cargo categories"), Inventory->RestoreStock({{Alloy, 3}}));
+	TestTrue(TEXT("Provide enough stock for both cargo categories"), Inventory->RestoreStock({{Alloy, 10}}));
 	TestTrue(TEXT("Load both manifests"), Shipyard->TryLoadCargo());
 	TestFalse(TEXT("Cargo is not charged twice"), Shipyard->TryLoadCargo());
 	TestEqual(TEXT("Both manifests debit the stock once"), Inventory->GetStock(Alloy), 1);
@@ -138,6 +138,11 @@ bool FExpeditionShipyardTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
+	TestTrue(TEXT("Save retreat losses for the departed vessel"),
+		AConveyorCheckpoint::RecordExpeditionRetreat(SaveSlot, FGuid()));
+	TestTrue(TEXT("Reload the retained cargo from the checkpoint"), Checkpoint->RestoreLogistics());
+	TestEqual(TEXT("Retreat leaves base inventory alone"), Inventory->GetStock(Alloy), 1);
+
 	const FName Encounter(TEXT("CentralEncounter"));
 	TestFalse(TEXT("A settlement site cannot be recorded as a cleared encounter"),
 		AConveyorCheckpoint::RecordExpeditionVictory(SaveSlot, FGuid(), Site));
@@ -169,8 +174,8 @@ bool FExpeditionShipyardTest::RunTest(const FString& Parameters)
 		&& Saved->ExpeditionRoster.IsEmpty() && !Saved->bExpeditionDeparted);
 	TestTrue(TEXT("The encounter stays cleared after settlement"), Saved->ClearedExpeditionEncounterSites.Contains(Encounter));
 	TestEqual(TEXT("One victory is recorded"), Saved->ClearedExpeditionEncounterSites.Num(), 1);
-	TestEqual(TEXT("Supplies follow the vessel"), Settlement->Supplies.FindRef(Alloy), 1);
-	TestEqual(TEXT("Construction cargo follows the vessel"), Settlement->ConstructionCargo.FindRef(Alloy), 1);
+	TestEqual(TEXT("Supplies follow the vessel"), Settlement->Supplies.FindRef(Alloy), 2);
+	TestEqual(TEXT("Construction cargo follows the vessel"), Settlement->ConstructionCargo.FindRef(Alloy), 3);
 	const UHangarRosterSave* Garrison = Cast<UHangarRosterSave>(UGameplayStatics::LoadGameFromMemory(Settlement->Garrison));
 	if (!TestNotNull(TEXT("Garrison is readable"), Garrison)
 		|| !TestEqual(TEXT("Garrison has five members"), Garrison->Members.Num(), Roster->Members.Num()))

@@ -112,7 +112,8 @@ private:
 	int32 EncounterTurnLimit = 5;
 	FName HangarReturnMap;
 	FName PendingExpeditionVictory;
-	bool TrySaveExpeditionVictory();
+	bool bPendingExpeditionRetreat = false;
+	bool TrySaveExpeditionResult();
 	bool bHangarResultReady = false;
 	FTimerHandle PhaseTimer;
 	TWeakObjectPtr<ACombatUnit> SelectedAlly;

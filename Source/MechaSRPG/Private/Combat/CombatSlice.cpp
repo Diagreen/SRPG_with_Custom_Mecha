@@ -578,9 +578,9 @@ void ACombatSlice::EndAllyCommand()
 {
 	if (bHangarResultReady)
 	{
-		if (!TrySaveExpeditionVictory())
+		if (!TrySaveExpeditionResult())
 		{
-			SetCombatHudText(FText::FromString(TEXT("Victory | Could not save expedition progress | Enter: Retry")));
+			SetCombatHudText(FText::FromString(TEXT("Could not save expedition result | Enter: Retry")));
 			return;
 		}
 		bHangarResultReady = false;
@@ -748,14 +748,24 @@ void ACombatSlice::FinishAutomaticUnit()
 	}
 }
 
-bool ACombatSlice::TrySaveExpeditionVictory()
+bool ACombatSlice::TrySaveExpeditionResult()
 {
-	if (PendingExpeditionVictory.IsNone())
+	if (PendingExpeditionVictory.IsNone() && !bPendingExpeditionRetreat)
 	{
 		return true;
 	}
 	FGuid RunId;
 	const FString Slot = URunSessionSave::ResolveSlot(TEXT("BaseBuildLogistics"), TEXT("BaseBuildRunResult"), RunId);
+	if (bPendingExpeditionRetreat)
+	{
+		if (!AConveyorCheckpoint::RecordExpeditionRetreat(Slot, RunId))
+		{
+			return false;
+		}
+		bPendingExpeditionRetreat = false;
+		UE_LOG(LogMechaSRPG, Display, TEXT("Expedition retreat cargo loss saved"));
+		return true;
+	}
 	if (!AConveyorCheckpoint::RecordExpeditionVictory(Slot, RunId, PendingExpeditionVictory))
 	{
 		return false;
@@ -799,13 +809,16 @@ bool ACombatSlice::UpdateEncounterResult(bool bTurnEnded)
 	{
 		DisableInput(GetWorld()->GetFirstPlayerController());
 	}
-	if (Result == EM1EncounterResult::Victory && bHangarResultReady && IsValid(ExpeditionCarrier)
-		&& GetWorld()->URL.HasOption(TEXT("ExpeditionTestReturn")))
+	if (bHangarResultReady && IsValid(ExpeditionCarrier) && GetWorld()->URL.HasOption(TEXT("ExpeditionTestReturn")))
 	{
-		PendingExpeditionVictory = FName(GetWorld()->URL.GetOption(TEXT("ExpeditionSite="), TEXT("")));
-		if (!TrySaveExpeditionVictory())
+		if (Result == EM1EncounterResult::Victory)
 		{
-			SetCombatHudText(FText::FromString(TEXT("Victory | Could not save expedition progress | Enter: Retry")));
+			PendingExpeditionVictory = FName(GetWorld()->URL.GetOption(TEXT("ExpeditionSite="), TEXT("")));
+		}
+		bPendingExpeditionRetreat = Result == EM1EncounterResult::Retreat;
+		if (!TrySaveExpeditionResult())
+		{
+			SetCombatHudText(FText::FromString(TEXT("Could not save expedition result | Enter: Retry")));
 			return true;
 		}
 	}
