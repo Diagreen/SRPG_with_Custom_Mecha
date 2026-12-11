@@ -25,8 +25,14 @@
 
 복귀 화면과 실행 로그로 감소한 화물을 확인했다. 보급품 1개는 손실 수량을 내림하는 규칙에 따라 유지됐다. 검증 PC의 로그는 `Saved/NativeMountVariants/ExpeditionRetreatRoute.log`와 `Saved/NativeMountVariants/ExpeditionRetreatRestart.log`에 있다.
 
+## 탐색 조우전 승리와 재진입 차단
+
+2026-12-11에 커밋 `dad975d`의 실행 파일과 격리된 저장본으로 검증했다. 분지 시험 맵 복제본에서 실제 생체 유닛 한 기를 아군 사거리 안에 배치하고 갑각을 치명 부위로 지정했다. `agent-desktop`으로 갑각에 피해 10의 사격을 세 번 가해 1턴에 승리했고, `CentralEncounter` 완료 상태가 저장됐다. 원본 시험 맵은 SHA-256이 동일한 파일로 복구했다.
+
+`Enter`로 복귀하고 `F6`을 열었을 때 행성 지도에 황색 X와 클리어 1개가 표시됐다. 복귀 직후와 게임 재실행 후 각각 F7을 눌러 동일 조우전이 다시 열리지 않는 것을 확인했다. 검증 PC의 로그는 `Saved/NativeMountVariants/ExpeditionVictoryFullRoute.log`와 `Saved/NativeMountVariants/ExpeditionVictoryFullRestart.log`에 있다.
+
 ## 남은 검증 및 임시값
 
-- 적 전멸 승리와 조우 지점 표시의 연속 실제 플레이 검증이 남아 있다.
+- 승리 경로의 기능 검증은 1기 시험 구성으로 진행했다. 기본 5기 배치에서의 승리 플레이 검증과 난이도 조정이 남아 있다.
 - 전투의 이동 게이지에는 맵의 `BaseMovementCm` 기본값을 사용한다. 프레임과 무게, 다리, 스러스터를 함께 반영하는 산출식은 확정 후 적용한다.
 - 명령 청크의 최종 목록과 탐색 칸 규칙은 별도 설계 결정을 따른다.
