@@ -181,6 +181,51 @@ def assign_native_combat_roster(roster, enemies):
     position_native_combat_roster(roster)
 
 
+def apply_expedition_modules(roster):
+    variants = (
+        ("Enemy1", "Locomotion", "Locomotion_Wide"),
+        ("Enemy2", "Carapace", "Carapace_Plated"),
+        ("Enemy3", "Head", "SensoryHead_Broad"),
+    )
+    folder = f"{CATALOG}/Native"
+    for label, mount_id, suffix in variants:
+        actor = roster[label]
+        assembly = actor.get_editor_property("starting_assembly")
+        frame = assembly.get_editor_property("frame")
+        frame_id = frame.get_editor_property("frame_id")
+        part = assets.load_asset(f"{folder}/Parts/DA_Part_{frame_id}_{suffix}")
+        assert part, (label, suffix)
+        mounts = assembly.get_editor_property("mounts")
+        weapon, = [mount.get_editor_property("part") for mount in mounts
+                   if str(mount.get_editor_property("mount_id")) == "Weapon"]
+        weapon_name = str(weapon.get_editor_property("part_id")).rsplit("_Organ_", 1)[1]
+        mounts = [
+            unreal.AssemblyMount(
+                mount_id=mount.get_editor_property("mount_id"),
+                slot=mount.get_editor_property("slot"),
+                part=part if str(mount.get_editor_property("mount_id")) == mount_id else mount.get_editor_property("part"),
+            )
+            for mount in mounts
+        ]
+        name = f"{frame_id}_{weapon_name}_{suffix}"
+        preset = data_asset(f"{folder}/Presets", f"DA_Unit_{name}", "AssemblyDefinition",
+                            display_name=name, frame=frame, mounts=mounts)
+        actor.set_editor_property("starting_assembly", preset)
+
+
+def update_expedition_rosters():
+    levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+    actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    for name in ("L_Test_ExpeditionBasin", "L_Test_ExpeditionRidge"):
+        path = f"{MAPS}/{name}"
+        if assets.does_asset_exist(path):
+            assert levels.load_level(path)
+            apply_expedition_modules({actor.get_actor_label(): actor for actor in actors.get_all_level_actors()})
+            assert levels.save_current_level()
+            unreal.log(f"EXPEDITION_MODULES_SAVED {name}")
+
+
+
 def update_hangar_catalog(allies, allied_parts):
     levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
@@ -244,6 +289,7 @@ def main():
            left_training_mount="Locomotion", right_training_mount="Carapace")
     assert levels.save_current_level()
     unreal.log("MODULAR_LOADOUT_MAP_SAVED")
+    update_expedition_rosters()
 
 
 def read_frames(side, directory=None):
