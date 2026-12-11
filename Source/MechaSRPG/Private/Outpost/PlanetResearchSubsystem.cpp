@@ -4,11 +4,29 @@
 #include "Outpost/BaseConstructionCoordinator.h"
 #include "Production/ResourceInventoryComponent.h"
 
+bool FPlanetResearchState::IsValid() const
+{
+	return !CompletedResearch.Contains(NAME_None)
+		&& (ActiveResearch.IsNone() ? RemainingWorkerTicks == 0
+			: RemainingWorkerTicks > 0 && !CompletedResearch.Contains(ActiveResearch));
+}
+
+bool UPlanetResearchSubsystem::CanRestoreState(const FPlanetResearchState& SavedState) const
+{
+	return !bStartingProject && SavedState.IsValid();
+}
+
+void UPlanetResearchSubsystem::RestoreValidatedState(const FPlanetResearchState& SavedState)
+{
+	check(CanRestoreState(SavedState));
+	State = SavedState;
+}
+
 bool UPlanetResearchSubsystem::TryStart(const FPlanetResearchProject& Project,
 	const ABaseConstructionCoordinator& Base, UResourceInventoryComponent* Inventory)
 {
-	if (bStartingProject || !ActiveResearch.IsNone() || Project.ResearchId.IsNone()
-		|| CompletedResearch.Contains(Project.ResearchId) || Project.RequiredWorkerTicks <= 0
+	if (bStartingProject || !State.ActiveResearch.IsNone() || Project.ResearchId.IsNone()
+		|| State.CompletedResearch.Contains(Project.ResearchId) || Project.RequiredWorkerTicks <= 0
 		|| Project.MaterialCost.IsEmpty() || Base.GetWorld() != GetWorld() || !Base.IsResearchUnlocked(Project.ResearchId)
 		|| !IsValid(Inventory) || Inventory->GetWorld() != GetWorld())
 	{
@@ -20,29 +38,29 @@ bool UPlanetResearchSubsystem::TryStart(const FPlanetResearchProject& Project,
 	{
 		return false;
 	}
-	ActiveResearch = Project.ResearchId;
-	RemainingWorkerTicks = Project.RequiredWorkerTicks;
+	State.ActiveResearch = Project.ResearchId;
+	State.RemainingWorkerTicks = Project.RequiredWorkerTicks;
 	UE_LOG(LogMechaSRPG, Display, TEXT("Planet research started: %s | Worker ticks %d"),
-		*ActiveResearch.ToString(), RemainingWorkerTicks);
+		*State.ActiveResearch.ToString(), State.RemainingWorkerTicks);
 	return true;
 }
 
 void UPlanetResearchSubsystem::ApplyWorkerTicks(int32 WorkerTicks)
 {
-	if (ActiveResearch.IsNone() || WorkerTicks <= 0)
+	if (State.ActiveResearch.IsNone() || WorkerTicks <= 0)
 	{
 		return;
 	}
-	RemainingWorkerTicks -= FMath::Min(WorkerTicks, RemainingWorkerTicks);
-	if (RemainingWorkerTicks == 0)
+	State.RemainingWorkerTicks -= FMath::Min(WorkerTicks, State.RemainingWorkerTicks);
+	if (State.RemainingWorkerTicks == 0)
 	{
-		UE_LOG(LogMechaSRPG, Display, TEXT("Planet research completed: %s"), *ActiveResearch.ToString());
-		CompletedResearch.Add(ActiveResearch);
-		ActiveResearch = NAME_None;
+		UE_LOG(LogMechaSRPG, Display, TEXT("Planet research completed: %s"), *State.ActiveResearch.ToString());
+		State.CompletedResearch.Add(State.ActiveResearch);
+		State.ActiveResearch = NAME_None;
 	}
 }
 
 bool UPlanetResearchSubsystem::IsCompleted(FName ResearchId) const
 {
-	return CompletedResearch.Contains(ResearchId);
+	return State.CompletedResearch.Contains(ResearchId);
 }

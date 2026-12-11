@@ -21,6 +21,23 @@ struct FPlanetResearchProject
 	int32 RequiredWorkerTicks = 1;
 };
 
+USTRUCT()
+struct FPlanetResearchState
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	TSet<FName> CompletedResearch;
+
+	UPROPERTY()
+	FName ActiveResearch;
+
+	UPROPERTY()
+	int32 RemainingWorkerTicks = 0;
+
+	bool IsValid() const;
+};
+
 UCLASS()
 class MECHASRPG_API UPlanetResearchSubsystem : public UWorldSubsystem
 {
@@ -31,18 +48,20 @@ public:
 		UResourceInventoryComponent* Inventory);
 	void ApplyWorkerTicks(int32 WorkerTicks);
 
+	const FPlanetResearchState& GetState() const { return State; }
+	bool CanRestoreState(const FPlanetResearchState& SavedState) const;
+	void RestoreValidatedState(const FPlanetResearchState& SavedState);
+
 	UFUNCTION(BlueprintPure, Category = "Research")
 	bool IsCompleted(FName ResearchId) const;
 
 	UFUNCTION(BlueprintPure, Category = "Research")
-	FName GetActiveResearch() const { return ActiveResearch; }
+	FName GetActiveResearch() const { return State.ActiveResearch; }
 
 	UFUNCTION(BlueprintPure, Category = "Research")
-	int32 GetRemainingWorkerTicks() const { return RemainingWorkerTicks; }
+	int32 GetRemainingWorkerTicks() const { return State.RemainingWorkerTicks; }
 
 private:
-	TSet<FName> CompletedResearch;
-	FName ActiveResearch;
-	int32 RemainingWorkerTicks = 0;
+	FPlanetResearchState State;
 	bool bStartingProject = false;
 };
