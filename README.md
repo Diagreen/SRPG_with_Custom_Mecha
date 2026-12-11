@@ -63,7 +63,7 @@ cd SRPG_with_Custom_Mecha
 
 아군 모듈 카탈로그에는 격납고 검증용 임시 무게가 들어 있습니다. Blender 카탈로그를 다시 가져온 뒤 Unreal Python에서 `ArtSource/Blender/Tools/apply_allied_mass.py`를 실행하면 18개 프레임과 파츠·공통 코어 127개의 무게를 다시 입력할 수 있습니다.
 
-`L_Test_ModularCombat`에서는 같은 모듈 에셋을 사용한 5대5 진영 턴을 플레이할 수 있습니다. 원주생물 프레임 18종에 공격기관, 이동기관, 갑각, 감각기관을 조합한 프리셋 165개는 `Content/MechaSRPG/Mecha/Modular/Native/Presets`에 있습니다. 전투맵의 적 5기는 서로 다른 공격기관을 장착하며, 기관별 시험 사거리와 사격 횟수가 적용됩니다. 수동 전투에서 Tab으로 적을 고르고 G로 살아 있는 장착 부위를 바꿉니다. F로 선택한 부위를 사격합니다.
+`L_Test_ModularCombat`에서는 같은 모듈 에셋을 사용한 5대5 진영 턴을 플레이할 수 있습니다. 원주생물 프레임 18종에 공격기관, 이동기관, 갑각, 감각기관을 조합한 프리셋 168개는 `Content/MechaSRPG/Mecha/Modular/Native/Presets`에 있습니다. 전투맵의 적 5기는 서로 다른 공격기관을 장착하며, 기관별 시험 사거리와 사격 횟수가 적용됩니다. 수동 전투에서 Tab으로 적을 고르고 G로 살아 있는 장착 부위를 바꿉니다. F로 선택한 부위를 사격합니다.
 
 ### 프레임과 파츠 모델링
 
