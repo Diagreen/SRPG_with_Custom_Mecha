@@ -20,7 +20,7 @@ AExpeditionShipyard::AExpeditionShipyard()
 void AExpeditionShipyard::BeginPlay()
 {
 	Super::BeginPlay();
-	RestoreConstruction(CompletionTick);
+	RestoreConstruction(CompletionTick, {}, {});
 	if (IsValid(Clock))
 	{
 		Clock->OnConstructionChanged.AddUObject(this, &AExpeditionShipyard::RefreshConstruction);
@@ -31,6 +31,7 @@ void AExpeditionShipyard::BeginPlay()
 		if (InputComponent)
 		{
 			InputComponent->BindKey(EKeys::J, IE_Pressed, this, &AExpeditionShipyard::StartFromInput);
+			InputComponent->BindKey(EKeys::H, IE_Pressed, this, &AExpeditionShipyard::LoadCargoFromInput);
 		}
 	}
 }
@@ -73,6 +74,38 @@ bool AExpeditionShipyard::HasCompletedVessel() const
 	return CompletionTick != INDEX_NONE && IsValid(Clock) && GetRemainingTicks() == 0;
 }
 
+bool AExpeditionShipyard::TryLoadCargo()
+{
+	if (bLoading || !HasCompletedVessel() || Clock->IsRunClockStopped() || !IsValid(StockOwner)
+		|| !LoadedSupplies.IsEmpty() || SupplyManifest.IsEmpty() || SettlementManifest.IsEmpty())
+	{
+		return false;
+	}
+	TMap<FName, int32> Total;
+	for (const TMap<FName, int32>* Manifest : {&SupplyManifest, &SettlementManifest})
+	{
+		for (const auto& Entry : *Manifest)
+		{
+			int32& Quantity = Total.FindOrAdd(Entry.Key);
+			if (Entry.Key.IsNone() || Entry.Value <= 0 || Quantity > MAX_int32 - Entry.Value)
+			{
+				return false;
+			}
+			Quantity += Entry.Value;
+		}
+	}
+	TGuardValue<bool> Loading(bLoading, true);
+	UResourceInventoryComponent* Inventory = StockOwner->FindComponentByClass<UResourceInventoryComponent>();
+	if (!Inventory || !Inventory->TryExchange(Total, {}))
+	{
+		return false;
+	}
+	LoadedSupplies = SupplyManifest;
+	LoadedSettlementCargo = SettlementManifest;
+	UpdateCargoReadout();
+	return true;
+}
+
 int64 AExpeditionShipyard::GetRemainingTicks() const
 {
 	return FMath::Max<int64>(0, CompletionTick - Clock->GetElapsedTicks());
@@ -92,7 +125,7 @@ void AExpeditionShipyard::RefreshConstruction()
 	DisplayedRemaining = Remaining;
 	if (Remaining == 0)
 	{
-		Readout->SetText(FText::FromString(TEXT("Expedition vessel ready")));
+		UpdateCargoReadout();
 		UE_LOG(LogMechaSRPG, Display, TEXT("Expedition construction completed tick=%lld"), Clock->GetElapsedTicks());
 	}
 	else
@@ -101,15 +134,48 @@ void AExpeditionShipyard::RefreshConstruction()
 	}
 }
 
-void AExpeditionShipyard::RestoreConstruction(int64 SavedCompletionTick)
+void AExpeditionShipyard::UpdateCargoReadout()
+{
+	if (LoadedSupplies.IsEmpty())
+	{
+		Readout->SetText(FText::FromString(TEXT("Expedition vessel ready | [H] Load cargo")));
+		return;
+	}
+	int64 SupplyCount = 0;
+	int64 SettlementCount = 0;
+	for (const auto& Entry : LoadedSupplies)
+	{
+		SupplyCount += Entry.Value;
+	}
+	for (const auto& Entry : LoadedSettlementCargo)
+	{
+		SettlementCount += Entry.Value;
+	}
+	Readout->SetText(FText::FromString(FString::Printf(
+		TEXT("Expedition vessel loaded | Supplies %lld | Settlement %lld"), SupplyCount, SettlementCount)));
+	UE_LOG(LogMechaSRPG, Display, TEXT("Expedition cargo supplies=%lld settlement=%lld"), SupplyCount, SettlementCount);
+}
+
+void AExpeditionShipyard::RestoreConstruction(int64 SavedCompletionTick, const TMap<FName, int32>& SavedSupplies,
+	const TMap<FName, int32>& SavedSettlementCargo)
 {
 	CompletionTick = SavedCompletionTick;
+	LoadedSupplies = SavedSupplies;
+	LoadedSettlementCargo = SavedSettlementCargo;
 	DisplayedRemaining = INDEX_NONE;
 	if (CompletionTick == INDEX_NONE)
 	{
 		Readout->SetText(FText::FromString(TEXT("Expedition shipyard | [J] Build vessel")));
 	}
 	RefreshConstruction();
+}
+
+void AExpeditionShipyard::LoadCargoFromInput()
+{
+	if (!TryLoadCargo() && HasCompletedVessel() && LoadedSupplies.IsEmpty())
+	{
+		Readout->SetText(FText::FromString(TEXT("Cargo unavailable | Check stock and press H")));
+	}
 }
 
 void AExpeditionShipyard::StartFromInput()

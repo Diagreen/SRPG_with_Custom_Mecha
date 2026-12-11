@@ -20,6 +20,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Expedition")
 	bool HasCompletedVessel() const;
 
+	UFUNCTION(BlueprintCallable, Category = "Expedition")
+	bool TryLoadCargo();
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -27,8 +30,11 @@ protected:
 private:
 	friend class AConveyorCheckpoint;
 	void RefreshConstruction();
-	void RestoreConstruction(int64 SavedCompletionTick);
+	void RestoreConstruction(int64 SavedCompletionTick, const TMap<FName, int32>& SavedSupplies,
+		const TMap<FName, int32>& SavedSettlementCargo);
 	void StartFromInput();
+	void LoadCargoFromInput();
+	void UpdateCargoReadout();
 	int64 GetRemainingTicks() const;
 
 	UPROPERTY(VisibleAnywhere, Category = "Expedition")
@@ -46,7 +52,16 @@ private:
 	UPROPERTY(EditInstanceOnly, Category = "Expedition", meta = (ClampMin = "1"))
 	int32 ConstructionTicks = 1;
 
+	UPROPERTY(EditInstanceOnly, Category = "Expedition")
+	TMap<FName, int32> SupplyManifest;
+
+	UPROPERTY(EditInstanceOnly, Category = "Expedition")
+	TMap<FName, int32> SettlementManifest;
+
+	TMap<FName, int32> LoadedSupplies;
+	TMap<FName, int32> LoadedSettlementCargo;
 	int64 CompletionTick = INDEX_NONE;
 	int64 DisplayedRemaining = INDEX_NONE;
 	bool bStarting = false;
+	bool bLoading = false;
 };

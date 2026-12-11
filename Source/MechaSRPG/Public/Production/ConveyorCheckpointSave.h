@@ -134,4 +134,10 @@ public:
 
 	UPROPERTY()
 	int64 ExpeditionCompletionTick = INDEX_NONE;
+
+	UPROPERTY()
+	TMap<FName, int32> ExpeditionSupplies;
+
+	UPROPERTY()
+	TMap<FName, int32> ExpeditionSettlementCargo;
 };

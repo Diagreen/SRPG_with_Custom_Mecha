@@ -38,6 +38,10 @@ bool FExpeditionShipyardTest::RunTest(const FString& Parameters)
 	const FName Alloy(TEXT("Alloy"));
 	FindFProperty<FMapProperty>(Type, TEXT("ConstructionCost"))
 		->ContainerPtrToValuePtr<TMap<FName, int32>>(Shipyard)->Add(Alloy, 2);
+	FindFProperty<FMapProperty>(Type, TEXT("SupplyManifest"))
+		->ContainerPtrToValuePtr<TMap<FName, int32>>(Shipyard)->Add(Alloy, 1);
+	FindFProperty<FMapProperty>(Type, TEXT("SettlementManifest"))
+		->ContainerPtrToValuePtr<TMap<FName, int32>>(Shipyard)->Add(Alloy, 1);
 	Shipyard->FinishSpawning(FTransform::Identity);
 	World->GetTimerManager().Tick(0.0f);
 	Clock->DispatchBeginPlay();
@@ -49,6 +53,7 @@ bool FExpeditionShipyardTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Start an expedition vessel"), Shipyard->TryStartConstruction());
 	TestFalse(TEXT("A duplicate command cannot charge again"), Shipyard->TryStartConstruction());
 	TestEqual(TEXT("The yard consumes the quoted amount once"), Inventory->GetStock(Alloy), 1);
+	TestFalse(TEXT("The unfinished vessel cannot load cargo"), Shipyard->TryLoadCargo());
 	const uint64 StartFrame = GFrameCounter + 1;
 	{
 		TGuardValue<uint64> NextFrame(GFrameCounter, StartFrame);
@@ -64,6 +69,12 @@ bool FExpeditionShipyardTest::RunTest(const FString& Parameters)
 		World->GetTimerManager().Tick(ABaseConstructionCoordinator::TickSeconds + 0.01f);
 	}
 	TestTrue(TEXT("The second shared tick completes construction"), Shipyard->HasCompletedVessel());
+	TestFalse(TEXT("Combined cargo cannot be loaded partially"), Shipyard->TryLoadCargo());
+	TestEqual(TEXT("Failed loading leaves all stock"), Inventory->GetStock(Alloy), 1);
+	TestTrue(TEXT("Provide enough stock for both cargo categories"), Inventory->RestoreStock({{Alloy, 3}}));
+	TestTrue(TEXT("Load both manifests"), Shipyard->TryLoadCargo());
+	TestFalse(TEXT("Cargo is not charged twice"), Shipyard->TryLoadCargo());
+	TestEqual(TEXT("Both manifests debit the stock once"), Inventory->GetStock(Alloy), 1);
 	return true;
 }
 #endif

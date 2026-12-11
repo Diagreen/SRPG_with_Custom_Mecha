@@ -211,6 +211,8 @@ bool AConveyorCheckpoint::Capture(UConveyorCheckpointSave& Snapshot) const
 	if (Shipyard)
 	{
 		Snapshot.ExpeditionCompletionTick = Shipyard->CompletionTick;
+		Snapshot.ExpeditionSupplies = Shipyard->LoadedSupplies;
+		Snapshot.ExpeditionSettlementCargo = Shipyard->LoadedSettlementCargo;
 	}
 	return true;
 }
@@ -295,8 +297,24 @@ bool AConveyorCheckpoint::Apply(const UConveyorCheckpointSave& Snapshot)
 		}
 		Stocks.Add({Inventory, Snapshot.CoreSupply.Stock});
 	}
+	const auto IsCargoValid = [](const TMap<FName, int32>& Manifest)
+	{
+		for (const auto& Entry : Manifest)
+		{
+			if (Entry.Key.IsNone() || Entry.Value <= 0)
+			{
+				return false;
+			}
+		}
+		return true;
+	};
+	const bool bHasCargo = !Snapshot.ExpeditionSupplies.IsEmpty();
 	if (Snapshot.ExpeditionCompletionTick < INDEX_NONE
 		|| (Snapshot.ExpeditionCompletionTick != INDEX_NONE && (!IsValid(Shipyard) || !BaseSave))
+		|| (bHasCargo == Snapshot.ExpeditionSettlementCargo.IsEmpty())
+		|| (bHasCargo && (!BaseSave || Snapshot.ExpeditionCompletionTick == INDEX_NONE
+			|| Snapshot.ExpeditionCompletionTick > BaseSave->ElapsedTicks
+			|| !IsCargoValid(Snapshot.ExpeditionSupplies) || !IsCargoValid(Snapshot.ExpeditionSettlementCargo)))
 		|| !UResourceInventoryComponent::CanRestoreAll(Stocks)
 		|| (BaseSave && !BaseConstruction->RestoreConstructionState(*BaseSave, false)))
 	{
@@ -330,7 +348,8 @@ bool AConveyorCheckpoint::Apply(const UConveyorCheckpointSave& Snapshot)
 	{
 		if (IsValid(Shipyard))
 		{
-			Shipyard->RestoreConstruction(Snapshot.ExpeditionCompletionTick);
+			Shipyard->RestoreConstruction(Snapshot.ExpeditionCompletionTick,
+				Snapshot.ExpeditionSupplies, Snapshot.ExpeditionSettlementCargo);
 		}
 		BaseConstruction->OnConstructionChanged.Broadcast();
 		UE_LOG(LogMechaSRPG, Display, TEXT("Base checkpoint restored level=%d ticks=%lld food=%d water=%d researchPending=%d researchCompleted=%d"),
