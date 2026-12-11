@@ -164,3 +164,6 @@ PR #49의 후속 커밋 61a50ec에서 `MechaSRPG.Base.Development.TenDays`를 �
 
 
 PR #55 후속 커밋 4137a2e에서 `L_Test_ModularCombat`의 고지 발판을 유지하고 역할에 맞춰 적을 재배치했다. Hook·MaceTail·ShearCrest는 평지, Probe는 180cm 고지, DorsalCluster는 360cm 고지에 놓았다. Unreal에서 저장 맵을 다시 열어 배치를 확인한 뒤 agent-desktop PIE 첫 적 자동 턴에서 평지 적 3기의 접근 후 발사와 고지 적 2기의 제자리 발사, 총 5회의 적 발사를 로그로 확인했다.
+
+
+[PR #56](https://github.com/Diagreen/SRPG_with_Custom_Mecha/pull/56)에서 자동 사격에 기관별 턴당 발사 한도와 남은 탄약을 적용했다. 발사마다 표적 유효성을 다시 확인하며 반응 사격은 별도 한도를 유지한다. Win64 Development Editor와 자동화 36개가 통과했다. 자동화에서는 기관 6종의 발사 한도, 탄약 1개에서 발사 1회 후 중단, 기관 파괴 후 발사 차단을 확인했다. agent-desktop PIE 첫 적 턴에서 Hook 2회, Probe 2회, MaceTail 1회, DorsalCluster 1회 발사를 확인했다. ShearCrest는 반응 사격 제압으로 사거리 진입 전 이동이 끝나 발사하지 않았다.
