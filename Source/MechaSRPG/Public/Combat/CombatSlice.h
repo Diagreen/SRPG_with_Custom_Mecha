@@ -104,6 +104,9 @@ private:
 	UPROPERTY(EditInstanceOnly, Category = "Combat Slice", meta = (ClampMin = "0"))
 	float DownhillBonusPerMeter = 0.1f;
 
+	UPROPERTY(EditInstanceOnly, Category = "Combat Slice", meta = (ClampMin = "0"))
+	int32 DefenseTargetTurns = 0;
+
 	FFactionTurnState Turns;
 	int32 EncounterTurnLimit = 5;
 	FName HangarReturnMap;

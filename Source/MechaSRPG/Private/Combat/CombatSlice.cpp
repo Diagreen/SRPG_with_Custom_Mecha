@@ -60,11 +60,17 @@ namespace
 	}
 
 
-	bool RestoreEmbarkedRoster(AActor& Owner, const TArray<TObjectPtr<ACombatUnit>>& Allies)
+	bool RestoreExpeditionRoster(AActor& Owner, const TArray<TObjectPtr<ACombatUnit>>& Allies, const FString& SettlementSite)
 	{
 		FGuid RunId;
 		const FString Slot = URunSessionSave::ResolveSlot(TEXT("BaseBuildLogistics"), TEXT("BaseBuildRunResult"), RunId);
 		const UConveyorCheckpointSave* Checkpoint = Cast<UConveyorCheckpointSave>(URunCheckpointSave::LoadSection(Slot, RunId));
+		if (!SettlementSite.IsEmpty())
+		{
+			const FExpeditionSettlement* Settlement = Checkpoint
+				? Checkpoint->ExpeditionSettlements.Find(FName(*SettlementSite)) : nullptr;
+			return Settlement && UHangarSortie::ApplySavedRoster(Owner, Settlement->Garrison, Allies);
+		}
 		if (!Checkpoint || !Checkpoint->bExpeditionDeparted)
 		{
 			return true;
@@ -112,7 +118,15 @@ void ACombatSlice::BeginPlay()
 			}
 		}
 	}
-	const bool bEmbarkedRosterReady = !IsValid(ExpeditionCarrier) || RestoreEmbarkedRoster(*this, Allies);
+	const bool bDefense = DefenseTargetTurns > 0;
+	const FString SettlementSite = bDefense ? GetWorld()->URL.GetOption(TEXT("SettlementSite="), TEXT("")) : TEXT("");
+	const bool bEmbarkedRosterReady = bDefense
+		? (!SettlementSite.IsEmpty() && RestoreExpeditionRoster(*this, Allies, SettlementSite))
+		: (!IsValid(ExpeditionCarrier) || RestoreExpeditionRoster(*this, Allies, FString()));
+	if (bDefense)
+	{
+		HangarReturnMap = ExpeditionTestReturnMap;
+	}
 	if (bEmbarkedRosterReady && IsValid(ExpeditionCarrier) && GetWorld()->URL.HasOption(TEXT("ExpeditionTestReturn")))
 	{
 		HangarReturnMap = ExpeditionTestReturnMap;
@@ -122,7 +136,7 @@ void ACombatSlice::BeginPlay()
 	{
 		Allies.Add(ExpeditionCarrier);
 	}
-	EncounterTurnLimit = M1EncounterRules::TurnLimit(Enemies.FilterByPredicate([](const ACombatUnit* Unit)
+	EncounterTurnLimit = bDefense ? DefenseTargetTurns : M1EncounterRules::TurnLimit(Enemies.FilterByPredicate([](const ACombatUnit* Unit)
 	{
 		return IsValid(Unit) && !Unit->IsCombatDisabled();
 	}).Num());
@@ -154,7 +168,13 @@ void ACombatSlice::BeginPlay()
 	if (!bEmbarkedRosterReady)
 	{
 		DisableInput(GetWorld()->GetFirstPlayerController());
-		SetCombatHudText(FText::FromString(TEXT("Embarked expedition roster unavailable")));
+		if (bDefense)
+		{
+			bHangarResultReady = true;
+			EnableInput(GetWorld()->GetFirstPlayerController());
+		}
+		SetCombatHudText(FText::FromString(bDefense
+			? TEXT("Settlement roster unavailable | Enter: Return to base") : TEXT("Embarked expedition roster unavailable")));
 		return;
 	}
 	if (bHangarResultReady)
@@ -701,7 +721,7 @@ bool ACombatSlice::UpdateEncounterResult(bool bTurnEnded)
 	const int32 Turn = Turns.GetTurnNumber();
 	const EM1EncounterResult Result = M1EncounterRules::Evaluate(
 		Allies.ContainsByPredicate(IsCombatReady), Enemies.ContainsByPredicate(IsCombatReady),
-		bTurnEnded && Turn >= EncounterTurnLimit);
+		bTurnEnded && Turn >= EncounterTurnLimit, DefenseTargetTurns > 0);
 	const TCHAR* Label;
 	switch (Result)
 	{

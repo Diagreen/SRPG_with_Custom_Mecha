@@ -20,4 +20,5 @@ protected:
 
 private:
 	void ReturnToExpeditionShipyard();
+	void OpenSettlementDefense();
 };

@@ -30,6 +30,7 @@ void AMechaSRPGGameModeBase::BeginPlay()
 		if (InputComponent)
 		{
 			InputComponent->BindKey(EKeys::F10, IE_Pressed, this, &AMechaSRPGGameModeBase::ReturnToExpeditionShipyard);
+			InputComponent->BindKey(EKeys::F7, IE_Pressed, this, &AMechaSRPGGameModeBase::OpenSettlementDefense);
 		}
 	}
 
@@ -62,4 +63,10 @@ void AMechaSRPGGameModeBase::BeginPlay()
 void AMechaSRPGGameModeBase::ReturnToExpeditionShipyard()
 {
 	UGameplayStatics::OpenLevel(this, TEXT("/Game/MechaSRPG/Maps/Test/L_Test_BaseBuild"));
+}
+
+void AMechaSRPGGameModeBase::OpenSettlementDefense()
+{
+	UGameplayStatics::OpenLevel(this, TEXT("/Game/MechaSRPG/Maps/Test/L_Test_ExpeditionSettlementDefense"),
+		true, TEXT("SettlementSite=") + UGameplayStatics::ParseOption(OptionsString, TEXT("SettlementSite")));
 }
