@@ -9,6 +9,7 @@ import unreal
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from import_combat_art import import_mesh
+from native_organ_profiles import fields_for_profile
 
 
 ROOT = "/Game/MechaSRPG"
@@ -92,11 +93,13 @@ def build_side(side, frames):
     for part_id, (slot, interfaces) in sorted(part_specs.items()):
         mesh_name = part_id if allied else f"SM_{part_id}"
         weapon = slot == SLOT.WEAPON
+        organ_profile = fields_for_profile(part_id.rsplit("_Organ_", 1)[-1]) if weapon and not allied else {}
         parts[part_id] = data_asset(
             f"{directory}/Parts", f"DA_Part_{part_id.removeprefix('SM_')}",
             "WeaponPartDefinition" if weapon else "PartDefinition",
             part_id=part_id, slot=slot, max_health=30,
             compatible_interfaces=sorted(interfaces), mesh=mesh(side, mesh_name),
+            **organ_profile,
         )
     core = data_asset(
         f"{directory}/Parts", f"DA_Part_{side}_Core", "PartDefinition",
