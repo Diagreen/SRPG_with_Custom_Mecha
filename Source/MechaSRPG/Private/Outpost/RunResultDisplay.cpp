@@ -8,6 +8,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "MechaSRPG.h"
 #include "Outpost/BaseConstructionCoordinator.h"
+#include "Outpost/FleetScoreSave.h"
 #include "Outpost/RunSessionSave.h"
 #include "Production/ConveyorCheckpoint.h"
 #include "Production/ResourceInventoryComponent.h"
@@ -175,10 +176,14 @@ void ARunResultDisplay::ShowResult(const URunResultSave& Result, bool bPlayDepar
 {
 	bRunFinished = true;
 	Clock->StopClockForRunEnd();
-	bCanStartNextRun = IsValid(Checkpoint);
-	Readout->SetText(FText::FromString(FString::Printf(TEXT("%s\nDay %lld | Score %lld%s"),
+	int64 FleetTotal = 0;
+	const bool bScoreRecorded = UFleetScoreSave::TryCreditResult(ResultSaveSlot, GetResultSlot(), Result.Score, FleetTotal);
+	bCanStartNextRun = bScoreRecorded && IsValid(Checkpoint);
+	const FString FleetScore = bScoreRecorded ? FString::Printf(TEXT("Fleet score %lld"), FleetTotal)
+		: TEXT("Fleet score unavailable | Reload to retry");
+	Readout->SetText(FText::FromString(FString::Printf(TEXT("%s\nDay %lld | Score %lld\n%s%s"),
 		Result.bCoreLost ? TEXT("Core lost") : TEXT("Return complete"), Result.CompletedDays, Result.Score,
-		bCanStartNextRun ? TEXT("\n[N] Start next run") : TEXT(""))));
+		*FleetScore, bCanStartNextRun ? TEXT("\n[N] Start next run") : TEXT(""))));
 	UE_LOG(LogMechaSRPG, Display, TEXT("Run result day=%lld score=%lld coreLost=%d"),
 		Result.CompletedDays, Result.Score, Result.bCoreLost);
 	if (!Result.bCoreLost)
