@@ -13,6 +13,7 @@ void UMechaSRPGGameInstance::StartGameInstance()
 		{TEXT("BaseBuild"), TEXT("/Game/MechaSRPG/Maps/Test/L_Test_BaseBuild")},
 		{TEXT("ExpeditionBasin"), TEXT("/Game/MechaSRPG/Maps/Test/L_Test_ExpeditionBasin")},
 		{TEXT("ExpeditionRidge"), TEXT("/Game/MechaSRPG/Maps/Test/L_Test_ExpeditionRidge")},
+		{TEXT("ExpeditionSettlement"), TEXT("/Game/MechaSRPG/Maps/Test/L_Test_ExpeditionSettlement")},
 	};
 	FString Scenario;
 	FParse::Value(FCommandLine::Get(), TEXT("MechaScenario="), Scenario);
