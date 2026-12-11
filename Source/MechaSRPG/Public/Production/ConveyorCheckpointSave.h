@@ -131,4 +131,7 @@ public:
 
 	UPROPERTY()
 	FConveyorSavedWarehouse CoreSupply;
+
+	UPROPERTY()
+	int64 ExpeditionCompletionTick = INDEX_NONE;
 };

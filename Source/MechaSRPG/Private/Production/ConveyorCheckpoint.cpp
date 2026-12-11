@@ -9,6 +9,7 @@
 #include "Misc/PackageName.h"
 #include "Outpost/BaseConstructionCoordinator.h"
 #include "Outpost/BaseConstructionSave.h"
+#include "Outpost/ExpeditionShipyard.h"
 #include "Outpost/RunSessionSave.h"
 #include "Outpost/RunCheckpointSave.h"
 #include "Production/ConveyorCheckpointSave.h"
@@ -145,6 +146,12 @@ bool AConveyorCheckpoint::ValidateBindings() const
 			return false;
 		}
 	}
+	if (Shipyard && (!AddActor(Shipyard) || !IsValid(BaseConstruction) || Shipyard->Clock != BaseConstruction
+		|| !IsValid(Shipyard->StockOwner) || !BoundStocks.Contains(
+			Shipyard->StockOwner->FindComponentByClass<UResourceInventoryComponent>())))
+	{
+		return false;
+	}
 	return !Lines.IsEmpty();
 }
 
@@ -200,6 +207,10 @@ bool AConveyorCheckpoint::Capture(UConveyorCheckpointSave& Snapshot) const
 		const UResourceInventoryComponent* Inventory = CoreSupply->GetProductionInventory();
 		Snapshot.CoreSupply.InventoryOwner = ActorId(Inventory->GetOwner());
 		Snapshot.CoreSupply.Stock = Inventory->GetStockSnapshot();
+	}
+	if (Shipyard)
+	{
+		Snapshot.ExpeditionCompletionTick = Shipyard->CompletionTick;
 	}
 	return true;
 }
@@ -284,7 +295,9 @@ bool AConveyorCheckpoint::Apply(const UConveyorCheckpointSave& Snapshot)
 		}
 		Stocks.Add({Inventory, Snapshot.CoreSupply.Stock});
 	}
-	if (!UResourceInventoryComponent::CanRestoreAll(Stocks)
+	if (Snapshot.ExpeditionCompletionTick < INDEX_NONE
+		|| (Snapshot.ExpeditionCompletionTick != INDEX_NONE && (!IsValid(Shipyard) || !BaseSave))
+		|| !UResourceInventoryComponent::CanRestoreAll(Stocks)
 		|| (BaseSave && !BaseConstruction->RestoreConstructionState(*BaseSave, false)))
 	{
 		return false;
@@ -315,6 +328,10 @@ bool AConveyorCheckpoint::Apply(const UConveyorCheckpointSave& Snapshot)
 	}
 	if (BaseSave)
 	{
+		if (IsValid(Shipyard))
+		{
+			Shipyard->RestoreConstruction(Snapshot.ExpeditionCompletionTick);
+		}
 		BaseConstruction->OnConstructionChanged.Broadcast();
 		UE_LOG(LogMechaSRPG, Display, TEXT("Base checkpoint restored level=%d ticks=%lld food=%d water=%d researchPending=%d researchCompleted=%d"),
 			BaseSave->BaseLevel, BaseSave->ElapsedTicks, Snapshot.CoreSupply.Stock.FindRef(TEXT("Food")),

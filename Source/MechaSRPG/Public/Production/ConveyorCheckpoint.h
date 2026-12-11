@@ -5,6 +5,7 @@
 
 class AConveyorLine;
 class AConveyorProcessor;
+class AExpeditionShipyard;
 class AFactoryStation;
 class ABaseConstructionCoordinator;
 class UConveyorCheckpointSave;
@@ -52,6 +53,9 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Base")
 	TObjectPtr<AFactoryStation> CoreSupply;
+
+	UPROPERTY(EditInstanceOnly, Category = "Base")
+	TObjectPtr<AExpeditionShipyard> Shipyard;
 
 	bool bTransferring = false;
 	FGuid ActiveRunId;
