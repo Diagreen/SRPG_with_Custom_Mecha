@@ -306,6 +306,27 @@ void AExpeditionShipyard::ToggleTerrainPreview()
 					FLinearColor(0.21f, 0.82f, 0.60f), Sample.Resources).ToFColorSRGB();
 			}
 		}
+		for (const FExpeditionSite& Site : GetExpeditionTestSites())
+		{
+			if (Site.Kind == EExpeditionSiteKind::Encounter)
+			{
+				continue;
+			}
+			const FIntPoint Center(FMath::RoundToInt(Site.Position.X * (Size - 1)),
+				FMath::RoundToInt(Site.Position.Y * (Size - 1)));
+			const FColor Marker = Site.Kind == EExpeditionSiteKind::MainBase ? FColor::White : FColor(235, 180, 255);
+			constexpr int32 Radius = 4;
+			for (int32 Y = FMath::Max(0, Center.Y - Radius); Y <= FMath::Min(Size - 1, Center.Y + Radius); ++Y)
+			{
+				for (int32 X = FMath::Max(0, Center.X - Radius); X <= FMath::Min(Size - 1, Center.X + Radius); ++X)
+				{
+					if (FMath::Abs(Center.X - X) + FMath::Abs(Center.Y - Y) <= Radius)
+					{
+						Pixels[Y * Width + Size + Gap + X] = Marker;
+					}
+				}
+			}
+		}
 		TerrainPreviewTexture = UTexture2D::CreateTransient(Width, Size, PF_B8G8R8A8, NAME_None,
 			TConstArrayView64<uint8>(reinterpret_cast<const uint8*>(Pixels.GetData()), Pixels.Num() * sizeof(FColor)));
 		if (!TerrainPreviewTexture)
@@ -344,6 +365,10 @@ void AExpeditionShipyard::ToggleTerrainPreview()
 				+ SVerticalBox::Slot().AutoHeight()
 				[
 					SNew(SImage).Image(&TerrainPreviewBrush)
+				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
+				[
+					SNew(STextBlock).Text(FText::FromString(TEXT("White: main base | Lilac: settlement sites")))
 				]
 			]
 		];

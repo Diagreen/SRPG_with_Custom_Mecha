@@ -26,4 +26,21 @@ private:
 	int32 Seed;
 };
 
+enum class EExpeditionSiteKind : uint8
+{
+	MainBase,
+	Settlement,
+	Encounter
+};
+
+struct FExpeditionSite
+{
+	FName Id;
+	FVector2D Position;
+	EExpeditionSiteKind Kind;
+};
+
+// The first expedition scenario uses authored sites independently of the planet seed.
+MECHASRPG_API TConstArrayView<FExpeditionSite> GetExpeditionTestSites();
+
 MECHASRPG_API FName ExpeditionEncounterMap(EExpeditionTerrain Terrain);

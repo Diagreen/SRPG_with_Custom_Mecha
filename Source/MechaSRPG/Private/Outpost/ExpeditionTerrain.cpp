@@ -41,6 +41,19 @@ FExpeditionTerrainSample FExpeditionTerrain::Sample(const FVector2D& Position) c
 	return {Elevation, Resources, Terrain};
 }
 
+
+TConstArrayView<FExpeditionSite> GetExpeditionTestSites()
+{
+	static const FExpeditionSite Sites[] = {
+		{TEXT("MainBase"), FVector2D(0.16, 0.76), EExpeditionSiteKind::MainBase},
+		{TEXT("WestSettlement"), FVector2D(0.32, 0.21), EExpeditionSiteKind::Settlement},
+		{TEXT("EastSettlement"), FVector2D(0.78, 0.36), EExpeditionSiteKind::Settlement},
+		{TEXT("CentralEncounter"), FVector2D(0.48, 0.55), EExpeditionSiteKind::Encounter},
+		{TEXT("NorthEncounter"), FVector2D(0.63, 0.26), EExpeditionSiteKind::Encounter},
+	};
+	return MakeArrayView(Sites);
+}
+
 FName ExpeditionEncounterMap(EExpeditionTerrain Terrain)
 {
 	return Terrain == EExpeditionTerrain::Ridge

@@ -40,6 +40,16 @@ bool FExpeditionTerrainTest::RunTest(const FString& Parameters)
 		FName(TEXT("/Game/MechaSRPG/Maps/Test/L_Test_ExpeditionBasin")));
 	TestEqual(TEXT("Ridge chooses the ridge encounter"), ExpeditionEncounterMap(EExpeditionTerrain::Ridge),
 		FName(TEXT("/Game/MechaSRPG/Maps/Test/L_Test_ExpeditionRidge")));
+	const TConstArrayView<FExpeditionSite> Sites = GetExpeditionTestSites();
+	TSet<FName> SiteIds;
+	for (const FExpeditionSite& Site : Sites)
+	{
+		TestFalse(TEXT("Authored sites have unique IDs"), SiteIds.Contains(Site.Id));
+		SiteIds.Add(Site.Id);
+		TestTrue(TEXT("Authored sites lie inside the planet"), Site.Position.X >= 0.0 && Site.Position.X <= 1.0
+			&& Site.Position.Y >= 0.0 && Site.Position.Y <= 1.0);
+	}
+	TestEqual(TEXT("The scenario contains five fixed sites"), Sites.Num(), 5);
 	return true;
 }
 #endif
