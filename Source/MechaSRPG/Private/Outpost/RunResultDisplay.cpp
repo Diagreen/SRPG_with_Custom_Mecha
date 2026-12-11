@@ -1,10 +1,16 @@
 #include "Outpost/RunResultDisplay.h"
 
+#include "Components/InputComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "MechaSRPG.h"
 #include "Outpost/BaseConstructionCoordinator.h"
+#include "Production/ConveyorCheckpoint.h"
 #include "Production/ResourceInventoryComponent.h"
+#include "TimerManager.h"
 
 namespace
 {
@@ -30,9 +36,34 @@ void ARunResultDisplay::BeginPlay()
 	{
 		return;
 	}
-	if (UGameplayStatics::DoesSaveGameExist(ResultSaveSlot, 0))
+	const FString SessionSlot = GetSessionSlot();
+	if (UGameplayStatics::DoesSaveGameExist(SessionSlot, 0))
 	{
-		const URunResultSave* Saved = Cast<URunResultSave>(UGameplayStatics::LoadGameFromSlot(ResultSaveSlot, 0));
+		const URunSessionSave* Session = Cast<URunSessionSave>(UGameplayStatics::LoadGameFromSlot(SessionSlot, 0));
+		if (!Session || Session->Version != URunSessionSave::CurrentVersion || !Session->RunId.IsValid())
+		{
+			bRunFinished = true;
+			Readout->SetText(FText::FromString(TEXT("Run session unavailable")));
+			return;
+		}
+		ActiveRunId = Session->RunId;
+	}
+	if (IsValid(Checkpoint))
+	{
+		Checkpoint->ConfigureRunCheckpoint(ActiveRunId);
+		if (APlayerController* Player = GetWorld()->GetFirstPlayerController(); Player && Player->IsLocalController())
+		{
+			EnableInput(Player);
+			if (InputComponent)
+			{
+				InputComponent->BindKey(EKeys::N, IE_Pressed, this, &ARunResultDisplay::StartNextRunFromInput);
+			}
+		}
+	}
+	const FString ResultSlot = GetResultSlot();
+	if (UGameplayStatics::DoesSaveGameExist(ResultSlot, 0))
+	{
+		const URunResultSave* Saved = Cast<URunResultSave>(UGameplayStatics::LoadGameFromSlot(ResultSlot, 0));
 		if (Saved && Saved->Version == URunResultSave::CurrentVersion)
 		{
 			ShowResult(*Saved, false);
@@ -45,7 +76,48 @@ void ARunResultDisplay::BeginPlay()
 		return;
 	}
 	Clock->OnConstructionChanged.AddUObject(this, &ARunResultDisplay::RefreshAtDeadline);
+	GetWorldTimerManager().SetTimerForNextTick(this, &ARunResultDisplay::RestoreActiveCheckpoint);
+}
+
+FString ARunResultDisplay::GetResultSlot() const
+{
+	return ActiveRunId.IsValid() ? ResultSaveSlot + TEXT("_") + ActiveRunId.ToString(EGuidFormats::Digits) : ResultSaveSlot;
+}
+
+FString ARunResultDisplay::GetSessionSlot() const
+{
+	return ResultSaveSlot + TEXT("_Active");
+}
+
+void ARunResultDisplay::RestoreActiveCheckpoint()
+{
+	if (IsValid(Checkpoint) && Checkpoint->HasCheckpoint() && !Checkpoint->RestoreLogistics())
+	{
+		UE_LOG(LogMechaSRPG, Warning, TEXT("Could not restore the active run checkpoint"));
+	}
 	RefreshAtDeadline();
+}
+
+bool ARunResultDisplay::StartNextRun()
+{
+	if (!bCanStartNextRun)
+	{
+		return false;
+	}
+	URunSessionSave* Session = NewObject<URunSessionSave>();
+	Session->RunId = FGuid::NewGuid();
+	if (!UGameplayStatics::SaveGameToSlot(Session, GetSessionSlot(), 0))
+	{
+		return false;
+	}
+	bCanStartNextRun = false;
+	UGameplayStatics::OpenLevel(this, FName(*UGameplayStatics::GetCurrentLevelName(this)));
+	return true;
+}
+
+void ARunResultDisplay::StartNextRunFromInput()
+{
+	StartNextRun();
 }
 
 void ARunResultDisplay::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -95,7 +167,7 @@ bool ARunResultDisplay::ResolveAndSave(bool bCoreLost)
 	Save->CompletedDays = Outcome.CompletedDays;
 	Save->Score = Outcome.Score;
 	Save->Recovered = MoveTemp(Outcome.Recovered);
-	if (!UGameplayStatics::SaveGameToSlot(Save, ResultSaveSlot, 0))
+	if (!UGameplayStatics::SaveGameToSlot(Save, GetResultSlot(), 0))
 	{
 		Readout->SetText(FText::FromString(TEXT("Run result could not be saved")));
 		return false;
@@ -108,8 +180,10 @@ void ARunResultDisplay::ShowResult(const URunResultSave& Result, bool bPlayDepar
 {
 	bRunFinished = true;
 	Clock->StopClockForRunEnd();
-	Readout->SetText(FText::FromString(FString::Printf(TEXT("%s\nDay %lld | Score %lld"),
-		Result.bCoreLost ? TEXT("Core lost") : TEXT("Return complete"), Result.CompletedDays, Result.Score)));
+	bCanStartNextRun = IsValid(Checkpoint);
+	Readout->SetText(FText::FromString(FString::Printf(TEXT("%s\nDay %lld | Score %lld%s"),
+		Result.bCoreLost ? TEXT("Core lost") : TEXT("Return complete"), Result.CompletedDays, Result.Score,
+		bCanStartNextRun ? TEXT("\n[N] Start next run") : TEXT(""))));
 	UE_LOG(LogMechaSRPG, Display, TEXT("Run result day=%lld score=%lld coreLost=%d"),
 		Result.CompletedDays, Result.Score, Result.bCoreLost);
 	if (!Result.bCoreLost)

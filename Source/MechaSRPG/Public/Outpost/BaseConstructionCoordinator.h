@@ -99,6 +99,7 @@ public:
 
 	int32 GetClockRate() const { return ClockRate; }
 	bool IsClockPaused() const { return bClockPaused; }
+	bool IsRunClockStopped() const { return bRunClockStopped; }
 	bool HasClockControls() const { return bEnableClockControls; }
 
 	UFUNCTION(BlueprintCallable, Category = "Base Upgrade")

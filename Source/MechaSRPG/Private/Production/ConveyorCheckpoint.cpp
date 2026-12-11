@@ -322,15 +322,33 @@ bool AConveyorCheckpoint::Apply(const UConveyorCheckpointSave& Snapshot)
 	return true;
 }
 
+void AConveyorCheckpoint::ConfigureRunCheckpoint(const FGuid& RunId)
+{
+	ActiveRunId = RunId;
+}
+
+FString AConveyorCheckpoint::GetCheckpointSlot() const
+{
+	return SaveSlot.IsEmpty() || !ActiveRunId.IsValid()
+		? SaveSlot : SaveSlot + TEXT("_") + ActiveRunId.ToString(EGuidFormats::Digits);
+}
+
+bool AConveyorCheckpoint::HasCheckpoint() const
+{
+	const FString Slot = GetCheckpointSlot();
+	return !Slot.IsEmpty() && UGameplayStatics::DoesSaveGameExist(Slot, 0);
+}
+
 bool AConveyorCheckpoint::SaveLogistics()
 {
-	if (bTransferring || SaveSlot.IsEmpty() || !ValidateBindings())
+	if (bTransferring || SaveSlot.IsEmpty() || (BaseConstruction && BaseConstruction->IsRunClockStopped())
+		|| !ValidateBindings())
 	{
 		return false;
 	}
 	TGuardValue<bool> Transferring(bTransferring, true);
 	UConveyorCheckpointSave* Snapshot = NewObject<UConveyorCheckpointSave>();
-	if (!Capture(*Snapshot) || !UGameplayStatics::SaveGameToSlot(Snapshot, SaveSlot, 0))
+	if (!Capture(*Snapshot) || !UGameplayStatics::SaveGameToSlot(Snapshot, GetCheckpointSlot(), 0))
 	{
 		return false;
 	}
@@ -347,12 +365,14 @@ bool AConveyorCheckpoint::SaveLogistics()
 
 bool AConveyorCheckpoint::RestoreLogistics()
 {
-	if (bTransferring || SaveSlot.IsEmpty() || !ValidateBindings())
+	if (bTransferring || SaveSlot.IsEmpty() || (BaseConstruction && BaseConstruction->IsRunClockStopped())
+		|| !ValidateBindings())
 	{
 		return false;
 	}
 	TGuardValue<bool> Transferring(bTransferring, true);
-	const UConveyorCheckpointSave* Snapshot = Cast<UConveyorCheckpointSave>(UGameplayStatics::LoadGameFromSlot(SaveSlot, 0));
+	const UConveyorCheckpointSave* Snapshot = Cast<UConveyorCheckpointSave>(
+		UGameplayStatics::LoadGameFromSlot(GetCheckpointSlot(), 0));
 	if (!Snapshot || !Apply(*Snapshot))
 	{
 		return false;
