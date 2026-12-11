@@ -10,6 +10,7 @@ import unreal
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from import_combat_art import import_mesh
 from native_organ_profiles import fields_for_profile
+from native_combat_layout import position_native_combat_roster
 
 
 ROOT = "/Game/MechaSRPG"
@@ -196,6 +197,7 @@ def main():
             actor.set_actor_rotation(unreal.Rotator(yaw=90 if side == "Ally" else -90), False)
             actor.get_component_by_class(unreal.TextRenderComponent).set_visibility(False)
     assign_native_combat_organs(roster)
+    position_native_combat_roster(roster)
     assert levels.save_current_level()
     unreal.log("MODULAR_COMBAT_MAP_SAVED")
 
