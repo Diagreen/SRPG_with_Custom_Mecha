@@ -320,6 +320,9 @@ void AExpeditionShipyard::UpdateCargoReadout()
 void AExpeditionShipyard::RestoreConstruction(int64 SavedCompletionTick, const TMap<FName, int32>& SavedSupplies,
 	const TMap<FName, int32>& SavedSettlementCargo, UHangarRosterSave* SavedRoster, bool bSavedDeparted)
 {
+	CloseTerrainPreview();
+	TerrainPreviewBrush.SetResourceObject(nullptr);
+	TerrainPreviewTexture = nullptr;
 	CompletionTick = SavedCompletionTick;
 	LoadedSupplies = SavedSupplies;
 	LoadedSettlementCargo = SavedSettlementCargo;
@@ -380,7 +383,9 @@ void AExpeditionShipyard::ToggleTerrainPreview()
 			}
 			const FIntPoint Center(FMath::RoundToInt(Site.Position.X * (Size - 1)),
 				FMath::RoundToInt(Site.Position.Y * (Size - 1)));
-			const FColor Marker = Site.Kind == EExpeditionSiteKind::MainBase ? FColor::White : FColor(235, 180, 255);
+			const bool bSettled = Settlements.Contains(Site.Id);
+			const FColor Marker = Site.Kind == EExpeditionSiteKind::MainBase ? FColor::White
+				: (bSettled ? FColor(105, 242, 153) : FColor(235, 180, 255));
 			constexpr int32 Radius = 4;
 			for (int32 Y = FMath::Max(0, Center.Y - Radius); Y <= FMath::Min(Size - 1, Center.Y + Radius); ++Y)
 			{
@@ -419,7 +424,7 @@ void AExpeditionShipyard::ToggleTerrainPreview()
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
 				[
 					SNew(STextBlock)
-					.Text(FText::FromString(FString::Printf(TEXT("Planet survey | Seed %08X | F6 close"), Seed)))
+					.Text(FText::FromString(FString::Printf(TEXT("Planet survey | Seed %08X | Outposts %d | F6 close"), Seed, Settlements.Num())))
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
 				[
@@ -434,12 +439,12 @@ void AExpeditionShipyard::ToggleTerrainPreview()
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
 				[
-					SNew(STextBlock).Text(FText::FromString(TEXT("White: main base | Lilac: settlement sites")))
+					SNew(STextBlock).Text(FText::FromString(TEXT("White: main base | Lilac: candidate | Green: established outpost")))
 				]
 			]
 		];
 	Viewport->AddViewportWidgetContent(TerrainPreview.ToSharedRef(), 20);
-	UE_LOG(LogMechaSRPG, Display, TEXT("Expedition terrain preview seed=%08X"), Seed);
+	UE_LOG(LogMechaSRPG, Display, TEXT("Expedition terrain preview seed=%08X settlements=%d"), Seed, Settlements.Num());
 }
 
 void AExpeditionShipyard::CloseTerrainPreview()
