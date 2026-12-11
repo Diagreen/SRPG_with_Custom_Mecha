@@ -7,6 +7,11 @@
 #include "Components/LineBatchComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/World.h"
+#include "Engine/GameViewportClient.h"
+#include "Styling/CoreStyle.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/Text/STextBlock.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "MechaSRPG.h"
@@ -39,6 +44,7 @@ void ACombatSlice::BeginPlay()
 	ShowPhase();
 	if (APlayerController* Player = GetWorld()->GetFirstPlayerController(); Player && Player->IsLocalController())
 	{
+		CreateCombatHud();
 		EnableInput(Player);
 		Player->SetShowMouseCursor(true);
 		FInputModeGameAndUI InputMode;
@@ -310,8 +316,55 @@ void ACombatSlice::StopMovement()
 	SetActorTickEnabled(false);
 }
 
+void ACombatSlice::CreateCombatHud()
+{
+	UGameViewportClient* Viewport = GetWorld()->GetGameViewport();
+	if (!Viewport)
+	{
+		return;
+	}
+
+	CombatHud = SNew(SVerticalBox)
+		.Visibility(EVisibility::HitTestInvisible)
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(20.0f)
+		[
+			SNew(SBorder)
+			.Padding(FMargin(16.0f, 10.0f))
+			.BorderBackgroundColor(FLinearColor(0.045f, 0.055f, 0.07f, 0.94f))
+			[
+				SAssignNew(CombatHudText, STextBlock)
+				.Font(FCoreStyle::GetDefaultFontStyle("Regular", 14))
+				.ColorAndOpacity(FLinearColor::White)
+				.WrapTextAt(440.0f)
+			]
+		];
+	Viewport->AddViewportWidgetContent(CombatHud.ToSharedRef(), 10);
+	Readout->SetVisibility(false);
+}
+
+void ACombatSlice::SetCombatHudText(const FText& Text)
+{
+	if (CombatHudText.IsValid())
+	{
+		CombatHudText->SetText(Text);
+	}
+	else
+	{
+		Readout->SetText(Text);
+	}
+}
+
 void ACombatSlice::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (CombatHud.IsValid())
+	{
+		if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport())
+		{
+			Viewport->RemoveViewportWidgetContent(CombatHud.ToSharedRef());
+		}
+		CombatHud.Reset();
+		CombatHudText.Reset();
+	}
 	GetWorldTimerManager().ClearTimer(PhaseTimer);
 	StopMovement();
 	Turns.Stop();
@@ -559,11 +612,12 @@ void ACombatSlice::ShowPhase()
 			const FM1WeaponMagazine* Magazine = Magazines.Find(SelectedAlly);
 			const int32 Ammo = Magazine ? Magazine->GetAmmo() : Weapon->M1AmmoCapacity;
 			const int32 Used = Magazine ? Magazine->GetShotsUsed(Number) : 0;
-			Text += FString::Printf(TEXT("\nEnemy %d | Ammo: %d | Shots: %d/%d"),
-				SelectedEnemyIndex + 1, Ammo, Used, Weapon->M1ShotsPerTurn);
+			const int32 ShotsLeft = FMath::Min(Ammo, FMath::Max(0, Weapon->M1ShotsPerTurn - Used));
+			Text += FString::Printf(TEXT("\nUnit %d | Target %d | Ammo %d | Shots left %d"),
+				Allies.IndexOfByKey(Shooter) + 1, SelectedEnemyIndex + 1, Ammo, ShotsLeft);
 		}
 	}
-	Readout->SetText(FText::FromString(Text));
+	SetCombatHudText(FText::FromString(Text));
 	UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice turn=%d phase=%s commandPoints=%.3f"),
 		Number, *Description, Turns.GetRemainingCommandPoints());
 
