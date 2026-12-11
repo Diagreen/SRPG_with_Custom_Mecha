@@ -20,7 +20,7 @@ cd SRPG_with_Custom_Mecha
 2. 생성된 솔루션에서 `MechaSRPGEditor` / `Development Editor` 구성으로 빌드합니다.
 3. `MechaSRPG.uproject`를 열어 에디터를 실행합니다.
 
-에디터와 Windows 게임은 기본으로 통합 훈련 맵 `L_Test_OutpostDeployment`를 엽니다. Windows 패키지의 기본 쿠킹 대상도 이 맵이며, 개별 기능 훈련 맵은 에디터의 콘텐츠 브라우저에서 열 수 있습니다.
+에디터와 Windows 게임은 기본으로 통합 훈련 맵 `L_Test_OutpostDeployment`를 엽니다. 개별 기능 훈련 맵은 에디터의 콘텐츠 브라우저에서 열 수 있습니다. Windows 패키지에서 포함된 검증 맵을 열려면 아래 실행 옵션을 사용합니다.
 
 ## 부위 피해 훈련 맵
 
@@ -80,6 +80,7 @@ Win64 패키지에서 검증 맵으로 바로 들어가려면 실행 옵션을 �
 
 ```powershell
 .\MechaSRPG.exe -MechaScenario=Hangar
+.\MechaSRPG.exe -MechaScenario=ModularLoadout
 .\MechaSRPG.exe -MechaScenario=ModularCombat
 .\MechaSRPG.exe -MechaScenario=BaseBuild
 .\MechaSRPG.exe -MechaScenario=ExpeditionBasin
