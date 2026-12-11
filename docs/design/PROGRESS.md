@@ -155,3 +155,6 @@ PR #49의 후속 커밋 61a50ec에서 `MechaSRPG.Base.Development.TenDays`를 �
 
 
 [PR #53](https://github.com/Diagreen/SRPG_with_Custom_Mecha/pull/53)에서 아군 프레임 18종과 메시 파츠 126종을 실제 전투 유닛 장착 경로로 전수 검증했다. 데이터상의 호환 장착 756건은 올바른 메시·소켓 변환·부위 HP가 적용됐고, 같은 부위 종류의 비호환 조합 2,808건은 기존 장비를 유지했다. 126개 파츠 모두 여러 프레임에서 장착됐다. Win64 Development Editor와 통합 자동화 35개가 통과했다.
+
+
+[PR #54](https://github.com/Diagreen/SRPG_with_Custom_Mecha/pull/54)에서 원주생물 공격기관 108개에 6종의 시험 전투 수치를 에셋으로 지정했다. Hook·MaceTail·ShearCrest는 180~280cm 단거리 직사, ThroatSac·Probe는 500~680cm 직사, DorsalCluster는 700cm 곡사다. 피해·사용 횟수·턴당 사용 수를 종류별로 두고 카탈로그 재생성 시 같은 값이 적용된다. 새 Unreal 프로세스에서 108개 값을 다시 읽어 확인했으며 Win64 Development Editor 및 자동화 35개가 통과했다. 각 기관의 사거리 안 자동 발사, 사거리 밖 발사 거부, 기관 파괴 후 발사 차단을 확인했다. 접근 전술과 밸런스는 검증 범위에 포함하지 않았다.
