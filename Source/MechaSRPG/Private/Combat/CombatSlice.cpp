@@ -5,8 +5,14 @@
 #include "Combat/M1EncounterRules.h"
 #include "Combat/Chunks/M1CommandSet.h"
 #include "Components/InputComponent.h"
+#include "Components/LineBatchComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/World.h"
+#include "Engine/GameViewportClient.h"
+#include "Styling/CoreStyle.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/Text/STextBlock.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "MechaSRPG.h"
@@ -28,6 +34,8 @@ ACombatSlice::ACombatSlice()
 	SetRootComponent(Readout);
 	Readout->SetHorizontalAlignment(EHTA_Center);
 	Readout->SetWorldSize(24.0f);
+	ReactionPreview = CreateDefaultSubobject<ULineBatchComponent>(TEXT("ReactionPreview"));
+	ReactionPreview->SetupAttachment(Readout);
 }
 
 void ACombatSlice::BeginPlay()
@@ -45,6 +53,7 @@ void ACombatSlice::BeginPlay()
 	ShowPhase();
 	if (APlayerController* Player = GetWorld()->GetFirstPlayerController(); Player && Player->IsLocalController())
 	{
+		CreateCombatHud();
 		EnableInput(Player);
 		Player->SetShowMouseCursor(true);
 		FInputModeGameAndUI InputMode;
@@ -114,15 +123,19 @@ void ACombatSlice::FireSelectedAlly()
 	}
 }
 
+double ACombatSlice::GetLiveSensorRange(const ACombatUnit& Shooter) const
+{
+	const UPartDefinition* Sensor = Shooter.GetEquippedPart(SensorMount);
+	int32 SensorHP = 0;
+	return Sensor ? (Shooter.GetPartHealth(SensorMount, SensorHP) && SensorHP > 0 ? Sensor->M1SensorRangeCm : 0.0)
+		: FallbackSensorRangeCm;
+}
+
 const UWeaponPartDefinition* ACombatSlice::FindReadyWeapon(const ACombatUnit& Shooter, const ACombatUnit& Target) const
 {
 	const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Shooter.GetEquippedPart(WeaponMount));
-	const UPartDefinition* Sensor = Shooter.GetEquippedPart(SensorMount);
 	int32 WeaponHP = 0;
-	int32 SensorHP = 0;
-	const double SensorRange = Sensor
-		? (Shooter.GetPartHealth(SensorMount, SensorHP) && SensorHP > 0 ? Sensor->M1SensorRangeCm : 0.0)
-		: FallbackSensorRangeCm;
+	const double SensorRange = GetLiveSensorRange(Shooter);
 	const FVector SightOffset(0, 0, 65);
 	const FVector Start = Shooter.GetActorLocation() + SightOffset;
 	const FVector End = Target.GetActorLocation() + SightOffset;
@@ -299,7 +312,8 @@ void ACombatSlice::Tick(float DeltaSeconds)
 		return;
 	}
 	if (Unit->IsCombatDisabled() || MovementRemainingCm <= UE_KINDA_SMALL_NUMBER
-		|| FVector::DistSquared(Next, MoveDestination) <= 1.0)
+		|| FVector::DistSquared(Next, MoveDestination) <= 1.0
+		|| (bApproachingForShot && FindAutomaticTarget(*Unit, true)))
 	{
 		StopMovement();
 		ShowPhase();
@@ -314,11 +328,59 @@ void ACombatSlice::Tick(float DeltaSeconds)
 
 void ACombatSlice::StopMovement()
 {
+	bApproachingForShot = false;
 	SetActorTickEnabled(false);
+}
+
+void ACombatSlice::CreateCombatHud()
+{
+	UGameViewportClient* Viewport = GetWorld()->GetGameViewport();
+	if (!Viewport)
+	{
+		return;
+	}
+
+	CombatHud = SNew(SVerticalBox)
+		.Visibility(EVisibility::HitTestInvisible)
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(20.0f)
+		[
+			SNew(SBorder)
+			.Padding(FMargin(16.0f, 10.0f))
+			.BorderBackgroundColor(FLinearColor(0.045f, 0.055f, 0.07f, 0.94f))
+			[
+				SAssignNew(CombatHudText, STextBlock)
+				.Font(FCoreStyle::GetDefaultFontStyle("Regular", 14))
+				.ColorAndOpacity(FLinearColor::White)
+				.WrapTextAt(440.0f)
+			]
+		];
+	Viewport->AddViewportWidgetContent(CombatHud.ToSharedRef(), 10);
+	Readout->SetVisibility(false);
+}
+
+void ACombatSlice::SetCombatHudText(const FText& Text)
+{
+	if (CombatHudText.IsValid())
+	{
+		CombatHudText->SetText(Text);
+	}
+	else
+	{
+		Readout->SetText(Text);
+	}
 }
 
 void ACombatSlice::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (CombatHud.IsValid())
+	{
+		if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport())
+		{
+			Viewport->RemoveViewportWidgetContent(CombatHud.ToSharedRef());
+		}
+		CombatHud.Reset();
+		CombatHudText.Reset();
+	}
 	GetWorldTimerManager().ClearTimer(PhaseTimer);
 	StopMovement();
 	Turns.Stop();
@@ -437,7 +499,13 @@ void ACombatSlice::RunNextAutomaticUnit()
 		ScheduleAutomaticUnit();
 		return;
 	case EM1CommandAction::ApproachAndFire:
-		MoveDestination = Start + ToTarget.GetSafeNormal2D() * (ToTarget.Size2D() * 0.5);
+		if (!Target || bCanFire)
+		{
+			FinishAutomaticUnit();
+			return;
+		}
+		MoveDestination = Start + FVector(ToTarget.X, ToTarget.Y, 0.0);
+		bApproachingForShot = true;
 		break;
 	case EM1CommandAction::WithdrawAndFire:
 		MoveDestination = Start - ToTarget.GetSafeNormal2D() * (BaseMovementCm * 0.5);
@@ -456,18 +524,22 @@ void ACombatSlice::RunNextAutomaticUnit()
 void ACombatSlice::FinishAutomaticUnit()
 {
 	ACombatUnit* Unit = AutomaticUnit.Get();
-	ACombatUnit* Target = Unit && !Unit->IsCombatDisabled() ? FindAutomaticTarget(*Unit, true) : nullptr;
-	if (Target)
+	const UWeaponPartDefinition* Weapon = Unit ? Cast<UWeaponPartDefinition>(Unit->GetEquippedPart(WeaponMount)) : nullptr;
+	while (Weapon && IsValid(Unit) && !Unit->IsCombatDisabled())
 	{
-		if (const UWeaponPartDefinition* Weapon = FindReadyWeapon(*Unit, *Target))
+		ACombatUnit* Target = FindAutomaticTarget(*Unit, true);
+		if (!Target)
 		{
-			FM1WeaponMagazine& Magazine = Magazines.FindOrAdd(AutomaticUnit, FM1WeaponMagazine(Weapon->M1AmmoCapacity));
-			if (Magazine.TryFire(Turns.GetTurnNumber(), Weapon->M1ShotsPerTurn))
-			{
-				const int32 Damage = ResolveShotDamage(*Unit, *Target, *Weapon);
-				UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice automatic shot damage=%d ammo=%d"), Damage, Magazine.GetAmmo());
-			}
+			break;
 		}
+		FM1WeaponMagazine& Magazine = Magazines.FindOrAdd(Unit, FM1WeaponMagazine(Weapon->M1AmmoCapacity));
+		if (!Magazine.TryFire(Turns.GetTurnNumber(), Weapon->M1ShotsPerTurn))
+		{
+			break;
+		}
+		const int32 AmmoAfterShot = Magazine.GetAmmo();
+		const int32 Damage = ResolveShotDamage(*Unit, *Target, *Weapon);
+		UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice automatic shot damage=%d ammo=%d"), Damage, AmmoAfterShot);
 	}
 	AutomaticUnit.Reset();
 	MovementRemainingCm = 0.0;
@@ -504,17 +576,74 @@ bool ACombatSlice::UpdateEncounterResult(bool bTurnEnded)
 	AutomaticQueue.Reset();
 	AutomaticUnit.Reset();
 	SelectedAlly.Reset();
+	ReactionPreview->Flush();
 	MovementRemainingCm = 0.0;
 	DisableInput(GetWorld()->GetFirstPlayerController());
-	Readout->SetText(FText::FromString(FString::Printf(TEXT("%s | Turn %d/%d"), Label, Turn, EncounterTurnLimit)));
+	SetCombatHudText(FText::FromString(FString::Printf(TEXT("%s | Turn %d/%d"), Label, Turn, EncounterTurnLimit)));
 	UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice result=%s turn=%d limit=%d"), Label, Turn, EncounterTurnLimit);
 	return true;
+}
+
+int32 ACombatSlice::RefreshReactionPreview()
+{
+	ReactionPreview->Flush();
+	const ACombatUnit* Mover = SelectedAlly.Get();
+	if (Turns.GetPhase() != EFactionTurnPhase::AllyCommand || !IsValid(Mover) || Mover->IsCombatDisabled())
+	{
+		return 0;
+	}
+
+	const double Elevation = Mover->GetActorLocation().Z;
+	int32 ThreatsHere = 0;
+	constexpr int32 Segments = 40;
+	TArray<FBatchedLine> Lines;
+	Lines.Reserve(Enemies.Num() * Segments);
+	for (ACombatUnit* Enemy : Enemies)
+	{
+		if (!IsValid(Enemy) || Enemy->IsCombatDisabled())
+		{
+			continue;
+		}
+		const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Enemy->GetEquippedPart(WeaponMount));
+		const FM1WeaponMagazine* Magazine = Magazines.Find(Enemy);
+		int32 WeaponHealth = 0;
+		if (!Weapon || !Enemy->GetPartHealth(WeaponMount, WeaponHealth) || WeaponHealth <= 0
+			|| Weapon->M1ReactionsPerMovement + (HoldingUnits.Contains(Enemy) ? 1 : 0) <= 0
+			|| (Magazine ? Magazine->GetAmmo() : Weapon->M1AmmoCapacity) <= 0)
+		{
+			continue;
+		}
+
+		const double Reach = FMath::Min<double>(Weapon->AttackStats.Range, GetLiveSensorRange(*Enemy));
+		const FVector Origin = Enemy->GetActorLocation();
+		const double HeightDifference = Origin.Z - Elevation;
+		if (Reach <= FMath::Abs(HeightDifference))
+		{
+			continue;
+		}
+		const double Radius = FMath::Sqrt(FMath::Square(Reach) - FMath::Square(HeightDifference));
+		const FVector Center(Origin.X, Origin.Y, Elevation + 10.0);
+		const bool bCanReactHere = FindReadyWeapon(*Enemy, *Mover) != nullptr;
+		ThreatsHere += bCanReactHere ? 1 : 0;
+		const FLinearColor Color = bCanReactHere ? FLinearColor(1.0f, 0.12f, 0.08f) : FLinearColor(1.0f, 0.56f, 0.12f);
+		for (int32 Index = 0; Index < Segments; ++Index)
+		{
+			const double Angle = 2.0 * UE_DOUBLE_PI * Index / Segments;
+			const double NextAngle = 2.0 * UE_DOUBLE_PI * (Index + 1) / Segments;
+			const FVector Start = Center + Radius * FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.0);
+			const FVector End = Center + Radius * FVector(FMath::Cos(NextAngle), FMath::Sin(NextAngle), 0.0);
+			Lines.Emplace(Start, End, Color, -1.0f, 2.0f, SDPG_World);
+		}
+	}
+	ReactionPreview->DrawLines(Lines);
+	return ThreatsHere;
 }
 
 void ACombatSlice::ShowPhase()
 {
 	const EFactionTurnPhase Phase = Turns.GetPhase();
 	const int32 Number = Turns.GetTurnNumber();
+	const int32 ThreatsHere = RefreshReactionPreview();
 	FString Description;
 	switch (Phase)
 	{
@@ -535,16 +664,18 @@ void ACombatSlice::ShowPhase()
 		Number, EncounterTurnLimit, *Description, Turns.GetRemainingCommandPoints(), MovementRemainingCm / 100.0);
 	if (const ACombatUnit* Shooter = SelectedAlly.Get())
 	{
+		Text += FString::Printf(TEXT("\nReaction range outline | Enemies able to react here: %d"), ThreatsHere);
 		if (const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Shooter->GetEquippedPart(WeaponMount)))
 		{
 			const FM1WeaponMagazine* Magazine = Magazines.Find(SelectedAlly);
 			const int32 Ammo = Magazine ? Magazine->GetAmmo() : Weapon->M1AmmoCapacity;
 			const int32 Used = Magazine ? Magazine->GetShotsUsed(Number) : 0;
-			Text += FString::Printf(TEXT("\nEnemy %d | Ammo: %d | Shots: %d/%d"),
-				SelectedEnemyIndex + 1, Ammo, Used, Weapon->M1ShotsPerTurn);
+			const int32 ShotsLeft = FMath::Min(Ammo, FMath::Max(0, Weapon->M1ShotsPerTurn - Used));
+			Text += FString::Printf(TEXT("\nUnit %d | Target %d | Ammo %d | Shots left %d"),
+				Allies.IndexOfByKey(Shooter) + 1, SelectedEnemyIndex + 1, Ammo, ShotsLeft);
 		}
 	}
-	Readout->SetText(FText::FromString(Text));
+	SetCombatHudText(FText::FromString(Text));
 	UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice turn=%d phase=%s commandPoints=%.3f"),
 		Number, *Description, Turns.GetRemainingCommandPoints());
 
