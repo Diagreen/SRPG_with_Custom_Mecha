@@ -15,6 +15,6 @@ public class MechaSRPG : ModuleRules
 			"EnhancedInput"
 		});
 
-		PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "EngineSettings", "Slate", "SlateCore" });
 	}
 }

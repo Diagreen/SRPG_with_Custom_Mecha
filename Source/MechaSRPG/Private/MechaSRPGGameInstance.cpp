@@ -1,0 +1,28 @@
+#include "MechaSRPGGameInstance.h"
+
+#include "GameMapsSettings.h"
+#include "Misc/CommandLine.h"
+#include "Misc/PackageName.h"
+#include "Misc/Parse.h"
+
+void UMechaSRPGGameInstance::StartGameInstance()
+{
+	static const TMap<FName, FString> Scenarios = {
+		{TEXT("Hangar"), TEXT("/Game/MechaSRPG/Maps/Test/L_Test_Hangar")},
+		{TEXT("ModularCombat"), TEXT("/Game/MechaSRPG/Maps/Test/L_Test_ModularCombat")},
+		{TEXT("BaseBuild"), TEXT("/Game/MechaSRPG/Maps/Test/L_Test_BaseBuild")},
+	};
+	FString Scenario;
+	FParse::Value(FCommandLine::Get(), TEXT("MechaScenario="), Scenario);
+	const FString* ScenarioMap = Scenarios.Find(FName(*Scenario));
+	if (!ScenarioMap || !FPackageName::DoesPackageExist(*ScenarioMap))
+	{
+		Super::StartGameInstance();
+		return;
+	}
+
+	const FString PreviousMap = UGameMapsSettings::GetGameDefaultMap();
+	UGameMapsSettings::SetGameDefaultMap(*ScenarioMap);
+	Super::StartGameInstance();
+	UGameMapsSettings::SetGameDefaultMap(PreviousMap);
+}
