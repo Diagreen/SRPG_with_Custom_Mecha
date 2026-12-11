@@ -161,3 +161,6 @@ PR #49의 후속 커밋 61a50ec에서 `MechaSRPG.Base.Development.TenDays`를 �
 
 
 [PR #55](https://github.com/Diagreen/SRPG_with_Custom_Mecha/pull/55)에서 접근 후 발사 청크가 이동 거리 한도 안에서 유효 사격 위치까지 전진한다. 이미 사격할 수 있으면 제자리에서 발사한다. 자동화에서 Hook의 사거리 도달, 이동 한도 소진, 장애물에 의한 정지와 사격 거부를 확인했다. Win64 Development Editor와 자동화 36개가 통과했다. agent-desktop으로 모듈형 전투 맵 첫 자동 턴을 진행했고, Hook 개체가 이동 거리 160cm를 남긴 채 멈춰 한 차례 공격하는 로그를 확인했다. 다른 두 개체는 지면 검사에서 정지했다. 우회 경로 탐색은 이번 범위 밖이다.
+
+
+PR #55 후속 커밋 4137a2e에서 `L_Test_ModularCombat`의 고지 발판을 유지하고 역할에 맞춰 적을 재배치했다. Hook·MaceTail·ShearCrest는 평지, Probe는 180cm 고지, DorsalCluster는 360cm 고지에 놓았다. Unreal에서 저장 맵을 다시 열어 배치를 확인한 뒤 agent-desktop PIE 첫 적 자동 턴에서 평지 적 3기의 접근 후 발사와 고지 적 2기의 제자리 발사, 총 5회의 적 발사를 로그로 확인했다.
