@@ -379,21 +379,25 @@ void AExpeditionShipyard::ToggleTerrainPreview()
 		}
 		for (const FExpeditionSite& Site : GetExpeditionTestSites())
 		{
-			if (Site.Kind == EExpeditionSiteKind::Encounter)
+			const bool bEncounter = Site.Kind == EExpeditionSiteKind::Encounter;
+			if (bEncounter && !ClearedEncounterSites.Contains(Site.Id))
 			{
 				continue;
 			}
 			const FIntPoint Center(FMath::RoundToInt(Site.Position.X * (Size - 1)),
 				FMath::RoundToInt(Site.Position.Y * (Size - 1)));
 			const bool bSettled = Settlements.Contains(Site.Id);
-			const FColor Marker = Site.Kind == EExpeditionSiteKind::MainBase ? FColor::White
-				: (bSettled ? FColor(105, 242, 153) : FColor(235, 180, 255));
+			const FColor Marker = bEncounter ? FColor(255, 221, 129)
+				: Site.Kind == EExpeditionSiteKind::MainBase ? FColor::White
+				: bSettled ? FColor(105, 242, 153) : FColor(235, 180, 255);
 			constexpr int32 Radius = 4;
 			for (int32 Y = FMath::Max(0, Center.Y - Radius); Y <= FMath::Min(Size - 1, Center.Y + Radius); ++Y)
 			{
 				for (int32 X = FMath::Max(0, Center.X - Radius); X <= FMath::Min(Size - 1, Center.X + Radius); ++X)
 				{
-					if (FMath::Abs(Center.X - X) + FMath::Abs(Center.Y - Y) <= Radius)
+					const int32 Dx = FMath::Abs(Center.X - X);
+					const int32 Dy = FMath::Abs(Center.Y - Y);
+					if (bEncounter ? Dx == Dy : Dx + Dy <= Radius)
 					{
 						Pixels[Y * Width + Size + Gap + X] = Marker;
 					}
@@ -435,7 +439,8 @@ void AExpeditionShipyard::ToggleTerrainPreview()
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
 				[
 					SNew(STextBlock)
-					.Text(FText::FromString(FString::Printf(TEXT("Planet survey | Seed %08X | Outposts %d | F6 close"), Seed, Settlements.Num())))
+					.Text(FText::FromString(FString::Printf(TEXT("Planet survey | Seed %08X | Outposts %d | Cleared %d | F6 close"),
+						Seed, Settlements.Num(), ClearedEncounterSites.Num())))
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
 				[
@@ -450,7 +455,7 @@ void AExpeditionShipyard::ToggleTerrainPreview()
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
 				[
-					SNew(STextBlock).Text(FText::FromString(TEXT("White: main base | Lilac: candidate | Green: established outpost")))
+					SNew(STextBlock).Text(FText::FromString(TEXT("White: main base | Lilac: candidate | Green: outpost | Amber X: cleared encounter")))
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
 				[
