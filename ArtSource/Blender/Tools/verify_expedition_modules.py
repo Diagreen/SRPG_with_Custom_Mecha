@@ -8,10 +8,10 @@ def verify_encounter(levels, actors, map_name):
     assert levels.load_level(path), path
     roster = {actor.get_actor_label(): actor for actor in actors.get_all_level_actors()}
     expected_variants = {
-        "Enemy1": ("Locomotion", "Locomotion_Wide"),
-        "Enemy2": ("Carapace", "Carapace_Plated"),
-        "Enemy3": ("Head", "SensoryHead_Broad"),
-    }
+        "L_Test_ExpeditionBasin": {"Enemy1": "Locomotion", "Enemy2": "Carapace", "Enemy3": "Head"},
+        "L_Test_ExpeditionRidge": {"Enemy1": "Head", "Enemy4": "Locomotion", "Enemy5": "Carapace"},
+    }[map_name]
+    variants = {"Locomotion": "Locomotion_Wide", "Carapace": "Carapace_Plated", "Head": "SensoryHead_Broad"}
     organ_ids = set()
     summaries = []
     for index in range(1, 6):
@@ -37,9 +37,9 @@ def verify_encounter(levels, actors, map_name):
                 assert mesh, (context, mount_id)
                 meshes.add(mesh.get_path_name())
         assert len(meshes) == 5, (context, meshes)
-        if label in expected_variants:
-            mount_id, suffix = expected_variants[label]
-            assert str(parts[mount_id].get_editor_property("part_id")).endswith(f"_{suffix}"), (context, suffix)
+        for mount_id, suffix in variants.items():
+            has_variant = str(parts[mount_id].get_editor_property("part_id")).endswith(f"_{suffix}")
+            assert has_variant == (expected_variants.get(label) == mount_id), (context, suffix)
         organ_id = str(parts["Weapon"].get_editor_property("part_id")).split("_Organ_", 1)[1]
         organ_ids.add(organ_id)
         summaries.append(f"{label}={frame.get_editor_property('frame_id')}/{organ_id}")

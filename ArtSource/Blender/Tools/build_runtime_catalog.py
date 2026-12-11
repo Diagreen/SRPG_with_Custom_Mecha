@@ -198,12 +198,35 @@ def assign_native_combat_roster(roster, enemies):
     position_native_combat_roster(roster)
 
 
-def apply_expedition_modules(roster):
-    variants = (
+EXPEDITION_MODULES = {
+    "L_Test_ExpeditionBasin": (
         ("Enemy1", "Locomotion", "Locomotion_Wide"),
         ("Enemy2", "Carapace", "Carapace_Plated"),
         ("Enemy3", "Head", "SensoryHead_Broad"),
-    )
+    ),
+    "L_Test_ExpeditionRidge": (
+        ("Enemy1", "Head", "SensoryHead_Broad"),
+        ("Enemy4", "Locomotion", "Locomotion_Wide"),
+        ("Enemy5", "Carapace", "Carapace_Plated"),
+    ),
+}
+
+
+def base_native_assembly(assembly):
+    frame_id = assembly.get_editor_property("frame").get_editor_property("frame_id")
+    weapon, = [mount.get_editor_property("part") for mount in assembly.get_editor_property("mounts")
+               if str(mount.get_editor_property("mount_id")) == "Weapon"]
+    organ = str(weapon.get_editor_property("part_id")).rsplit("_Organ_", 1)[1]
+    path = f"{CATALOG}/Native/Presets/DA_Unit_{frame_id}_{organ}"
+    preset = assets.load_asset(path)
+    assert preset, path
+    return preset
+
+
+def apply_expedition_modules(roster, variants):
+    for index in range(1, 6):
+        actor = roster[f"Enemy{index}"]
+        actor.set_editor_property("starting_assembly", base_native_assembly(actor.get_editor_property("starting_assembly")))
     folder = f"{CATALOG}/Native"
     for label, mount_id, suffix in variants:
         actor = roster[label]
@@ -233,11 +256,11 @@ def apply_expedition_modules(roster):
 def update_expedition_rosters():
     levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-    for name in ("L_Test_ExpeditionBasin", "L_Test_ExpeditionRidge"):
+    for name, variants in EXPEDITION_MODULES.items():
         path = f"{MAPS}/{name}"
         if assets.does_asset_exist(path):
             assert levels.load_level(path)
-            apply_expedition_modules({actor.get_actor_label(): actor for actor in actors.get_all_level_actors()})
+            apply_expedition_modules({actor.get_actor_label(): actor for actor in actors.get_all_level_actors()}, variants)
             assert levels.save_current_level()
             unreal.log(f"EXPEDITION_MODULES_SAVED {name}")
 
