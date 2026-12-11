@@ -916,14 +916,36 @@ void ACombatSlice::ShowPhase()
 	if (const ACombatUnit* Shooter = SelectedAlly.Get())
 	{
 		Text += FString::Printf(TEXT("\nReaction range outline | Enemies able to react here: %d"), ThreatsHere);
-		if (const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Shooter->GetEquippedPart(CombatSliceWeaponMount)))
+		Text += FString::Printf(TEXT("\nUnit %d"), Allies.IndexOfByKey(Shooter) + 1);
+		int32 SensorHP = 0;
+		if (Shooter->GetEquippedPart(SensorMount)
+			&& (!Shooter->GetPartHealth(SensorMount, SensorHP) || SensorHP <= 0))
+		{
+			Text += TEXT(" | Sensor destroyed");
+		}
+		else
+		{
+			Text += FString::Printf(TEXT(" | Sensor %.1f m"), GetLiveSensorRange(*Shooter) / 100.0);
+		}
+
+		int32 WeaponHP = 0;
+		const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Shooter->GetEquippedPart(CombatSliceWeaponMount));
+		if (!Weapon)
+		{
+			Text += TEXT("\nNo weapon equipped");
+		}
+		else if (!Shooter->GetPartHealth(CombatSliceWeaponMount, WeaponHP) || WeaponHP <= 0)
+		{
+			Text += TEXT("\nWeapon destroyed");
+		}
+		else
 		{
 			const FM1WeaponMagazine* Magazine = Magazines.Find(SelectedAlly);
 			const int32 Ammo = Magazine ? Magazine->GetAmmo() : Weapon->M1AmmoCapacity;
 			const int32 Used = Magazine ? Magazine->GetShotsUsed(Number) : 0;
 			const int32 ShotsLeft = FMath::Min(Ammo, FMath::Max(0, Weapon->M1ShotsPerTurn - Used));
-			Text += FString::Printf(TEXT("\nUnit %d | Ammo %d | Shots left %d"),
-				Allies.IndexOfByKey(Shooter) + 1, Ammo, ShotsLeft);
+			Text += FString::Printf(TEXT("\n%s %.1f m | Ammo %d | Shots left %d"),
+				Weapon->bM1IndirectFire ? TEXT("Indirect") : TEXT("Direct"), Weapon->AttackStats.Range / 100.0f, Ammo, ShotsLeft);
 		}
 	}
 	SetCombatHudText(FText::FromString(Text));

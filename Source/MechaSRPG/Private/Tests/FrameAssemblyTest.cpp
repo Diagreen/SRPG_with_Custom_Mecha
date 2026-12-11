@@ -5,6 +5,7 @@
 #include "Combat/CombatSlice.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/LineBatchComponent.h"
+#include "Widgets/Text/STextBlock.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Misc/AutomationTest.h"
@@ -318,6 +319,18 @@ bool FNativeOrganCombatTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("Broken mounts are excluded from the target list"), Native->GetLiveMountIds().Contains(CarapaceMount));
 	Slice->ShowPhase();
 	TestTrue(TEXT("The destroyed organ has no box"), Slice->ReactionPreview->BatchedLines.IsEmpty());
+
+	Slice->SelectedAlly = Native;
+	Slice->CombatHudText = SNew(STextBlock);
+	Slice->ShowPhase();
+	FString Hud = Slice->CombatHudText->GetText().ToString();
+	TestTrue(TEXT("HUD reports the destroyed sensor"), Hud.Contains(TEXT("Sensor destroyed")));
+	TestTrue(TEXT("HUD reports the live weapon's shot budget"), Hud.Contains(TEXT("Shots left")));
+	Native->ApplyPartDamage(TestWeaponMount, MAX_int32);
+	Slice->ShowPhase();
+	Hud = Slice->CombatHudText->GetText().ToString();
+	TestTrue(TEXT("HUD reports the destroyed weapon"), Hud.Contains(TEXT("Weapon destroyed")));
+	TestFalse(TEXT("HUD no longer reports a shot budget for the destroyed weapon"), Hud.Contains(TEXT("Shots left")));
 
 	return true;
 }
