@@ -3,6 +3,11 @@
 #include "Components/InputComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/World.h"
+#include "Engine/GameViewportClient.h"
+#include "Styling/CoreStyle.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/Text/STextBlock.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
@@ -122,6 +127,14 @@ void ARunResultDisplay::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	{
 		Clock->OnConstructionChanged.RemoveAll(this);
 	}
+	if (ResultPanel)
+	{
+		if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport())
+		{
+			Viewport->RemoveViewportWidgetContent(ResultPanel.ToSharedRef());
+		}
+		ResultPanel.Reset();
+	}
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -181,9 +194,46 @@ void ARunResultDisplay::ShowResult(const URunResultSave& Result, bool bPlayDepar
 	bCanStartNextRun = bScoreRecorded && IsValid(Checkpoint);
 	const FString FleetScore = bScoreRecorded ? FString::Printf(TEXT("Fleet score %lld"), FleetTotal)
 		: TEXT("Fleet score unavailable | Reload to retry");
-	Readout->SetText(FText::FromString(FString::Printf(TEXT("%s\nDay %lld | Score %lld\n%s%s"),
+	TArray<FName> Resources;
+	Result.Recovered.GetKeys(Resources);
+	Resources.Sort(FNameLexicalLess());
+	TArray<FString> RecoveryItems;
+	for (const FName Resource : Resources)
+	{
+		const int32 Quantity = Result.Recovered.FindChecked(Resource);
+		if (Quantity > 0)
+		{
+			RecoveryItems.Add(FString::Printf(TEXT("%s x%d"), *Resource.ToString(), Quantity));
+		}
+	}
+	const FString Recovery = RecoveryItems.IsEmpty() ? TEXT("None") : FString::Join(RecoveryItems, TEXT(" | "));
+	const FText Summary = FText::FromString(FString::Printf(TEXT("%s\nDay %lld | Score %lld\nRecovered: %s\n%s%s"),
 		Result.bCoreLost ? TEXT("Core lost") : TEXT("Return complete"), Result.CompletedDays, Result.Score,
-		*FleetScore, bCanStartNextRun ? TEXT("\n[N] Start next run") : TEXT(""))));
+		*Recovery, *FleetScore, bCanStartNextRun ? TEXT("\n[N] Start next run") : TEXT("")));
+	Readout->SetText(Summary);
+	if (APlayerController* Player = GetWorld()->GetFirstPlayerController(); Player && Player->IsLocalController())
+	{
+		if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport())
+		{
+			ResultPanel = SNew(SBox)
+				.HAlign(HAlign_Center)
+				.VAlign(VAlign_Center)
+				.Visibility(EVisibility::HitTestInvisible)
+				[
+					SNew(SBorder)
+					.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+					.BorderBackgroundColor(FLinearColor(0.015f, 0.025f, 0.035f, 1.0f))
+					.Padding(FMargin(32.0f, 22.0f))
+					[
+						SNew(STextBlock)
+						.Font(FCoreStyle::GetDefaultFontStyle(TEXT("Regular"), 16))
+						.Text(Summary)
+					]
+				];
+			Viewport->AddViewportWidgetContent(ResultPanel.ToSharedRef(), 30);
+			Readout->SetVisibility(false);
+		}
+	}
 	UE_LOG(LogMechaSRPG, Display, TEXT("Run result day=%lld score=%lld coreLost=%d"),
 		Result.CompletedDays, Result.Score, Result.bCoreLost);
 	if (!Result.bCoreLost)
