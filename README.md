@@ -71,7 +71,11 @@ Win64 패키지에서 검증 맵으로 바로 들어가려면 실행 옵션을 �
 .\MechaSRPG.exe -MechaScenario=Hangar
 .\MechaSRPG.exe -MechaScenario=ModularCombat
 .\MechaSRPG.exe -MechaScenario=BaseBuild
+.\MechaSRPG.exe -MechaScenario=ExpeditionBasin
+.\MechaSRPG.exe -MechaScenario=ExpeditionRidge
 ```
+
+두 탐색 전장은 5대5 조우전 검증용입니다. 분지는 낮은 엄폐물을 사용하고, 능선은 적 2기가 각각 180cm, 360cm 높이에서 시작합니다.
 
 거점 검증 맵에서는 `K`로 저장하고 `L`로 복원합니다.
 
