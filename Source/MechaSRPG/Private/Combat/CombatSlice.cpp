@@ -904,6 +904,13 @@ void ACombatSlice::ShowPhase()
 		if (Target->GetPartHealth(SelectedTargetMount, HP))
 		{
 			Text += FString::Printf(TEXT("\nTarget %d | %s: %d HP"), SelectedEnemyIndex + 1, *SelectedTargetMount.ToString(), HP);
+			const FBox Bounds = Target->GetLiveMountVisualBounds(SelectedTargetMount);
+			if (Bounds.IsValid)
+			{
+				constexpr float PaddingCm = 3.0f;
+				ReactionPreview->DrawBox(Bounds.GetCenter(), Bounds.GetExtent() + FVector(PaddingCm),
+					FLinearColor(0.05f, 0.9f, 1.0f), -1.0f, SDPG_Foreground, 2.0f);
+			}
 		}
 	}
 	if (const ACombatUnit* Shooter = SelectedAlly.Get())

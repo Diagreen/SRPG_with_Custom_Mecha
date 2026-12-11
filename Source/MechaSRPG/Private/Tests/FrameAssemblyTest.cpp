@@ -4,6 +4,7 @@
 #include "Assembly/WeaponPartDefinition.h"
 #include "Combat/CombatSlice.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/LineBatchComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Misc/AutomationTest.h"
@@ -298,6 +299,7 @@ bool FNativeOrganCombatTest::RunTest(const FString& Parameters)
 	Slice->CycleTargetMount();
 	const FName CarapaceMount(TEXT("Carapace"));
 	TestEqual(TEXT("Cycle from the body to the first live module"), Slice->SelectedTargetMount, CarapaceMount);
+	TestEqual(TEXT("The selected live organ draws a box"), Slice->ReactionPreview->BatchedLines.Num(), 12);
 	UWeaponPartDefinition* TestWeapon = NewObject<UWeaponPartDefinition>();
 	TestWeapon->M1BaseHitChance = 1.0f;
 	TestWeapon->AttackStats.Damage = 100;
@@ -314,6 +316,8 @@ bool FNativeOrganCombatTest::RunTest(const FString& Parameters)
 	Native->GetPartHealth(TestBodyMount, BodyHealthAfter);
 	TestEqual(TEXT("Aimed damage leaves body HP unchanged"), BodyHealthAfter, BodyHealth);
 	TestFalse(TEXT("Broken mounts are excluded from the target list"), Native->GetLiveMountIds().Contains(CarapaceMount));
+	Slice->ShowPhase();
+	TestTrue(TEXT("The destroyed organ has no box"), Slice->ReactionPreview->BatchedLines.IsEmpty());
 
 	return true;
 }
