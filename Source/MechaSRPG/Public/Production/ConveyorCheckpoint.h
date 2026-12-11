@@ -6,6 +6,7 @@
 class AConveyorLine;
 class AConveyorProcessor;
 class AFactoryStation;
+class ABaseConstructionCoordinator;
 class UConveyorCheckpointSave;
 
 UCLASS()
@@ -41,6 +42,12 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Logistics")
 	TArray<TObjectPtr<AFactoryStation>> Warehouses;
+
+	UPROPERTY(EditInstanceOnly, Category = "Base")
+	TObjectPtr<ABaseConstructionCoordinator> BaseConstruction;
+
+	UPROPERTY(EditInstanceOnly, Category = "Base")
+	TObjectPtr<AFactoryStation> CoreSupply;
 
 	bool bTransferring = false;
 };
