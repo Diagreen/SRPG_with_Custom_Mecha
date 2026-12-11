@@ -190,3 +190,6 @@ Win64 Development Editor 통합 검증 빌드에서 agent-desktop으로 두 맵�
 ## 거점·전투·격납고 통합 검증
 
 [PR #59](https://github.com/Diagreen/SRPG_with_Custom_Mecha/pull/59)의 통합 브랜치에서 거점 체크포인트, 모듈 카탈로그와 전투 HUD, 격납고 조립 및 출격을 병합했다. 병합 충돌을 해결하면서 전투 결과를 화면 고정 HUD에 표시하고 Enter 격납고 복귀도 유지했다. 한글 사용자 디렉터리에서 Visual Studio 중간 파일 경로 오류가 발생해 통합 커밋의 Source·Config·Content를 영문 경로에 그대로 복사한 뒤 Win64 Development Editor 빌드와 자동화 36개를 통과했다. 프로젝트 파일과 핵심 소스 및 세 테스트 맵은 원본과 해시가 일치했다. agent-desktop PIE에서 격납고에서 아군 5기와 파일럿 5명이 출격하고, 5턴 제한 후퇴 결과에서 Enter로 격납고 복귀하는 것을 확인했다. 통합 브랜치와 각 기능 PR은 검토 상태다.
+
+
+PR #59의 후속 커밋 207ffd8에서 Win64 Shipping Unity 빌드의 내부 무장 슬롯 이름 충돌을 해결하고 `L_Test_ModularCombat`, `L_Test_BaseBuild`, 적 프리셋 디렉터리를 패키징 대상에 넣었다. UAT 빌드·쿠킹·패키징·아카이브가 완료됐고, 아카이브 매니페스트에서 격납고·기본 전투·모듈 전투·거점 맵과 원주생물 프리셋 108개를 확인했다. 로컬 검증 패키지만 시작 맵을 격납고로 바꿨다. agent-desktop으로 Shipping 실행 파일에서 1번 기체의 머리를 Panoramic으로 교체하고 무게 1,850→1,868kg, 출격 후 전투 HUD, 프로세스 재실행 후 커스텀 조립과 1,868kg 복원을 확인했다.
