@@ -1,4 +1,6 @@
 #include "Outpost/ExpeditionShipyard.h"
+#include "EngineUtils.h"
+#include "Outpost/BaseRaidReadout.h"
 
 #include "Assembly/AssemblyLoadoutSave.h"
 #include "Assembly/HangarSortie.h"
@@ -410,6 +412,15 @@ void AExpeditionShipyard::ToggleTerrainPreview()
 		TerrainPreviewBrush.DrawAs = ESlateBrushDrawType::Image;
 	}
 
+	TWeakObjectPtr<ABaseRaidReadout> RaidReadout;
+	for (TActorIterator<ABaseRaidReadout> Actor(GetWorld()); Actor; ++Actor)
+	{
+		if (Actor->UsesClock(Clock))
+		{
+			RaidReadout = *Actor;
+			break;
+		}
+	}
 	TerrainPreview = SNew(SBox)
 		.HAlign(HAlign_Center)
 		.VAlign(VAlign_Center)
@@ -440,6 +451,16 @@ void AExpeditionShipyard::ToggleTerrainPreview()
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
 				[
 					SNew(STextBlock).Text(FText::FromString(TEXT("White: main base | Lilac: candidate | Green: established outpost")))
+				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
+				[
+					SNew(STextBlock)
+					.Visibility(RaidReadout.IsValid() ? EVisibility::Visible : EVisibility::Collapsed)
+					.Text_Lambda([RaidReadout]()
+					{
+						const ABaseRaidReadout* Schedule = RaidReadout.Get();
+						return Schedule ? FText::FromString(Schedule->GetScheduleText()) : FText::GetEmpty();
+					})
 				]
 			]
 		];

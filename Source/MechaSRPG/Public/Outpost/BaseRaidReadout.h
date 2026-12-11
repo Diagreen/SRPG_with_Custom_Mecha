@@ -15,12 +15,16 @@ class MECHASRPG_API ABaseRaidReadout : public AActor
 public:
 	ABaseRaidReadout();
 
+	bool UsesClock(const ABaseConstructionCoordinator* InClock) const;
+	FString GetScheduleText() const;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
 	void RefreshSchedule();
+	int32 GetEffectiveWarningDays() const;
 
 	UPROPERTY(VisibleAnywhere, Category = "Raid")
 	TObjectPtr<UTextRenderComponent> Readout;
