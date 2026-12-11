@@ -182,3 +182,6 @@ Win64 Development Editor 통합 검증 빌드에서 agent-desktop으로 두 맵�
 | `L_Test_ModularCombat` | 5턴 제한 후퇴 | 3, 3, 3, 3, 3 | 10 | 17 |
 
 기본 맵은 수동 직사와 곡사를 모두 로그에서 확인했다. 두 맵 모두 결과 화면 캡처 후 PIE 월드 정리 로그까지 확인했다. 한 판씩의 결과이며 승리 루트 및 밸런스 전수 검증은 별도다.
+
+
+[PR #58](https://github.com/Diagreen/SRPG_with_Custom_Mecha/pull/58)에서 전투 상태를 좌상단 고정 패널로 옮겼다. 선택 기체와 표적, 보유 탄약, 이번 턴에 실제로 남은 발사 횟수를 표시한다. 적 반응 사격 범위는 전장에 표시한다. Win64 Development Editor와 자동화 36개가 통과했다. agent-desktop PIE에서 고지 적 모델과 겹치지 않는 패널을 확인했고, 수동 발사 한 번으로 탄약 10→9 및 남은 발사 횟수 2→1이 표시됐다.
