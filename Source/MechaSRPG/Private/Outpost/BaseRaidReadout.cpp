@@ -1,8 +1,10 @@
 #include "Outpost/BaseRaidReadout.h"
 
 #include "Components/TextRenderComponent.h"
+#include "Engine/World.h"
 #include "MechaSRPG.h"
 #include "Outpost/BaseConstructionCoordinator.h"
+#include "Outpost/PlanetResearchSubsystem.h"
 
 ABaseRaidReadout::ABaseRaidReadout()
 {
@@ -39,15 +41,20 @@ void ABaseRaidReadout::RefreshSchedule()
 	const int64 Tick = Clock->GetElapsedTicks();
 	const int32 Rate = Clock->GetClockRate();
 	const bool bPaused = Clock->IsClockPaused();
-	if (Tick == DisplayedTick && Rate == DisplayedRate && bPaused == bDisplayedPaused)
+	const UPlanetResearchSubsystem* Research = GetWorld()->GetSubsystem<UPlanetResearchSubsystem>();
+	const int32 EffectiveWarningDays = Research && !EarlyWarningResearch.IsNone() && Research->IsCompleted(EarlyWarningResearch)
+		? FBaseRaidSchedule::MaxWarningDays : WarningDays;
+	if (Tick == DisplayedTick && Rate == DisplayedRate && bPaused == bDisplayedPaused
+		&& EffectiveWarningDays == DisplayedWarningDays)
 	{
 		return;
 	}
-	const FBaseRaidSchedule Schedule = FBaseRaidSchedule::FromClockTicks(Tick, WarningDays);
-	const bool bDayChanged = Schedule.CurrentDay != DisplayedDay;
+	const FBaseRaidSchedule Schedule = FBaseRaidSchedule::FromClockTicks(Tick, EffectiveWarningDays);
+	const bool bScheduleChanged = Schedule.CurrentDay != DisplayedDay || EffectiveWarningDays != DisplayedWarningDays;
 	DisplayedTick = Tick;
 	DisplayedDay = Schedule.CurrentDay;
 	DisplayedRate = Rate;
+	DisplayedWarningDays = EffectiveWarningDays;
 	bDisplayedPaused = bPaused;
 	FString Text;
 	switch (Schedule.Phase)
@@ -62,7 +69,7 @@ void ABaseRaidReadout::RefreshSchedule()
 		Text = FString::Printf(TEXT("Raid arrival | Day %lld"), Schedule.RaidDay);
 		break;
 	}
-	if (bDayChanged)
+	if (bScheduleChanged)
 	{
 		UE_LOG(LogMechaSRPG, Display, TEXT("Base raid schedule: %s"), *Text);
 	}
