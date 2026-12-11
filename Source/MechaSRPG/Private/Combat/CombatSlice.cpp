@@ -155,6 +155,7 @@ void ACombatSlice::BeginPlay()
 			InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ACombatSlice::EndAllyCommand);
 			InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ACombatSlice::MoveSelectedAlly);
 			InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ACombatSlice::SelectNextEnemy);
+			InputComponent->BindKey(EKeys::G, IE_Pressed, this, &ACombatSlice::CycleTargetMount);
 			InputComponent->BindKey(EKeys::F, IE_Pressed, this, &ACombatSlice::FireSelectedAlly);
 			if (IsValid(ExpeditionCarrier) && Allies.Contains(ExpeditionCarrier))
 			{
@@ -202,9 +203,26 @@ void ACombatSlice::SelectNextEnemy()
 		if (IsValid(Enemies[Index]) && !Enemies[Index]->IsCombatDisabled())
 		{
 			SelectedEnemyIndex = Index;
+			SelectedTargetMount = BodyMount;
 			ShowPhase();
 			return;
 		}
+	}
+}
+
+void ACombatSlice::CycleTargetMount()
+{
+	const ACombatUnit* Target = Enemies.IsValidIndex(SelectedEnemyIndex) ? Enemies[SelectedEnemyIndex].Get() : nullptr;
+	if (Turns.GetPhase() != EFactionTurnPhase::AllyCommand || !IsValid(Target) || Target->IsCombatDisabled())
+	{
+		return;
+	}
+	const TArray<FName> Mounts = Target->GetLiveMountIds();
+	if (!Mounts.IsEmpty())
+	{
+		const int32 Index = Mounts.IndexOfByKey(SelectedTargetMount);
+		SelectedTargetMount = Mounts[(Index + 1) % Mounts.Num()];
+		ShowPhase();
 	}
 }
 
@@ -216,6 +234,15 @@ void ACombatSlice::FireSelectedAlly()
 		|| !IsValid(Target) || Target->IsCombatDisabled())
 	{
 		return;
+	}
+	int32 PartHealth = 0;
+	if (!Target->GetPartHealth(SelectedTargetMount, PartHealth) || PartHealth <= 0)
+	{
+		SelectedTargetMount = BodyMount;
+		if (!Target->GetPartHealth(SelectedTargetMount, PartHealth) || PartHealth <= 0)
+		{
+			return;
+		}
 	}
 	const UWeaponPartDefinition* Weapon = FindReadyWeapon(*Shooter, *Target);
 	if (!Weapon)
@@ -230,9 +257,14 @@ void ACombatSlice::FireSelectedAlly()
 			Magazine.GetAmmo(), Magazine.GetShotsUsed(Turns.GetTurnNumber()));
 		return;
 	}
-	const int32 Damage = ResolveShotDamage(*Shooter, *Target, *Weapon);
-	UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice shot damage=%d ammo=%d moveCm=%.2f indirect=%d"),
-		Damage, Magazine.GetAmmo(), MovementRemainingCm, Weapon->bM1IndirectFire);
+	const FName HitMount = SelectedTargetMount;
+	const int32 Damage = ResolveShotDamage(*Shooter, *Target, *Weapon, HitMount);
+	if (Damage >= PartHealth)
+	{
+		SelectedTargetMount = BodyMount;
+	}
+	UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice shot damage=%d ammo=%d moveCm=%.2f indirect=%d mount=%s"),
+		Damage, Magazine.GetAmmo(), MovementRemainingCm, Weapon->bM1IndirectFire, *HitMount.ToString());
 	if (!UpdateEncounterResult())
 	{
 		ShowPhase();
@@ -285,7 +317,7 @@ const UWeaponPartDefinition* ACombatSlice::FindReadyWeapon(const ACombatUnit& Sh
 }
 
 int32 ACombatSlice::ResolveShotDamage(const ACombatUnit& Shooter, ACombatUnit& Target,
-	const UWeaponPartDefinition& Weapon) const
+	const UWeaponPartDefinition& Weapon, FName TargetMount) const
 {
 	const double Chance = M1Ballistics::HitChance(Weapon.M1BaseHitChance,
 		Target.GetActorLocation().Z - Shooter.GetActorLocation().Z, UphillPenaltyPerMeter,
@@ -295,7 +327,7 @@ int32 ACombatSlice::ResolveShotDamage(const ACombatUnit& Shooter, ACombatUnit& T
 	const double Effectiveness = FMath::Clamp<double>(AutomaticAllyEffectiveness, 0.01, 1.0);
 	const double Damage = Weapon.AttackStats.Damage * (bAutomaticShooter ? Effectiveness : 1.0)
 		/ (bAutomaticTarget ? Effectiveness : 1.0);
-	return FMath::FRand() < Chance ? Target.ApplyPartDamage(BodyMount, FMath::RoundToInt(Damage)) : 0;
+	return FMath::FRand() < Chance ? Target.ApplyPartDamage(TargetMount, FMath::RoundToInt(Damage)) : 0;
 }
 
 void ACombatSlice::ResolveReactions(ACombatUnit& Mover, const TArray<TObjectPtr<ACombatUnit>>& Opponents)
@@ -850,8 +882,8 @@ void ACombatSlice::ShowPhase()
 	{
 	case EFactionTurnPhase::AllyCommand:
 		Description = IsValid(ExpeditionCarrier) && Allies.Contains(ExpeditionCarrier)
-			? TEXT("Ally [1-5 command | 6 carrier | click move | Tab target | F fire | Enter end]")
-			: TEXT("Ally [1-5 command | click move | Tab target | F fire | Enter end]");
+			? TEXT("Ally [1-5 command | 6 carrier | click move | Tab target | G part | F fire | Enter end]")
+			: TEXT("Ally [1-5 command | click move | Tab target | G part | F fire | Enter end]");
 		break;
 	case EFactionTurnPhase::AllyAutomatic:
 		Description = TEXT("Ally automatic");
@@ -865,6 +897,15 @@ void ACombatSlice::ShowPhase()
 
 	FString Text = FString::Printf(TEXT("Turn %d/%d | %s\nCommand points: %.2f | Move: %.2f m"),
 		Number, EncounterTurnLimit, *Description, Turns.GetRemainingCommandPoints(), MovementRemainingCm / 100.0);
+	if (const ACombatUnit* Target = Enemies.IsValidIndex(SelectedEnemyIndex) ? Enemies[SelectedEnemyIndex].Get() : nullptr;
+		Turns.GetPhase() == EFactionTurnPhase::AllyCommand && IsValid(Target) && !Target->IsCombatDisabled())
+	{
+		int32 HP = 0;
+		if (Target->GetPartHealth(SelectedTargetMount, HP))
+		{
+			Text += FString::Printf(TEXT("\nTarget %d | %s: %d HP"), SelectedEnemyIndex + 1, *SelectedTargetMount.ToString(), HP);
+		}
+	}
 	if (const ACombatUnit* Shooter = SelectedAlly.Get())
 	{
 		Text += FString::Printf(TEXT("\nReaction range outline | Enemies able to react here: %d"), ThreatsHere);
@@ -874,8 +915,8 @@ void ACombatSlice::ShowPhase()
 			const int32 Ammo = Magazine ? Magazine->GetAmmo() : Weapon->M1AmmoCapacity;
 			const int32 Used = Magazine ? Magazine->GetShotsUsed(Number) : 0;
 			const int32 ShotsLeft = FMath::Min(Ammo, FMath::Max(0, Weapon->M1ShotsPerTurn - Used));
-			Text += FString::Printf(TEXT("\nUnit %d | Target %d | Ammo %d | Shots left %d"),
-				Allies.IndexOfByKey(Shooter) + 1, SelectedEnemyIndex + 1, Ammo, ShotsLeft);
+			Text += FString::Printf(TEXT("\nUnit %d | Ammo %d | Shots left %d"),
+				Allies.IndexOfByKey(Shooter) + 1, Ammo, ShotsLeft);
 		}
 	}
 	SetCombatHudText(FText::FromString(Text));

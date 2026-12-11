@@ -38,10 +38,11 @@ private:
 	void IssueAllyCommand(FKey Key);
 	void MoveSelectedAlly();
 	void SelectNextEnemy();
+	void CycleTargetMount();
 	void FireSelectedAlly();
 	const UWeaponPartDefinition* FindReadyWeapon(const ACombatUnit& Shooter, const ACombatUnit& Target) const;
 	void ResolveReactions(ACombatUnit& Mover, const TArray<TObjectPtr<ACombatUnit>>& Opponents);
-	int32 ResolveShotDamage(const ACombatUnit& Shooter, ACombatUnit& Target, const UWeaponPartDefinition& Weapon) const;
+	int32 ResolveShotDamage(const ACombatUnit& Shooter, ACombatUnit& Target, const UWeaponPartDefinition& Weapon, FName TargetMount = FName(TEXT("Body"))) const;
 	void StopMovement();
 	void BeginAutomaticPhase();
 	void RunNextAutomaticUnit();
@@ -123,6 +124,7 @@ private:
 	double MovementRemainingCm = 0.0;
 	bool bApproachingForShot = false;
 	int32 SelectedEnemyIndex = 0;
+	FName SelectedTargetMount = TEXT("Body");
 	TMap<TWeakObjectPtr<ACombatUnit>, FM1WeaponMagazine> Magazines;
 	TMap<TWeakObjectPtr<ACombatUnit>, int32> MovementReactionCounts;
 	TSet<TWeakObjectPtr<ACombatUnit>> ObservingMovers;

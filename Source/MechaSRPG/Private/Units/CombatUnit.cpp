@@ -140,6 +140,20 @@ void ACombatUnit::ResetForTraining()
 	OnAssemblyChanged();
 }
 
+TArray<FName> ACombatUnit::GetLiveMountIds() const
+{
+	TArray<FName> Mounts;
+	for (const auto& Entry : PartHealth)
+	{
+		if (Entry.Value > 0)
+		{
+			Mounts.Add(Entry.Key);
+		}
+	}
+	Mounts.Sort(FNameLexicalLess());
+	return Mounts;
+}
+
 bool ACombatUnit::GetPartHealth(FName PartId, int32& CurrentHP) const
 {
 	const int32* Health = PartHealth.Find(PartId);

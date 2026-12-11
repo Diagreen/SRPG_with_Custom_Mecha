@@ -293,6 +293,28 @@ bool FNativeOrganCombatTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Destroyed sensor has zero range"), Slice->GetLiveSensorRange(*Native), 0.0);
 	TestNull(TEXT("Destroyed sensor blocks the otherwise valid shot"), Slice->FindReadyWeapon(*Native, *Target));
 
+	Slice->Turns.Stop();
+	Slice->Turns.Start();
+	Slice->CycleTargetMount();
+	const FName CarapaceMount(TEXT("Carapace"));
+	TestEqual(TEXT("Cycle from the body to the first live module"), Slice->SelectedTargetMount, CarapaceMount);
+	UWeaponPartDefinition* TestWeapon = NewObject<UWeaponPartDefinition>();
+	TestWeapon->M1BaseHitChance = 1.0f;
+	TestWeapon->AttackStats.Damage = 100;
+	int32 BodyHealth = 0;
+	int32 CarapaceHealth = 0;
+	Native->GetPartHealth(TestBodyMount, BodyHealth);
+	if (!TestTrue(TEXT("Selected module has positive HP"), Native->GetPartHealth(CarapaceMount, CarapaceHealth) && CarapaceHealth > 0))
+	{
+		return false;
+	}
+	TestEqual(TEXT("The aimed shot can destroy the selected module"),
+		Slice->ResolveShotDamage(*Target, *Native, *TestWeapon, Slice->SelectedTargetMount), CarapaceHealth);
+	int32 BodyHealthAfter = 0;
+	Native->GetPartHealth(TestBodyMount, BodyHealthAfter);
+	TestEqual(TEXT("Aimed damage leaves body HP unchanged"), BodyHealthAfter, BodyHealth);
+	TestFalse(TEXT("Broken mounts are excluded from the target list"), Native->GetLiveMountIds().Contains(CarapaceMount));
+
 	return true;
 }
 
