@@ -167,3 +167,6 @@ PR #55 후속 커밋 4137a2e에서 `L_Test_ModularCombat`의 고지 발판을 �
 
 
 [PR #56](https://github.com/Diagreen/SRPG_with_Custom_Mecha/pull/56)에서 자동 사격에 기관별 턴당 발사 한도와 남은 탄약을 적용했다. 발사마다 표적 유효성을 다시 확인하며 반응 사격은 별도 한도를 유지한다. Win64 Development Editor와 자동화 36개가 통과했다. 자동화에서는 기관 6종의 발사 한도, 탄약 1개에서 발사 1회 후 중단, 기관 파괴 후 발사 차단을 확인했다. agent-desktop PIE 첫 적 턴에서 Hook 2회, Probe 2회, MaceTail 1회, DorsalCluster 1회 발사를 확인했다. ShearCrest는 반응 사격 제압으로 사거리 진입 전 이동이 끝나 발사하지 않았다.
+
+
+[PR #57](https://github.com/Diagreen/SRPG_with_Custom_Mecha/pull/57)에서 아군을 선택하면 적의 반응 사격 범위를 선택 유닛의 높이에 투영한다. 무장·센서의 유효 거리, 고도차, 탄약, 반응 한도를 반영한다. 윤곽선은 거리 기준이며, 현재 위치에서 시야와 사격 경로까지 유효한 적은 빨간색과 HUD 개수로 표시한다. Win64 Development Editor와 통합 자동화 36개가 통과했다. 자동화에서 사거리 안·밖 및 탄약 소진을 확인했고, agent-desktop으로 `L_Test_ModularCombat`에서 아군 선택 시 주황색 윤곽선과 현재 위치의 위협 수치가 나타나는 화면을 캡처했다.
