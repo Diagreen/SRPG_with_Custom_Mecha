@@ -202,6 +202,50 @@ bool FNativeOrganCombatTest::RunTest(const FString& Parameters)
 		Target->GetPartHealth(TestBodyMount, HealthAfter);
 		TestEqual(TEXT("Target takes no additional damage"), HealthAfter, TargetHealth);
 	}
+	const FName HeadMount(TEXT("Head"));
+	const UAssemblyDefinition* BroadSensorPreset = LoadObject<UAssemblyDefinition>(nullptr,
+		TEXT("/Game/MechaSRPG/Mecha/Modular/Native/Presets/DA_Unit_NativeFrame_B_Burrower_MaceTail_SensoryHead_Broad.DA_Unit_NativeFrame_B_Burrower_MaceTail_SensoryHead_Broad"));
+	if (!TestNotNull(TEXT("Arena preset equips the broad sensor"), BroadSensorPreset))
+	{
+		return false;
+	}
+
+	Native->ResetForTraining();
+	Target->ResetForTraining();
+	if (!TestTrue(TEXT("Arena preset equips"), Native->TryEquipAssembly(BroadSensorPreset))
+		|| !TestTrue(TEXT("Target assembly equips"), Target->TryEquipAssembly(TargetPreset)))
+	{
+		return false;
+	}
+	TestEqual(TEXT("The equipped broad sensor has a 9 m range"), Slice->GetLiveSensorRange(*Native), 900.0);
+	Target->SetActorLocation(FVector(800, 0, 0));
+	TestNull(TEXT("Sensor reach does not extend the actual organ range"), Slice->FindReadyWeapon(*Native, *Target));
+
+	// Isolate sensor reach from the shorter ranges of the production organs.
+	UAssemblyDefinition* LongRangePreset = DuplicateObject(BroadSensorPreset, GetTransientPackage());
+	for (FAssemblyMount& Mount : LongRangePreset->Mounts)
+	{
+		if (Mount.MountId == TestWeaponMount)
+		{
+			UWeaponPartDefinition* Weapon = DuplicateObject(CastChecked<UWeaponPartDefinition>(Mount.Part), LongRangePreset);
+			Weapon->AttackStats.Range = 1000.0f;
+			Mount.Part = Weapon;
+			break;
+		}
+	}
+	Native->ResetForTraining();
+	if (!TestTrue(TEXT("Sensor test assembly equips"), Native->TryEquipAssembly(LongRangePreset)))
+	{
+		return false;
+	}
+	TestNotNull(TEXT("Broad sensor permits a clear target at 8 m"), Slice->FindReadyWeapon(*Native, *Target));
+	Target->SetActorLocation(FVector(910, 0, 0));
+	TestNull(TEXT("Broad sensor blocks a clear target beyond 9 m"), Slice->FindReadyWeapon(*Native, *Target));
+	Target->SetActorLocation(FVector(800, 0, 0));
+	TestEqual(TEXT("Destroying the sensor removes 36 HP"), Native->ApplyPartDamage(HeadMount, 36), 36);
+	TestEqual(TEXT("Destroyed sensor has zero range"), Slice->GetLiveSensorRange(*Native), 0.0);
+	TestNull(TEXT("Destroyed sensor blocks the otherwise valid shot"), Slice->FindReadyWeapon(*Native, *Target));
+
 	return true;
 }
 
