@@ -453,6 +453,10 @@ bool ABaseConstructionCoordinator::CaptureConstruction(UBaseConstructionSave& Sa
 	Save.SavedManagerCount = bEnableWorkforce ? ManagerCount : INDEX_NONE;
 	Save.SavedResearchPercent = bEnableWorkforce ? ResearchPercent : INDEX_NONE;
 	Save.Survival = Survival;
+	const UPlanetResearchSubsystem* Research = ResearchProject.ResearchId.IsNone()
+		? nullptr : GetWorld()->GetSubsystem<UPlanetResearchSubsystem>();
+	Save.bHasPlanetResearch = Research != nullptr;
+	Save.PlanetResearch = Research ? Research->GetState() : FPlanetResearchState{};
 	Save.ConstructionWorkRemainder = ConstructionWorkRemainder;
 	Save.ResearchWorkRemainder = ResearchWorkRemainder;
 	Save.ConstructionWorkers = ConstructionWorkers;
@@ -477,6 +481,16 @@ bool ABaseConstructionCoordinator::RestoreConstruction(const UBaseConstructionSa
 		|| Save.SecondsUntilNextTick > TickSeconds)
 	{
 		return false;
+	}
+
+	UPlanetResearchSubsystem* Research = nullptr;
+	if (Save.bHasPlanetResearch)
+	{
+		Research = GetWorld()->GetSubsystem<UPlanetResearchSubsystem>();
+		if (ResearchProject.ResearchId.IsNone() || !Research || !Research->CanRestoreState(Save.PlanetResearch))
+		{
+			return false;
+		}
 	}
 
 	const int32 RestoredGradeCap = UpgradeLevels.IsValidIndex(Save.BaseLevel - 1)
@@ -534,6 +548,10 @@ bool ABaseConstructionCoordinator::RestoreConstruction(const UBaseConstructionSa
 	ElapsedTicks = Save.ElapsedTicks;
 	BaseLevel = Save.BaseLevel;
 	Survival = Save.Survival;
+	if (Research)
+	{
+		Research->RestoreValidatedState(Save.PlanetResearch);
+	}
 	ConstructionWorkRemainder = Save.ConstructionWorkRemainder;
 	ResearchWorkRemainder = Save.ResearchWorkRemainder;
 	if (bEnableWorkforce)

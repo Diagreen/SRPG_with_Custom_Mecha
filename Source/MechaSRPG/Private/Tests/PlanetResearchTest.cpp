@@ -1,5 +1,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
+#include "Outpost/BaseConstructionSave.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/ScopeExit.h"
 #include "Outpost/BaseConstructionCoordinator.h"
@@ -52,7 +54,34 @@ bool FPlanetResearchTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("No assigned workers means no progress"), Research->GetRemainingWorkerTicks(), 4);
 	Research->ApplyWorkerTicks(3);
 	TestFalse(TEXT("Partial work does not complete the project"), Research->IsCompleted(Project.ResearchId));
+	const FStructProperty* ConfiguredProject = FindFProperty<FStructProperty>(Base->GetClass(), TEXT("ResearchProject"));
+	if (!TestNotNull(TEXT("Configured project property"), ConfiguredProject))
+	{
+		return false;
+	}
+	*ConfiguredProject->ContainerPtrToValuePtr<FPlanetResearchProject>(Base) = Project;
+	UBaseConstructionSave* Midway = NewObject<UBaseConstructionSave>();
+	TArray<uint8> Bytes;
+	TestTrue(TEXT("Capture the active project"), Base->CaptureConstruction(*Midway));
+	TestTrue(TEXT("Serialize the active project"), UGameplayStatics::SaveGameToMemory(Midway, Bytes));
 	Research->ApplyWorkerTicks(1);
+	const UBaseConstructionSave* Reopened = Cast<UBaseConstructionSave>(UGameplayStatics::LoadGameFromMemory(Bytes));
+	if (!TestNotNull(TEXT("Reopen the serialized checkpoint"), Reopened))
+	{
+		return false;
+	}
+	Midway->PlanetResearch.RemainingWorkerTicks = 0;
+	TestFalse(TEXT("An active project without work rejects the checkpoint"), Base->RestoreConstruction(*Midway));
+	TestTrue(TEXT("Malformed checkpoint leaves completed research intact"), Research->IsCompleted(Project.ResearchId));
+	TestTrue(TEXT("Reopen a checkpoint with one worker tick left"), Base->RestoreConstruction(*Reopened));
+	TestEqual(TEXT("Resume uses the original remaining work"), Research->GetRemainingWorkerTicks(), 1);
+	TestFalse(TEXT("Completion was not yet present in the snapshot"), Research->IsCompleted(Project.ResearchId));
+	TestEqual(TEXT("Restoring does not charge materials again"), Stock->GetStock(Alloy), 0);
+	Research->ApplyWorkerTicks(1);
+	UBaseConstructionSave* Completed = NewObject<UBaseConstructionSave>();
+	TestTrue(TEXT("Capture completed research"), Base->CaptureConstruction(*Completed));
+	TestTrue(TEXT("Rewind to the active project again"), Base->RestoreConstruction(*Reopened));
+	TestTrue(TEXT("Restore the completed project"), Base->RestoreConstruction(*Completed));
 	TestTrue(TEXT("The other base sees completion"),
 		OtherBase->GetWorld()->GetSubsystem<UPlanetResearchSubsystem>()->IsCompleted(Project.ResearchId));
 	Stock->RestoreStock({{Alloy, 2}});

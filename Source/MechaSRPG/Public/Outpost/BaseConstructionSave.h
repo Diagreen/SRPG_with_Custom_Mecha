@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/SaveGame.h"
 #include "Outpost/BaseSurvival.h"
+#include "Outpost/PlanetResearchSubsystem.h"
 #include "BaseConstructionSave.generated.h"
 
 class UBaseFacilityDefinition;
@@ -53,6 +54,12 @@ public:
 
 	UPROPERTY()
 	FBaseSurvivalState Survival;
+
+	UPROPERTY()
+	bool bHasPlanetResearch = false;
+
+	UPROPERTY()
+	FPlanetResearchState PlanetResearch;
 
 	UPROPERTY()
 	double ConstructionWorkRemainder = 0.0f;
