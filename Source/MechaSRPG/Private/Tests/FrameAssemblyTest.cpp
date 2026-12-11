@@ -111,8 +111,8 @@ bool FNativeOrganCombatTest::RunTest(const FString& Parameters)
 		TEXT("NativeFrame_C_Runner_ShearCrest"),
 		TEXT("NativeFrame_C_Elder_DorsalCluster"),
 	};
-	const FName WeaponMount(TEXT("Weapon"));
-	const FName BodyMount(TEXT("Body"));
+	const FName TestWeaponMount(TEXT("Weapon"));
+	const FName TestBodyMount(TEXT("Body"));
 	const UAssemblyDefinition* TargetPreset = LoadObject<UAssemblyDefinition>(nullptr,
 		TEXT("/Game/MechaSRPG/Mecha/Modular/Allied/Presets/DA_Unit_Allied_A_Body_Standard.DA_Unit_Allied_A_Body_Standard"));
 	if (!TestNotNull(TEXT("Allied target preset"), TargetPreset))
@@ -150,7 +150,7 @@ bool FNativeOrganCombatTest::RunTest(const FString& Parameters)
 		{
 			return false;
 		}
-		const UWeaponPartDefinition* Organ = Cast<UWeaponPartDefinition>(Native->GetEquippedPart(WeaponMount));
+		const UWeaponPartDefinition* Organ = Cast<UWeaponPartDefinition>(Native->GetEquippedPart(TestWeaponMount));
 		if (!TestNotNull(TEXT("Equipped organ is a weapon"), Organ)
 			|| !TestNotNull(TEXT("Organ has its own mesh"), Organ->Mesh.Get()))
 		{
@@ -190,16 +190,16 @@ bool FNativeOrganCombatTest::RunTest(const FString& Parameters)
 		Slice->FinishAutomaticUnit();
 		TestEqual(TEXT("An empty magazine spends no extra shots"), Slice->Magazines.FindChecked(Native).GetShotsUsed(1), 1);
 
-		TestEqual(TEXT("Organ destruction removes its HP"), Native->ApplyPartDamage(WeaponMount, Organ->MaxHealth), Organ->MaxHealth);
+		TestEqual(TEXT("Organ destruction removes its HP"), Native->ApplyPartDamage(TestWeaponMount, Organ->MaxHealth), Organ->MaxHealth);
 		TestFalse(TEXT("Organ destruction alone leaves the native unit active"), Native->IsCombatDisabled());
 		int32 TargetHealth = 0;
-		TestTrue(TEXT("Target body health is readable"), Target->GetPartHealth(BodyMount, TargetHealth));
+		TestTrue(TEXT("Target body health is readable"), Target->GetPartHealth(TestBodyMount, TargetHealth));
 		Slice->Magazines.Reset();
 		Slice->AutomaticUnit = Native;
 		Slice->FinishAutomaticUnit();
 		TestFalse(TEXT("Destroyed organ cannot fire with a fresh magazine"), Slice->Magazines.Contains(Native));
 		int32 HealthAfter = 0;
-		Target->GetPartHealth(BodyMount, HealthAfter);
+		Target->GetPartHealth(TestBodyMount, HealthAfter);
 		TestEqual(TEXT("Target takes no additional damage"), HealthAfter, TargetHealth);
 	}
 	return true;

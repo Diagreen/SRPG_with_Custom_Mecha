@@ -36,7 +36,7 @@ bool FNativeCatalogRuntimeTest::RunTest(const FString& Parameters)
 	ON_SCOPE_EXIT { World->DestroyWorld(false); };
 	World->InitializeActorsForPlay(FURL());
 
-	const FName WeaponMount(TEXT("Weapon"));
+	const FName AttackOrganMount(TEXT("Weapon"));
 	TSet<FName> Frames;
 	TSet<FString> Combinations;
 	for (UAssemblyDefinition* Preset : Presets)
@@ -57,7 +57,7 @@ bool FNativeCatalogRuntimeTest::RunTest(const FString& Parameters)
 		Enemy->FinishSpawning(FTransform::Identity);
 		ON_SCOPE_EXIT { Enemy->Destroy(); };
 
-		const UWeaponPartDefinition* Organ = Cast<UWeaponPartDefinition>(Enemy->GetEquippedPart(WeaponMount));
+		const UWeaponPartDefinition* Organ = Cast<UWeaponPartDefinition>(Enemy->GetEquippedPart(AttackOrganMount));
 		if (!TestNotNull(Name + TEXT(" equipped attack organ"), Organ)
 			|| !TestNotNull(Name + TEXT(" organ mesh"), Organ->Mesh.Get()))
 		{
@@ -69,25 +69,71 @@ bool FNativeCatalogRuntimeTest::RunTest(const FString& Parameters)
 		Frames.Add(Preset->Frame->FrameId);
 
 		TInlineComponentArray<UStaticMeshComponent*> Visuals(Enemy);
-		const UStaticMeshComponent* OrganVisual = nullptr;
-		for (const UStaticMeshComponent* Visual : Visuals)
+		const auto FindVisual = [&Visuals](UStaticMesh* Mesh, const FTransform& Transform)
 		{
-			if (Visual->GetStaticMesh() == Organ->Mesh)
+			const UStaticMeshComponent* const* Match = Visuals.FindByPredicate(
+				[Mesh, &Transform](const UStaticMeshComponent* Visual)
+				{
+					return Visual->GetStaticMesh() == Mesh && Visual->IsVisible()
+						&& Visual->GetRelativeTransform().Equals(Transform);
+				});
+			return Match ? *Match : nullptr;
+		};
+		const UStaticMeshComponent* FrameVisual = FindVisual(Preset->Frame->Mesh, Preset->Frame->MeshTransform);
+		TestNotNull(Name + TEXT(" independent frame visual"), FrameVisual);
+
+		TSet<const UStaticMeshComponent*> MountedVisuals;
+		if (FrameVisual)
+		{
+			MountedVisuals.Add(FrameVisual);
+		}
+		const UStaticMeshComponent* OrganVisual = nullptr;
+		for (const FUnitFrameMount& Socket : Preset->Frame->Mounts)
+		{
+			const FString Label = Name + TEXT("/") + Socket.MountId.ToString();
+			const UPartDefinition* Part = Enemy->GetEquippedPart(Socket.MountId);
+			if (!TestNotNull(Label + TEXT(" equipped module"), Part))
+			{
+				continue;
+			}
+			if (Socket.MountId == FName(TEXT("Body")))
+			{
+				continue;
+			}
+			if (!TestNotNull(Label + TEXT(" module mesh"), Part->Mesh.Get()))
+			{
+				continue;
+			}
+			const UStaticMeshComponent* Visual = FindVisual(Part->Mesh, Socket.RelativeTransform);
+			if (!TestNotNull(Label + TEXT(" visible at authored transform"), Visual))
+			{
+				continue;
+			}
+			TestFalse(Label + TEXT(" uses a separate visual component"), MountedVisuals.Contains(Visual));
+			MountedVisuals.Add(Visual);
+			if (Socket.MountId == AttackOrganMount)
 			{
 				OrganVisual = Visual;
-				break;
 			}
 		}
+		TestEqual(Name + TEXT(" independent body and four module visuals"), MountedVisuals.Num(), 5);
 		if (!TestNotNull(Name + TEXT(" runtime organ visual"), OrganVisual))
 		{
 			continue;
 		}
 		TestTrue(Name + TEXT(" organ begins visible"), OrganVisual->IsVisible());
 		int32 Health = 0;
-		TestTrue(Name + TEXT(" organ health is assigned"), Enemy->GetPartHealth(WeaponMount, Health));
+		TestTrue(Name + TEXT(" organ health is assigned"), Enemy->GetPartHealth(AttackOrganMount, Health));
 		TestEqual(Name + TEXT(" organ health matches asset"), Health, Organ->MaxHealth);
-		TestEqual(Name + TEXT(" organ can take damage"), Enemy->ApplyPartDamage(WeaponMount, Health), Health);
+		TestEqual(Name + TEXT(" organ can take damage"), Enemy->ApplyPartDamage(AttackOrganMount, Health), Health);
 		TestFalse(Name + TEXT(" destroyed organ is hidden"), OrganVisual->IsVisible());
+		for (const UStaticMeshComponent* Visual : MountedVisuals)
+		{
+			if (Visual != OrganVisual)
+			{
+				TestTrue(Name + TEXT(" organ damage leaves other visuals intact"), Visual->IsVisible());
+			}
+		}
 		TestFalse(Name + TEXT(" organ damage does not disable the frame"), Enemy->IsCombatDisabled());
 	}
 
