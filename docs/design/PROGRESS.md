@@ -199,3 +199,5 @@ PR #59 후속 커밋 7fd50a7에서 `-MechaScenario=Hangar`, `ModularCombat`, `Ba
 PR #59의 fca9a51에서 아군 몸통 18종을 교체 가능한 파츠로 분리했다. 조립 자동화 5개와 Win64 Shipping 빌드·쿠킹·패키징을 통과했다. 이전 Shipping의 격납고 저장을 복사해 Panoramic 머리와 1,868kg을 복원했고, 같은 프레임에 Wedge 몸통을 장착한 뒤 1,838kg을 확인했다. 5턴 후퇴 결과에서 격납고로 돌아왔고, 패키지 재실행 후에도 Wedge와 1,838kg이 복원됐다. 격납고의 출격 맵 CombatSlice에는 기존 훈련용 적 외형이 표시된다. 생체 모듈 적은 ModularCombat에서 플레이할 수 있다.
 
 PR #59의 e34d759 에서 격납고 출격 맵 CombatSlice의 기존 훈련용 적을 생체 몸체와 공격기관으로 조립한 적 5기로 갱신했다. 맵 재로딩 후 5개 프리셋을 확인했고, Win64 Shipping 패키지에서 agent-desktop으로 조립 저장 불러오기, 5대5 출격, 5턴 후퇴, 격납고 복귀와 Wedge 몸통 및 1,838kg 유지를 확인했다.
+
+e34d759 기준으로 Wedge 몸통 에셋을 데이터만 복제해 Body_SortieProbe(ID, 137 HP, 중량 812kg)를 만들었다. 기존 Shipping 실행 바이너리의 해시가 동일한 상태로 다시 패키징했다. 격납고가 파츠를 자동으로 찾았으며 장착 후 137 HP, 전체 347 HP, 총중량 1,890kg을 표시했다. Shipping 출격 저장에 신형 ID가 기록됐고 Unreal PIE에서는 CombatSlice 1번 아군의 실제 Body HP가 137임을 읽었다. 실험용 에셋은 검증 복사본의 Saved로 옮겼고 제품 카탈로그에는 커밋하지 않았다.
