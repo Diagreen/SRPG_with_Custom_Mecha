@@ -71,6 +71,20 @@ MOUNTS = {
 }
 
 
+# Provisional durability and perception for native replacement modules.
+NATIVE_MODULE_STATS = {
+    ("Locomotion", "Wide"): {"max_health": 40},
+    ("Carapace", "Plated"): {"max_health": 50},
+    ("SensoryHead", "Broad"): {"max_health": 36, "m1_sensor_range_cm": 900.0},
+}
+
+
+def native_module_fields(part_id):
+    _, mount, variant = part_id.rsplit("_", 2)
+    return NATIVE_MODULE_STATS.get((mount, variant), {})
+
+
+
 def build_side(side, frames):
     directory = f"{CATALOG}/{side}"
     allied = side == "Allied"
@@ -99,12 +113,15 @@ def build_side(side, frames):
         mesh_name = part_id if allied else f"SM_{part_id}"
         weapon = slot == SLOT.WEAPON
         organ_profile = fields_for_profile(part_id.rsplit("_Organ_", 1)[-1]) if weapon and not allied else {}
+        stats = {"max_health": 100 if allied and slot == SLOT.BODY else 30}
+        if not allied:
+            stats.update(native_module_fields(part_id))
         parts[part_id] = data_asset(
             f"{directory}/Parts", f"DA_Part_{part_id.removeprefix('SM_')}",
             "WeaponPartDefinition" if weapon else "PartDefinition",
-            part_id=part_id, slot=slot, max_health=100 if allied and slot == SLOT.BODY else 30,
+            part_id=part_id, slot=slot,
             compatible_interfaces=sorted(interfaces), mesh=mesh(side, mesh_name),
-            **organ_profile,
+            **stats, **organ_profile,
         )
     core = None if allied else data_asset(
         f"{directory}/Parts", f"DA_Part_{side}_Core", "PartDefinition",
