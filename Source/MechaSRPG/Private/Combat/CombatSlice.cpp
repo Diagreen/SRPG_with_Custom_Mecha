@@ -1,6 +1,7 @@
 #include "Combat/CombatSlice.h"
 
 #include "Assembly/AssemblyDefinition.h"
+#include "Assembly/AssemblyLoadoutSave.h"
 #include "Assembly/HangarSortie.h"
 #include "Assembly/WeaponPartDefinition.h"
 #include "Combat/M1Ballistics.h"
@@ -20,6 +21,9 @@
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "MechaSRPG.h"
+#include "Outpost/RunCheckpointSave.h"
+#include "Outpost/RunSessionSave.h"
+#include "Production/ConveyorCheckpointSave.h"
 #include "Units/CombatUnit.h"
 #include "Units/PilotDefinition.h"
 
@@ -31,6 +35,51 @@ namespace
 	const FName CombatSliceWeaponMount(TEXT("Weapon"));
 	const FName BodyMount(TEXT("Body"));
 	const FName SensorMount(TEXT("Head"));
+
+	bool RestoreEmbarkedRoster(AActor& Owner, const TArray<TObjectPtr<ACombatUnit>>& Allies)
+	{
+		FGuid RunId;
+		const FString Slot = URunSessionSave::ResolveSlot(TEXT("BaseBuildLogistics"), TEXT("BaseBuildRunResult"), RunId);
+		const UConveyorCheckpointSave* Checkpoint = Cast<UConveyorCheckpointSave>(URunCheckpointSave::LoadSection(Slot, RunId));
+		if (!Checkpoint || !Checkpoint->bExpeditionDeparted)
+		{
+			return true;
+		}
+
+		const UHangarRosterSave* Saved = Cast<UHangarRosterSave>(UGameplayStatics::LoadGameFromMemory(Checkpoint->ExpeditionRoster));
+		if (!Saved || Saved->Members.Num() != UHangarSortie::MemberCount || Saved->Members.Num() != Allies.Num())
+		{
+			return false;
+		}
+
+		TArray<FHangarMember> Members;
+		TSet<const UPilotDefinition*> Pilots;
+		for (const FHangarSavedMember& Entry : Saved->Members)
+		{
+			const UAssemblyLoadoutSave* Loadout = Cast<UAssemblyLoadoutSave>(UGameplayStatics::LoadGameFromMemory(Entry.Loadout));
+			UAssemblyDefinition* Assembly = Loadout ? Loadout->RestoreFromAssetManager(&Owner) : nullptr;
+			UPilotDefinition* Pilot = Entry.Pilot.LoadSynchronous();
+			if (!IsValid(Assembly) || !IsValid(Pilot) || Pilots.Contains(Pilot))
+			{
+				return false;
+			}
+			Pilots.Add(Pilot);
+			Members.Add({Assembly, Pilot});
+		}
+
+		for (int32 Index = 0; Index < Members.Num(); ++Index)
+		{
+			ACombatUnit* Unit = Allies[Index].Get();
+			const FHangarMember& Member = Members[Index];
+			if (!IsValid(Unit) || !Unit->TryEquipAssembly(Member.Assembly) || !Unit->TryAssignPilot(Member.Pilot))
+			{
+				return false;
+			}
+			UE_LOG(LogMechaSRPG, Display, TEXT("Expedition roster unit=%d frame=%s pilot=%s"),
+				Index + 1, *Member.Assembly->DisplayName.ToString(), *Member.Pilot->DisplayName.ToString());
+		}
+		return true;
+	}
 }
 
 ACombatSlice::ACombatSlice()
@@ -71,6 +120,7 @@ void ACombatSlice::BeginPlay()
 			}
 		}
 	}
+	const bool bEmbarkedRosterReady = !IsValid(ExpeditionCarrier) || RestoreEmbarkedRoster(*this, Allies);
 	if (IsValid(ExpeditionCarrier) && !Allies.Contains(ExpeditionCarrier) && !Enemies.Contains(ExpeditionCarrier)
 		&& Allies.Num() + Enemies.Num() < ExpeditionEncounterUnitLimit)
 	{
@@ -104,6 +154,12 @@ void ACombatSlice::BeginPlay()
 				InputComponent->BindKey(Key, IE_Pressed, this, &ACombatSlice::IssueAllyCommand);
 			}
 		}
+	}
+	if (!bEmbarkedRosterReady)
+	{
+		DisableInput(GetWorld()->GetFirstPlayerController());
+		SetCombatHudText(FText::FromString(TEXT("Embarked expedition roster unavailable")));
+		return;
 	}
 	if (bHangarResultReady)
 	{

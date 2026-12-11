@@ -1,6 +1,7 @@
 #include "Assembly/AssemblyLoadoutSave.h"
 #include "Assembly/AssemblyDefinition.h"
 #include "Assembly/UnitFrameDefinition.h"
+#include "Engine/AssetManager.h"
 
 bool UAssemblyLoadoutSave::Capture(const UAssemblyDefinition& Preset, const UAssemblyDefinition& Assembly)
 {
@@ -28,6 +29,30 @@ bool UAssemblyLoadoutSave::Capture(const UAssemblyDefinition& Preset, const UAss
 	PartIdsByMount = MoveTemp(Snapshot);
 	Version = CurrentVersion;
 	return true;
+}
+
+UAssemblyDefinition* UAssemblyLoadoutSave::RestoreFromAssetManager(UObject* Outer) const
+{
+	if (Version != CurrentVersion || !Outer)
+	{
+		return nullptr;
+	}
+	const UAssemblyDefinition* Preset = Cast<UAssemblyDefinition>(PresetPath.TryLoad());
+	if (!IsValid(Preset))
+	{
+		return nullptr;
+	}
+
+	TArray<TObjectPtr<UPartDefinition>> Parts;
+	for (const TPair<FName, FName>& Entry : PartIdsByMount)
+	{
+		const FPrimaryAssetId Id(FPrimaryAssetType(TEXT("Part")), Entry.Value);
+		if (UPartDefinition* Part = Cast<UPartDefinition>(UAssetManager::Get().GetPrimaryAssetPath(Id).TryLoad()))
+		{
+			Parts.AddUnique(Part);
+		}
+	}
+	return BuildAssembly(*Preset, Parts, Outer);
 }
 
 bool UAssemblyLoadoutSave::MatchesPreset(const UAssemblyDefinition& Preset) const
