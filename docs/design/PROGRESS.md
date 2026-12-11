@@ -144,3 +144,6 @@ PR #49의 후속 커밋 61a50ec에서 `MechaSRPG.Base.Development.TenDays`를 �
 
 
 [PR #50](https://github.com/Diagreen/SRPG_with_Custom_Mecha/pull/50)에서 연구가 설정된 거점의 건설 체크포인트에 진행 중인 연구 ID와 남은 인원 틱, 완료 목록을 추가했다. 자동화에서 남은 1틱을 Unreal 저장 데이터로 직렬화해 복원했고, 잘못된 연구 데이터는 기존 상태를 유지한 채 거부했다. 이미 지급한 재료를 다시 지불하지 않고 연구를 완료한 후 완료 목록도 복원했다. Win64 Development Editor와 전체 자동화 33개가 통과했다. 맵 전환 시 자동 저장·불러오기와 물류 재고를 함께 저장하는 통합 경로는 이 변경으로 추가되지 않았다.
+
+
+[PR #51](https://github.com/Diagreen/SRPG_with_Custom_Mecha/pull/51)에서 `L_Test_BaseBuild`의 K/L 물류 체크포인트에 거점 건설·공용 시계·인력·생존·연구와 코어 재고를 추가했다. Win64 Development Editor 및 자동화 33개가 통과했다. agent-desktop PIE에서 한 번 승급하고 첫 식사와 ImprovedPower 연구를 마친 뒤 K로 저장했다. 새 PIE에서 L을 눌러 2단계·47틱·완료 연구 1건, 식량과 물 각 18개, 벨트 물품 17개, 창고 물품 11개가 함께 복원되는 것을 로그로 확인했다. 기존 물류 저장은 기존 물류 경로로 읽는다.
