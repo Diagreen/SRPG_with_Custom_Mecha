@@ -147,3 +147,8 @@ PR #49의 후속 커밋 61a50ec에서 `MechaSRPG.Base.Development.TenDays`를 �
 
 
 [PR #51](https://github.com/Diagreen/SRPG_with_Custom_Mecha/pull/51)에서 `L_Test_BaseBuild`의 K/L 물류 체크포인트에 거점 건설·공용 시계·인력·생존·연구와 코어 재고를 추가했다. Win64 Development Editor 및 자동화 33개가 통과했다. agent-desktop PIE에서 한 번 승급하고 첫 식사와 ImprovedPower 연구를 마친 뒤 K로 저장했다. 새 PIE에서 L을 눌러 2단계·47틱·완료 연구 1건, 식량과 물 각 18개, 벨트 물품 17개, 창고 물품 11개가 함께 복원되는 것을 로그로 확인했다. 기존 물류 저장은 기존 물류 경로로 읽는다.
+
+
+## 원주생물 조합 전수 검증
+
+[PR #52](https://github.com/Diagreen/SRPG_with_Custom_Mecha/pull/52)에서 원주생물 프리셋 108개를 전투 액터의 일반 초기화 경로로 스폰했다. 기본 골격 18종과 공격기관의 고유 조합 108개에서 공격기관 메시 표시·HP 부여·파괴 시 메시 숨김·골격 생존을 확인했다. Win64 Development Editor 빌드와 통합 자동화 34개가 통과했다. 108개는 조우 구성 수이며, AI 전술과 밸런스의 전수 플레이 검증은 별도다.
