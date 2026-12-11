@@ -131,4 +131,19 @@ public:
 
 	UPROPERTY()
 	FConveyorSavedWarehouse CoreSupply;
+
+	UPROPERTY()
+	int64 ExpeditionCompletionTick = INDEX_NONE;
+
+	UPROPERTY()
+	TMap<FName, int32> ExpeditionSupplies;
+
+	UPROPERTY()
+	TMap<FName, int32> ExpeditionSettlementCargo;
+
+	UPROPERTY()
+	TArray<uint8> ExpeditionRoster;
+
+	UPROPERTY()
+	bool bExpeditionDeparted = false;
 };

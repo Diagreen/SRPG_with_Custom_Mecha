@@ -1,5 +1,6 @@
 #include "Production/ConveyorCheckpoint.h"
 
+#include "Assembly/HangarSortie.h"
 #include "Components/InputComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -9,6 +10,7 @@
 #include "Misc/PackageName.h"
 #include "Outpost/BaseConstructionCoordinator.h"
 #include "Outpost/BaseConstructionSave.h"
+#include "Outpost/ExpeditionShipyard.h"
 #include "Outpost/RunSessionSave.h"
 #include "Outpost/RunCheckpointSave.h"
 #include "Production/ConveyorCheckpointSave.h"
@@ -145,6 +147,12 @@ bool AConveyorCheckpoint::ValidateBindings() const
 			return false;
 		}
 	}
+	if (Shipyard && (!AddActor(Shipyard) || !IsValid(BaseConstruction) || Shipyard->Clock != BaseConstruction
+		|| !IsValid(Shipyard->StockOwner) || !BoundStocks.Contains(
+			Shipyard->StockOwner->FindComponentByClass<UResourceInventoryComponent>())))
+	{
+		return false;
+	}
 	return !Lines.IsEmpty();
 }
 
@@ -200,6 +208,18 @@ bool AConveyorCheckpoint::Capture(UConveyorCheckpointSave& Snapshot) const
 		const UResourceInventoryComponent* Inventory = CoreSupply->GetProductionInventory();
 		Snapshot.CoreSupply.InventoryOwner = ActorId(Inventory->GetOwner());
 		Snapshot.CoreSupply.Stock = Inventory->GetStockSnapshot();
+	}
+	if (Shipyard)
+	{
+		Snapshot.ExpeditionCompletionTick = Shipyard->CompletionTick;
+		Snapshot.ExpeditionSupplies = Shipyard->LoadedSupplies;
+		Snapshot.ExpeditionSettlementCargo = Shipyard->LoadedSettlementCargo;
+		Snapshot.bExpeditionDeparted = Shipyard->bDeparted;
+		if (Shipyard->EmbarkedRoster
+			&& !UGameplayStatics::SaveGameToMemory(Shipyard->EmbarkedRoster, Snapshot.ExpeditionRoster))
+		{
+			return false;
+		}
 	}
 	return true;
 }
@@ -284,7 +304,35 @@ bool AConveyorCheckpoint::Apply(const UConveyorCheckpointSave& Snapshot)
 		}
 		Stocks.Add({Inventory, Snapshot.CoreSupply.Stock});
 	}
-	if (!UResourceInventoryComponent::CanRestoreAll(Stocks)
+	const auto IsCargoValid = [](const TMap<FName, int32>& Manifest)
+	{
+		for (const auto& Entry : Manifest)
+		{
+			if (Entry.Key.IsNone() || Entry.Value <= 0)
+			{
+				return false;
+			}
+		}
+		return true;
+	};
+	const bool bHasCargo = !Snapshot.ExpeditionSupplies.IsEmpty();
+	UHangarRosterSave* Embarked = nullptr;
+	if (!Snapshot.ExpeditionRoster.IsEmpty())
+	{
+		Embarked = Cast<UHangarRosterSave>(UGameplayStatics::LoadGameFromMemory(Snapshot.ExpeditionRoster));
+		if (!bHasCargo || !Embarked || !AExpeditionShipyard::IsRosterValid(*Embarked))
+		{
+			return false;
+		}
+	}
+	if ((Snapshot.bExpeditionDeparted && !Embarked)
+		|| Snapshot.ExpeditionCompletionTick < INDEX_NONE
+		|| (Snapshot.ExpeditionCompletionTick != INDEX_NONE && (!IsValid(Shipyard) || !BaseSave))
+		|| (bHasCargo == Snapshot.ExpeditionSettlementCargo.IsEmpty())
+		|| (bHasCargo && (!BaseSave || Snapshot.ExpeditionCompletionTick == INDEX_NONE
+			|| Snapshot.ExpeditionCompletionTick > BaseSave->ElapsedTicks
+			|| !IsCargoValid(Snapshot.ExpeditionSupplies) || !IsCargoValid(Snapshot.ExpeditionSettlementCargo)))
+		|| !UResourceInventoryComponent::CanRestoreAll(Stocks)
 		|| (BaseSave && !BaseConstruction->RestoreConstructionState(*BaseSave, false)))
 	{
 		return false;
@@ -315,6 +363,11 @@ bool AConveyorCheckpoint::Apply(const UConveyorCheckpointSave& Snapshot)
 	}
 	if (BaseSave)
 	{
+		if (IsValid(Shipyard))
+		{
+			Shipyard->RestoreConstruction(Snapshot.ExpeditionCompletionTick,
+				Snapshot.ExpeditionSupplies, Snapshot.ExpeditionSettlementCargo, Embarked, Snapshot.bExpeditionDeparted);
+		}
 		BaseConstruction->OnConstructionChanged.Broadcast();
 		UE_LOG(LogMechaSRPG, Display, TEXT("Base checkpoint restored level=%d ticks=%lld food=%d water=%d researchPending=%d researchCompleted=%d"),
 			BaseSave->BaseLevel, BaseSave->ElapsedTicks, Snapshot.CoreSupply.Stock.FindRef(TEXT("Food")),
