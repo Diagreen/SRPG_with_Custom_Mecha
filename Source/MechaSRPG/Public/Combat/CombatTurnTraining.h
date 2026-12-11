@@ -129,6 +129,7 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")
 	FString RunSessionProfile;
+	FGuid ActiveRunId;
 
 	UPROPERTY(EditInstanceOnly, Category = "Training|Assembly")
 	TSoftObjectPtr<UWorld> HangarCombatLevel;

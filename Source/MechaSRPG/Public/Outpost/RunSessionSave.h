@@ -14,7 +14,7 @@ public:
 	static FString GetSessionSlot(const FString& Profile);
 	static FString ScopeSlot(const FString& Slot, const FGuid& ActiveRunId);
 	static bool TryLoadActiveId(const FString& Profile, FGuid& ActiveRunId);
-	static FString ResolveSlot(const FString& Slot, const FString& Profile);
+	static FString ResolveSlot(const FString& Slot, const FString& Profile, FGuid& ActiveRunId);
 
 	UPROPERTY()
 	int32 Version = CurrentVersion;

@@ -4,10 +4,11 @@
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "Outpost/OutpostCheckpoint.h"
+#include "Outpost/RunCheckpointSave.h"
 #include "Production/ResourceInventoryComponent.h"
 #include "Units/PilotDefinition.h"
 
-bool UOutpostSortie::BeginSortie(const FString& Slot, const TSoftObjectPtr<UWorld>& Home,
+bool UOutpostSortie::BeginSortie(const FString& Slot, const FGuid& RunId, const TSoftObjectPtr<UWorld>& Home,
 	const UAssemblyDefinition& Assembly, UPilotDefinition* Pilot, UCombatCommandSet* Commands)
 {
 	if (!SaveSlot.IsEmpty() || Slot.IsEmpty() || Home.IsNull())
@@ -19,6 +20,7 @@ bool UOutpostSortie::BeginSortie(const FString& Slot, const TSoftObjectPtr<UWorl
 	OpponentCommands = Commands;
 	ReturnLevel = Home;
 	SaveSlot = Slot;
+	ActiveRunId = RunId;
 	return true;
 }
 
@@ -30,7 +32,7 @@ bool UOutpostSortie::TryReturn(UWorld& World, bool bVictory, const TMap<FName, i
 	}
 	if (bVictory)
 	{
-		UOutpostCheckpointSave* Save = Cast<UOutpostCheckpointSave>(UGameplayStatics::LoadGameFromSlot(SaveSlot, 0));
+		UOutpostCheckpointSave* Save = Cast<UOutpostCheckpointSave>(URunCheckpointSave::LoadSection(SaveSlot, ActiveRunId));
 		UResourceInventoryComponent* Inventory = NewObject<UResourceInventoryComponent>();
 		if (!Save || !Inventory->RestoreStock(Save->Stock))
 		{
@@ -58,7 +60,7 @@ bool UOutpostSortie::TryReturn(UWorld& World, bool bVictory, const TMap<FName, i
 		{
 			++Save->SquadVictories;
 		}
-		if (!UGameplayStatics::SaveGameToSlot(Save, SaveSlot, 0))
+		if (!URunCheckpointSave::SaveSection(Save, SaveSlot, ActiveRunId))
 		{
 			return false;
 		}
@@ -73,6 +75,7 @@ void UOutpostSortie::CompleteReturn(const FString& Slot)
 	if (bReturning && SaveSlot == Slot)
 	{
 		SaveSlot.Reset();
+		ActiveRunId.Invalidate();
 		ReturnLevel.Reset();
 		Loadout = nullptr;
 		AssignedPilot = nullptr;

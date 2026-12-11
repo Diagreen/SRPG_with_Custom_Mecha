@@ -10,6 +10,7 @@
 #include "Outpost/BaseConstructionCoordinator.h"
 #include "Outpost/BaseConstructionSave.h"
 #include "Outpost/RunSessionSave.h"
+#include "Outpost/RunCheckpointSave.h"
 #include "Production/ConveyorCheckpointSave.h"
 #include "Production/ConveyorLine.h"
 #include "Production/ConveyorProcessor.h"
@@ -336,7 +337,7 @@ FString AConveyorCheckpoint::GetCheckpointSlot() const
 bool AConveyorCheckpoint::HasCheckpoint() const
 {
 	const FString Slot = GetCheckpointSlot();
-	return !Slot.IsEmpty() && UGameplayStatics::DoesSaveGameExist(Slot, 0);
+	return URunCheckpointSave::HasSection(Slot, ActiveRunId);
 }
 
 bool AConveyorCheckpoint::SaveLogistics()
@@ -348,7 +349,7 @@ bool AConveyorCheckpoint::SaveLogistics()
 	}
 	TGuardValue<bool> Transferring(bTransferring, true);
 	UConveyorCheckpointSave* Snapshot = NewObject<UConveyorCheckpointSave>();
-	if (!Capture(*Snapshot) || !UGameplayStatics::SaveGameToSlot(Snapshot, GetCheckpointSlot(), 0))
+	if (!Capture(*Snapshot) || !URunCheckpointSave::SaveSection(Snapshot, GetCheckpointSlot(), ActiveRunId))
 	{
 		return false;
 	}
@@ -372,7 +373,7 @@ bool AConveyorCheckpoint::RestoreLogistics()
 	}
 	TGuardValue<bool> Transferring(bTransferring, true);
 	const UConveyorCheckpointSave* Snapshot = Cast<UConveyorCheckpointSave>(
-		UGameplayStatics::LoadGameFromSlot(GetCheckpointSlot(), 0));
+		URunCheckpointSave::LoadSection(GetCheckpointSlot(), ActiveRunId));
 	if (!Snapshot || !Apply(*Snapshot))
 	{
 		return false;

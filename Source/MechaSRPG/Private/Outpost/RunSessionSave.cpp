@@ -33,8 +33,7 @@ bool URunSessionSave::TryLoadActiveId(const FString& Profile, FGuid& ActiveRunId
 	return true;
 }
 
-FString URunSessionSave::ResolveSlot(const FString& Slot, const FString& Profile)
+FString URunSessionSave::ResolveSlot(const FString& Slot, const FString& Profile, FGuid& ActiveRunId)
 {
-	FGuid ActiveRunId;
 	return TryLoadActiveId(Profile, ActiveRunId) ? ScopeSlot(Slot, ActiveRunId) : FString();
 }

@@ -10,6 +10,8 @@
 #include "Outpost/RunOutcome.h"
 #include "Outpost/RunResultDisplay.h"
 #include "Outpost/RunSessionSave.h"
+#include "Outpost/RunCheckpointSave.h"
+#include "Outpost/OutpostCheckpoint.h"
 #include "Production/ResourceInventoryComponent.h"
 #include "UObject/UnrealType.h"
 
@@ -149,22 +151,57 @@ bool FRunSessionScopeTest::RunTest(const FString& Parameters)
 	ON_SCOPE_EXIT { UGameplayStatics::DeleteGameInSlot(SessionSlot, 0); };
 	const FString Hangar = TEXT("HangarSortie");
 	const FString Outpost = TEXT("OutpostDeployment");
+	FGuid ActiveRunId;
 	TestEqual(TEXT("Before starting a new run, the legacy slots remain readable"),
-		URunSessionSave::ResolveSlot(Hangar, Profile), Hangar);
+		URunSessionSave::ResolveSlot(Hangar, Profile, ActiveRunId), Hangar);
 
 	URunSessionSave* Session = NewObject<URunSessionSave>();
 	Session->RunId = FGuid::NewGuid();
 	TestTrue(TEXT("Write the active run"), UGameplayStatics::SaveGameToSlot(Session, SessionSlot, 0));
 	const FString Suffix = TEXT("_") + Session->RunId.ToString(EGuidFormats::Digits);
-	TestEqual(TEXT("Hangar uses the active run ID"), URunSessionSave::ResolveSlot(Hangar, Profile), Hangar + Suffix);
-	TestEqual(TEXT("Outpost uses the same active run ID"), URunSessionSave::ResolveSlot(Outpost, Profile), Outpost + Suffix);
-	TestEqual(TEXT("Independent maps keep their slot"), URunSessionSave::ResolveSlot(Hangar, FString()), Hangar);
-	TestTrue(TEXT("A disabled checkpoint stays disabled"), URunSessionSave::ResolveSlot(FString(), Profile).IsEmpty());
+	TestEqual(TEXT("Hangar uses the active run ID"), URunSessionSave::ResolveSlot(Hangar, Profile, ActiveRunId), Hangar + Suffix);
+	TestEqual(TEXT("Outpost uses the same active run ID"), URunSessionSave::ResolveSlot(Outpost, Profile, ActiveRunId), Outpost + Suffix);
+	TestEqual(TEXT("Independent maps keep their slot"), URunSessionSave::ResolveSlot(Hangar, FString(), ActiveRunId), Hangar);
+	TestTrue(TEXT("A disabled checkpoint stays disabled"), URunSessionSave::ResolveSlot(FString(), Profile, ActiveRunId).IsEmpty());
 
 	++Session->Version;
 	TestTrue(TEXT("Write an unsupported format"), UGameplayStatics::SaveGameToSlot(Session, SessionSlot, 0));
 	TestTrue(TEXT("An unreadable run cannot overwrite the legacy slot"),
-		URunSessionSave::ResolveSlot(Hangar, Profile).IsEmpty());
+		URunSessionSave::ResolveSlot(Hangar, Profile, ActiveRunId).IsEmpty());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRunCheckpointFileTest, "MechaSRPG.Run.UnifiedCheckpoint",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FRunCheckpointFileTest::RunTest(const FString& Parameters)
+{
+	const FGuid RunId = FGuid::NewGuid();
+	const FString File = URunCheckpointSave::GetRunSlot(RunId);
+	const FString BaseSlot = File + TEXT("_Base");
+	const FString OutpostSlot = File + TEXT("_Outpost");
+	ON_SCOPE_EXIT
+	{
+		UGameplayStatics::DeleteGameInSlot(File, 0);
+		UGameplayStatics::DeleteGameInSlot(OutpostSlot, 0);
+	};
+	UOutpostCheckpointSave* Previous = NewObject<UOutpostCheckpointSave>();
+	Previous->SquadVictories = 5;
+	TestTrue(TEXT("Save the previous-format outpost file"), UGameplayStatics::SaveGameToSlot(Previous, OutpostSlot, 0));
+	UBaseConstructionSave* Base = NewObject<UBaseConstructionSave>();
+	Base->ElapsedTicks = 75;
+	TestTrue(TEXT("Save the base section"), URunCheckpointSave::SaveSection(Base, BaseSlot, RunId));
+	TestFalse(TEXT("The base did not create a standalone file"), UGameplayStatics::DoesSaveGameExist(BaseSlot, 0));
+	const UOutpostCheckpointSave* Legacy = Cast<UOutpostCheckpointSave>(URunCheckpointSave::LoadSection(OutpostSlot, RunId));
+	TestTrue(TEXT("A section can still read a previous-format file"), Legacy && Legacy->SquadVictories == 5);
+	Previous->SquadVictories = 6;
+	TestTrue(TEXT("Update the outpost section"), URunCheckpointSave::SaveSection(Previous, OutpostSlot, RunId));
+	const UOutpostCheckpointSave* SavedOutpost = Cast<UOutpostCheckpointSave>(URunCheckpointSave::LoadSection(OutpostSlot, RunId));
+	const UBaseConstructionSave* SavedBase = Cast<UBaseConstructionSave>(URunCheckpointSave::LoadSection(BaseSlot, RunId));
+	TestTrue(TEXT("The new section takes precedence"), SavedOutpost && SavedOutpost->SquadVictories == 6);
+	TestTrue(TEXT("The other section is preserved"), SavedBase && SavedBase->ElapsedTicks == 75);
+	const UOutpostCheckpointSave* Unchanged = Cast<UOutpostCheckpointSave>(UGameplayStatics::LoadGameFromSlot(OutpostSlot, 0));
+	TestTrue(TEXT("The previous file remains unchanged"), Unchanged && Unchanged->SquadVictories == 5);
 	return true;
 }
 #endif
