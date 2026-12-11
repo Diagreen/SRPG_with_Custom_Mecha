@@ -42,14 +42,19 @@ void ACombatTurnTraining::BeginPlay()
 	FGuid ExpeditionRunId;
 	const FString ExpeditionSlot = URunSessionSave::ResolveSlot(ExpeditionCheckpointSlot, RunSessionProfile, ExpeditionRunId);
 	if (const UConveyorCheckpointSave* Saved = Cast<UConveyorCheckpointSave>(
-		URunCheckpointSave::LoadSection(ExpeditionSlot, ExpeditionRunId)); Saved && Saved->bExpeditionDeparted)
+		URunCheckpointSave::LoadSection(ExpeditionSlot, ExpeditionRunId)); Saved
+		&& (Saved->bExpeditionDeparted || !Saved->ExpeditionSettlements.IsEmpty()))
 	{
 		if (IsValid(UnitA))
 		{
 			UnitA->SetActorHiddenInGame(true);
 			UnitA->SetActorEnableCollision(false);
 		}
-		Readout->SetText(FText::FromString(TEXT("Hangar roster away on expedition")));
+		const TCHAR* Status = Saved->bExpeditionDeparted
+			? TEXT("Hangar roster away on expedition")
+			: TEXT("Hangar roster assigned to settlement defense");
+		Readout->SetText(FText::FromString(Status));
+		UE_LOG(LogMechaSRPG, Display, TEXT("%s"), Status);
 		return;
 	}
 	if (IsValid(UnitA))
