@@ -139,22 +139,26 @@ def build_side(side, frames):
             display_name=frame_id, frame=frame_asset, mounts=assembly_mounts,
         ))
         if not allied:
-            organ = next(entry for entry in frame["mounts"] if entry["mount_id"] == "Organ")
-            for organ_id in organ["compatible_parts"]:
-                if organ_id == organ["default_part"]:
-                    continue
-                variant_mounts = [
-                    unreal.AssemblyMount(mount_id=mount, slot=slot,
-                                         part=core if part is None else parts[organ_id if mount == "Weapon" else part])
-                    for mount, slot, _, _, part in sockets
-                ]
-                suffix = organ_id.removeprefix(f"{frame_id}_Organ_")
-                name = f"{frame_id}_{suffix}"
-                data_asset(
-                    f"{directory}/Presets", f"DA_Unit_{name}", "AssemblyDefinition",
-                    display_name=name, frame=frame_asset, mounts=variant_mounts,
-                )
-                variant_count += 1
+            for entry in frame["mounts"]:
+                source_mount = entry["mount_id"]
+                variant_mount, _ = MOUNTS[source_mount]
+                for variant_id in entry["compatible_parts"]:
+                    if variant_id == entry["default_part"]:
+                        continue
+                    variant_mounts = [
+                        unreal.AssemblyMount(
+                            mount_id=mount, slot=slot,
+                            part=parts[variant_id] if mount == variant_mount else core if part is None else parts[part],
+                        )
+                        for mount, slot, _, _, part in sockets
+                    ]
+                    suffix = variant_id.removeprefix(f"{frame_id}_{source_mount}_")
+                    name = f"{frame_id}_{suffix}" if source_mount == "Organ" else f"{frame_id}_{source_mount}_{suffix}"
+                    data_asset(
+                        f"{directory}/Presets", f"DA_Unit_{name}", "AssemblyDefinition",
+                        display_name=name, frame=frame_asset, mounts=variant_mounts,
+                    )
+                    variant_count += 1
 
     unreal.log(f"MODULAR_CATALOG side={side} frames={len(presets)} parts={len(parts) + int(not allied)} "
                f"presets={len(presets) + variant_count}")

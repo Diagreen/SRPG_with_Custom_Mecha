@@ -87,9 +87,16 @@ def build_frame(parent, family, build, traits, materials, position):
             "compatible_parts": part_ids,
         })
 
-    add_mount("Locomotion", (0, 0, height), {"Standard": locomotion})
-    add_mount("Carapace", (0, 0, height + depth), {"Standard": back})
-    add_mount("SensoryHead", (0, front_y, front_z), {"Standard": head})
+    wide_locomotion = Surface()
+    build_locomotion(wide_locomotion, family, width * 1.28, length, height, config["pairs"])
+    plated_back = Surface()
+    build_back(plated_back, family, width, length, height, depth, traits[3] * 1.55)
+    broad_head = Surface()
+    build_head(broad_head, family, width * 1.30, length, height)
+
+    add_mount("Locomotion", (0, 0, height), {"Standard": locomotion, "Wide": wide_locomotion})
+    add_mount("Carapace", (0, 0, height + depth), {"Standard": back, "Plated": plated_back})
+    add_mount("SensoryHead", (0, front_y, front_z), {"Standard": head, "Broad": broad_head})
     organs = {}
     for organ in ORGANS:
         surface = Surface()
@@ -130,7 +137,7 @@ def main():
             assert obj.parent and obj.parent.get("MountId"), obj.name
             assert obj.location.length < 1e-6, obj.name
     part_count = sum(len(mount["compatible_parts"]) for frame in frames for mount in frame["mounts"])
-    assert len(frames) == 18 and part_count == 162
+    assert len(frames) == 18 and part_count == 216
     for screen in bpy.data.screens:
         for area in screen.areas:
             if area.type == "VIEW_3D":
