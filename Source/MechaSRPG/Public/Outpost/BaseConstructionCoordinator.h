@@ -95,6 +95,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Base Clock")
 	void SetClockPaused(bool bPaused);
 
+	void StopClockForRunEnd();
+
 	int32 GetClockRate() const { return ClockRate; }
 	bool IsClockPaused() const { return bClockPaused; }
 	bool HasClockControls() const { return bEnableClockControls; }
@@ -194,6 +196,7 @@ private:
 	FTimerHandle ClockTimer;
 	int32 ClockRate = 1;
 	bool bClockPaused = false;
+	bool bRunClockStopped = false;
 	int64 ElapsedTicks = 0;
 	float NextTickDelay = TickSeconds;
 	bool bAdvancingTick = false;

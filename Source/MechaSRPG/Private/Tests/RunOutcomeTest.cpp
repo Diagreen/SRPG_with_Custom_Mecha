@@ -1,7 +1,15 @@
 #if WITH_DEV_AUTOMATION_TESTS
+#include "Components/TextRenderComponent.h"
+#include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/ScopeExit.h"
 #include "Outpost/BaseConstructionCoordinator.h"
+#include "Outpost/BaseConstructionSave.h"
 #include "Outpost/RunOutcome.h"
+#include "Outpost/RunResultDisplay.h"
+#include "Production/ResourceInventoryComponent.h"
+#include "UObject/UnrealType.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRunOutcomeTest, "MechaSRPG.Run.Outcome",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
@@ -31,6 +39,88 @@ bool FRunOutcomeTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("Missing points for recovered stock prevents resolution"),
 		FRunOutcome::TryResolve(100 * Day, false, Stock, {{Alloy, 2}}, Result));
 	TestEqual(TEXT("A failed resolution preserves the supplied result"), Result.Score, int64(25));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRunResultDisplayTest, "MechaSRPG.Run.ResultSave",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FRunResultDisplayTest::RunTest(const FString& Parameters)
+{
+	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+	if (!TestNotNull(TEXT("Run test world"), World))
+	{
+		return false;
+	}
+	ON_SCOPE_EXIT { World->DestroyWorld(false); };
+	World->InitializeActorsForPlay(FURL());
+
+	ABaseConstructionCoordinator* Clock = World->SpawnActor<ABaseConstructionCoordinator>();
+	AActor* Core = World->SpawnActor<AActor>();
+	if (!TestNotNull(TEXT("Run clock"), Clock) || !TestNotNull(TEXT("Run core"), Core))
+	{
+		return false;
+	}
+	UResourceInventoryComponent* Inventory = NewObject<UResourceInventoryComponent>(Core);
+	Core->AddInstanceComponent(Inventory);
+	Inventory->RegisterComponent();
+	const FName Alloy(TEXT("Alloy"));
+	TestTrue(TEXT("Core carries seven alloy"), Inventory->RestoreStock({{Alloy, 7}}));
+
+	const FString Slot = TEXT("RunResultTest_") + FGuid::NewGuid().ToString(EGuidFormats::Digits);
+	ON_SCOPE_EXIT { UGameplayStatics::DeleteGameInSlot(Slot, 0); };
+	const auto SpawnDisplay = [&]()
+	{
+		ARunResultDisplay* Display = World->SpawnActorDeferred<ARunResultDisplay>(ARunResultDisplay::StaticClass(), FTransform::Identity);
+		const UClass* Type = ARunResultDisplay::StaticClass();
+		FindFProperty<FObjectPropertyBase>(Type, TEXT("Clock"))->SetObjectPropertyValue_InContainer(Display, Clock);
+		FindFProperty<FObjectPropertyBase>(Type, TEXT("Core"))->SetObjectPropertyValue_InContainer(Display, Core);
+		FindFProperty<FStrProperty>(Type, TEXT("ResultSaveSlot"))->SetPropertyValue_InContainer(Display, Slot);
+		FindFProperty<FMapProperty>(Type, TEXT("ScorePerUnit"))
+			->ContainerPtrToValuePtr<TMap<FName, int32>>(Display)->Add(Alloy, 2);
+		Display->FinishSpawning(FTransform::Identity);
+		Display->DispatchBeginPlay();
+		return Display;
+	};
+
+	World->GetTimerManager().Tick(0.0f);
+	Clock->DispatchBeginPlay();
+	UBaseConstructionSave* Construction = NewObject<UBaseConstructionSave>();
+	if (!TestTrue(TEXT("Capture base checkpoint"), Clock->CaptureConstruction(*Construction)))
+	{
+		return false;
+	}
+	Construction->ElapsedTicks = FRunOutcome::DeadlineDays * ABaseConstructionCoordinator::TicksPerDay - 1;
+	TestTrue(TEXT("Restore one tick before the deadline"), Clock->RestoreConstruction(*Construction));
+	ARunResultDisplay* Display = SpawnDisplay();
+	TestFalse(TEXT("Active run has no result file"), UGameplayStatics::DoesSaveGameExist(Slot, 0));
+	const uint64 FirstFrame = GFrameCounter + 1;
+	{
+		TGuardValue<uint64> NextFrame(GFrameCounter, FirstFrame);
+		World->GetTimerManager().Tick(0.0f);
+	}
+	{
+		TGuardValue<uint64> NextFrame(GFrameCounter, FirstFrame + 1);
+		World->GetTimerManager().Tick(ABaseConstructionCoordinator::TickSeconds + 0.01f);
+	}
+	const URunResultSave* Saved = Cast<URunResultSave>(UGameplayStatics::LoadGameFromSlot(Slot, 0));
+	if (!TestNotNull(TEXT("The deadline wrote a separate result save"), Saved))
+	{
+		return false;
+	}
+	TestTrue(TEXT("The result pauses the base clock"), Clock->IsClockPaused());
+	Clock->SetClockPaused(false);
+	TestTrue(TEXT("An ended run cannot resume its clock"), Clock->IsClockPaused());
+	TestEqual(TEXT("The saved result records day 100"), Saved->CompletedDays, int64(100));
+	TestEqual(TEXT("The saved score uses core stock"), Saved->Score, int64(14));
+	TestFalse(TEXT("An already finished run cannot be resolved as a loss"), Display->ReportCoreLoss());
+	Display->Destroy();
+
+	TestTrue(TEXT("Change the core stock before reopening the results"), Inventory->RestoreStock({{Alloy, 1}}));
+	const ARunResultDisplay* Reopened = SpawnDisplay();
+	const UTextRenderComponent* Label = Reopened->FindComponentByClass<UTextRenderComponent>();
+	TestTrue(TEXT("Reopening shows the persisted outcome and score"),
+		Label && Label->Text.ToString().Contains(TEXT("Score 14")));
 	return true;
 }
 #endif
