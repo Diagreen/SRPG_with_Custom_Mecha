@@ -26,6 +26,8 @@
 namespace
 {
 	const TArray<FKey> AllyCommandKeys = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five};
+	constexpr int32 ExpeditionEncounterUnitLimit = 30;
+	constexpr double ExpeditionCarrierMovementScale = 0.35;
 	const FName CombatSliceWeaponMount(TEXT("Weapon"));
 	const FName BodyMount(TEXT("Body"));
 	const FName SensorMount(TEXT("Head"));
@@ -69,6 +71,11 @@ void ACombatSlice::BeginPlay()
 			}
 		}
 	}
+	if (IsValid(ExpeditionCarrier) && !Allies.Contains(ExpeditionCarrier) && !Enemies.Contains(ExpeditionCarrier)
+		&& Allies.Num() + Enemies.Num() < ExpeditionEncounterUnitLimit)
+	{
+		Allies.Add(ExpeditionCarrier);
+	}
 	EncounterTurnLimit = M1EncounterRules::TurnLimit(Enemies.FilterByPredicate([](const ACombatUnit* Unit)
 	{
 		return IsValid(Unit) && !Unit->IsCombatDisabled();
@@ -88,6 +95,10 @@ void ACombatSlice::BeginPlay()
 			InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ACombatSlice::MoveSelectedAlly);
 			InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ACombatSlice::SelectNextEnemy);
 			InputComponent->BindKey(EKeys::F, IE_Pressed, this, &ACombatSlice::FireSelectedAlly);
+			if (IsValid(ExpeditionCarrier) && Allies.Contains(ExpeditionCarrier))
+			{
+				InputComponent->BindKey(EKeys::Six, IE_Pressed, this, &ACombatSlice::IssueAllyCommand);
+			}
 			for (const FKey& Key : AllyCommandKeys)
 			{
 				InputComponent->BindKey(Key, IE_Pressed, this, &ACombatSlice::IssueAllyCommand);
@@ -259,6 +270,10 @@ void ACombatSlice::IssueAllyCommand(FKey Key)
 {
 	const int32 Index = AllyCommandKeys.IndexOfByKey(Key);
 	ACombatUnit* Unit = Allies.IsValidIndex(Index) ? Allies[Index].Get() : nullptr;
+	if (Key == EKeys::Six && IsValid(ExpeditionCarrier) && Allies.Contains(ExpeditionCarrier))
+	{
+		Unit = ExpeditionCarrier.Get();
+	}
 	if (!IsValid(Unit) || Unit->IsCombatDisabled())
 	{
 		return;
@@ -268,7 +283,8 @@ void ACombatSlice::IssueAllyCommand(FKey Key)
 	{
 		StopMovement();
 		SelectedAlly = Unit;
-		MovementRemainingCm = BaseMovementCm * Turns.GetCommandedMovementMultiplier(UnitId);
+		const double MovementScale = Unit == ExpeditionCarrier ? ExpeditionCarrierMovementScale : 1.0;
+		MovementRemainingCm = BaseMovementCm * MovementScale * Turns.GetCommandedMovementMultiplier(UnitId);
 		ShowPhase();
 		UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice command=%s movementMultiplier=%.2f"),
 			*UnitId.ToString(), Turns.GetCommandedMovementMultiplier(UnitId));
@@ -316,7 +332,9 @@ void ACombatSlice::Tick(float DeltaSeconds)
 
 	const FVector Start = Unit->GetActorLocation();
 	const FVector Delta = MoveDestination - Start;
-	const double Distance = FMath::Min3(Delta.Size(), MovementRemainingCm, MovementSpeedCmPerSecond * static_cast<double>(DeltaSeconds));
+	const double MovementScale = Unit == ExpeditionCarrier ? ExpeditionCarrierMovementScale : 1.0;
+	const double Speed = MovementSpeedCmPerSecond * MovementScale;
+	const double Distance = FMath::Min3(Delta.Size(), MovementRemainingCm, Speed * static_cast<double>(DeltaSeconds));
 	const FVector Next = Start + Delta.GetSafeNormal() * Distance;
 	FHitResult Hit;
 	FCollisionQueryParams Query(SCENE_QUERY_STAT(CombatSliceMove), false, Unit);
@@ -521,7 +539,8 @@ void ACombatSlice::RunNextAutomaticUnit()
 	const bool bCanFire = FindAutomaticTarget(*Unit, true) != nullptr;
 	const FVector Start = Unit->GetActorLocation();
 	const FVector ToTarget = Target ? Target->GetActorLocation() - Start : FVector::ZeroVector;
-	const FM1CommandContext Context{Target != nullptr, bCanFire, Target && ToTarget.Size2D() < BaseMovementCm * 0.33,
+	const double MoveBudget = BaseMovementCm * (Unit == ExpeditionCarrier ? ExpeditionCarrierMovementScale : 1.0);
+	const FM1CommandContext Context{Target != nullptr, bCanFire, Target && ToTarget.Size2D() < MoveBudget * 0.33,
 		Commands && Commands->bHasDestination};
 	const EM1CommandAction Action = Commands ? Commands->Choose(Context) : EM1CommandAction::Wait;
 	UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice automatic unit=%s chunk=%d"), *Unit->GetName(), static_cast<int32>(Action));
@@ -546,14 +565,14 @@ void ACombatSlice::RunNextAutomaticUnit()
 		bApproachingForShot = true;
 		break;
 	case EM1CommandAction::WithdrawAndFire:
-		MoveDestination = Start - ToTarget.GetSafeNormal2D() * (BaseMovementCm * 0.5);
+		MoveDestination = Start - ToTarget.GetSafeNormal2D() * (MoveBudget * 0.5);
 		break;
 	case EM1CommandAction::MoveToPointAndFire:
 		MoveDestination = Commands->Destination;
 		MoveDestination.Z = Start.Z;
 		break;
 	}
-	MovementRemainingCm = BaseMovementCm;
+	MovementRemainingCm = MoveBudget;
 	MovementReactionCounts.Reset();
 	ObservingMovers.Reset();
 	SetActorTickEnabled(true);
@@ -691,7 +710,9 @@ void ACombatSlice::ShowPhase()
 	switch (Phase)
 	{
 	case EFactionTurnPhase::AllyCommand:
-		Description = TEXT("Ally [1-5 command | click move | Tab target | F fire | Enter end]");
+		Description = IsValid(ExpeditionCarrier) && Allies.Contains(ExpeditionCarrier)
+			? TEXT("Ally [1-5 command | 6 carrier | click move | Tab target | F fire | Enter end]")
+			: TEXT("Ally [1-5 command | click move | Tab target | F fire | Enter end]");
 		break;
 	case EFactionTurnPhase::AllyAutomatic:
 		Description = TEXT("Ally automatic");
