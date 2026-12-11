@@ -1,11 +1,17 @@
 #include "Combat/CombatTurnTraining.h"
+#include "Algo/AnyOf.h"
 #include "Assembly/AssemblyDefinition.h"
 #include "Assembly/AssemblyLoadoutSave.h"
+#include "Assembly/HangarSortie.h"
+#include "Assembly/UnitFrameDefinition.h"
 #include "Assembly/WeaponPartDefinition.h"
+#include "AssetRegistry/AssetData.h"
 #include "Combat/DestructibleCover.h"
 #include "Components/InputComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Curves/CurveFloat.h"
+#include "Engine/AssetManager.h"
+#include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
@@ -50,8 +56,16 @@ void ACombatTurnTraining::BeginPlay()
 				Inventory->OnStockChanged.AddUObject(this, &ACombatTurnTraining::RefreshFabricatedPartReadout);
 			}
 		}
+		DiscoverTrainingParts();
 		CycleTrainingAssembly(1);
-		RestoreTrainingAssembly();
+		if (HangarCombatLevel.IsNull())
+		{
+			RestoreTrainingAssembly();
+		}
+		else
+		{
+			InitializeHangarRoster();
+		}
 	}
 	UpdateReadout();
 	ScheduleOpponentAction();
@@ -75,6 +89,11 @@ void ACombatTurnTraining::BeginPlay()
 		}
 		InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ACombatTurnTraining::FinishPlayerTurn);
 		InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ACombatTurnTraining::ReserveReaction);
+		if (!HangarCombatLevel.IsNull())
+		{
+			InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ACombatTurnTraining::CycleHangarMember);
+			InputComponent->BindKey(EKeys::P, IE_Pressed, this, &ACombatTurnTraining::CycleHangarPilot);
+		}
 		if (bAllowOpponentTacticsSelection)
 		{
 			InputComponent->BindKey(EKeys::L, IE_Pressed, this, &ACombatTurnTraining::ToggleOpponentTacticsFromInput);
@@ -105,6 +124,57 @@ bool ACombatTurnTraining::ShouldStartCombatOnBeginPlay() const
 	return PlayerAssemblies.IsEmpty();
 }
 
+void ACombatTurnTraining::DiscoverTrainingParts()
+{
+	TArray<const UUnitFrameDefinition*> Frames;
+	for (const UAssemblyDefinition* Preset : PlayerAssemblies)
+	{
+		if (IsValid(Preset) && IsValid(Preset->Frame))
+		{
+			Frames.AddUnique(Preset->Frame);
+		}
+	}
+	if (Frames.IsEmpty())
+	{
+		return;
+	}
+
+	TSet<FName> KnownPartIds;
+	for (const UPartDefinition* Part : AvailableTrainingParts)
+	{
+		if (IsValid(Part))
+		{
+			KnownPartIds.Add(Part->PartId);
+		}
+	}
+	TArray<FAssetData> Assets;
+	UAssetManager::Get().GetPrimaryAssetDataList(FPrimaryAssetType(TEXT("Part")), Assets);
+	Assets.Sort([](const FAssetData& Left, const FAssetData& Right)
+	{
+		return Left.PackageName.LexicalLess(Right.PackageName);
+	});
+	for (const FAssetData& Asset : Assets)
+	{
+		const FName PartId = Asset.GetPrimaryAssetId().PrimaryAssetName;
+		if (PartId.IsNone() || KnownPartIds.Contains(PartId))
+		{
+			continue;
+		}
+		UPartDefinition* Part = Cast<UPartDefinition>(Asset.GetAsset());
+		if (IsValid(Part) && Part->MaxHealth > 0 && Algo::AnyOf(Frames, [Part](const UUnitFrameDefinition* Frame)
+		{
+			return Frame->Mounts.ContainsByPredicate([Part](const FUnitFrameMount& Mount)
+			{
+				return Part->Slot == Mount.Slot && Part->CompatibleInterfaces.Contains(Mount.InterfaceId);
+			});
+		}))
+		{
+			AvailableTrainingParts.Add(Part);
+			KnownPartIds.Add(PartId);
+		}
+	}
+}
+
 bool ACombatTurnTraining::TrySelectTrainingAssembly(int32 Index)
 {
 	if (!bSelectingAssembly || !IsValid(UnitA) || !PlayerAssemblies.IsValidIndex(Index))
@@ -117,8 +187,15 @@ bool ACombatTurnTraining::TrySelectTrainingAssembly(int32 Index)
 		UpdateReadout(TEXT("Required parts unavailable"));
 		return false;
 	}
+	if (const FString Issue = GetHangarStockIssue(Assembly); !Issue.IsEmpty())
+	{
+		UpdateReadout(*Issue);
+		return false;
+	}
 	if (!UnitA->TryEquipAssembly(Assembly))
 	{
+		const FString Issue = Assembly->DescribeMountIssue();
+		UpdateReadout(Issue.IsEmpty() ? TEXT("Loadout cannot be equipped") : *Issue);
 		return false;
 	}
 	SelectedAssemblyIndex = Index;
@@ -154,8 +231,14 @@ bool ACombatTurnTraining::TrySelectTrainingPart(FName MountId, UPartDefinition* 
 	{
 		return Mount.MountId == MountId;
 	});
-	if (MountIndex == INDEX_NONE || SelectedAssembly->Mounts[MountIndex].Slot != Part->Slot)
+	if (MountIndex == INDEX_NONE)
 	{
+		UpdateReadout(*FString::Printf(TEXT("Unknown mount: %s"), *MountId.ToString()));
+		return false;
+	}
+	if (SelectedAssembly->Mounts[MountIndex].Slot != Part->Slot)
+	{
+		UpdateReadout(*FString::Printf(TEXT("Part has the wrong slot type: %s"), *MountId.ToString()));
 		return false;
 	}
 
@@ -169,8 +252,15 @@ bool ACombatTurnTraining::TrySelectTrainingPart(FName MountId, UPartDefinition* 
 		UpdateReadout(TEXT("Produce more matching parts first"));
 		return false;
 	}
+	if (const FString Issue = GetHangarStockIssue(Draft); !Issue.IsEmpty())
+	{
+		UpdateReadout(*Issue);
+		return false;
+	}
 	if (!UnitA->TryEquipAssembly(Draft))
 	{
+		const FString Issue = Draft->DescribeMountIssue();
+		UpdateReadout(Issue.IsEmpty() ? TEXT("Loadout cannot be equipped") : *Issue);
 		return false;
 	}
 
@@ -199,13 +289,20 @@ void ACombatTurnTraining::CycleTrainingPart(int32 Direction)
 	}
 
 	const FAssemblyMount& Mount = SelectedAssembly->Mounts[SelectedMountIndex];
+	const UUnitFrameDefinition* Frame = SelectedAssembly->Frame.Get();
+	const FUnitFrameMount* FrameMount = Frame ? Frame->Mounts.FindByPredicate([&Mount](const FUnitFrameMount& Entry)
+	{
+		return Entry.MountId == Mount.MountId;
+	}) : nullptr;
 	int32 Index = AvailableTrainingParts.IndexOfByKey(Mount.Part);
 	const int32 Count = AvailableTrainingParts.Num();
 	for (int32 Checked = 0; Checked < Count; ++Checked)
 	{
 		Index = Index == INDEX_NONE ? (Direction > 0 ? 0 : Count - 1) : (Index + Direction + Count) % Count;
 		UPartDefinition* Part = AvailableTrainingParts[Index].Get();
-		if (Part != Mount.Part && TrySelectTrainingPart(Mount.MountId, Part))
+		if (IsValid(Part) && Part != Mount.Part && Part->Slot == Mount.Slot
+			&& (!Frame || (FrameMount && Part->CompatibleInterfaces.Contains(FrameMount->InterfaceId)))
+			&& TrySelectTrainingPart(Mount.MountId, Part))
 		{
 			return;
 		}
@@ -222,6 +319,24 @@ bool ACombatTurnTraining::TryBeginTrainingCombat()
 	{
 		UpdateReadout(TEXT("Required parts unavailable"));
 		return false;
+	}
+	if (!HangarCombatLevel.IsNull())
+	{
+		if (const FString Issue = GetHangarStockIssue(); !Issue.IsEmpty())
+		{
+			UpdateReadout(*Issue);
+			return false;
+		}
+		UGameInstance* Instance = GetGameInstance();
+		UHangarSortie* Sortie = Instance ? Instance->GetSubsystem<UHangarSortie>() : nullptr;
+		if (!Sortie || !SaveHangarRoster() || !Sortie->Queue(*GetWorld(), HangarCombatLevel, HangarRoster))
+		{
+			UpdateReadout(TEXT("Could not prepare hangar sortie"));
+			return false;
+		}
+		bSelectingAssembly = false;
+		UGameplayStatics::OpenLevelBySoftObjectPtr(this, HangarCombatLevel);
+		return true;
 	}
 	if (IsDevelopedRegionPilotAvailable() && (!IsValid(UnitA) || !UnitA->TryAssignPilot(DevelopedRegionPilot)))
 	{
@@ -351,6 +466,208 @@ void ACombatTurnTraining::RefreshFabricatedPartReadout()
 	}
 }
 
+void ACombatTurnTraining::InitializeHangarRoster()
+{
+	if (PlayerAssemblies.Num() < UHangarSortie::MemberCount || HangarPilots.Num() < UHangarSortie::MemberCount)
+	{
+		return;
+	}
+	TSet<UPilotDefinition*> Pilots;
+	for (int32 Index = 0; Index < UHangarSortie::MemberCount; ++Index)
+	{
+		UAssemblyDefinition* Assembly = PlayerAssemblies[Index].Get();
+		UPilotDefinition* Pilot = HangarPilots[Index].Get();
+		if (!IsValid(Assembly) || !IsValid(Pilot) || Pilots.Contains(Pilot))
+		{
+			HangarRoster.Reset();
+			return;
+		}
+		Pilots.Add(Pilot);
+		HangarRoster.Add({Assembly, Pilot, Index});
+	}
+	if (IsValid(SelectedAssembly))
+	{
+		StoreHangarSelection();
+	}
+
+	const USaveGame* Saved = UGameplayStatics::DoesSaveGameExist(LoadoutSaveSlot, 0)
+		? UGameplayStatics::LoadGameFromSlot(LoadoutSaveSlot, 0) : nullptr;
+	if (const UHangarRosterSave* RosterSave = Cast<UHangarRosterSave>(Saved);
+		RosterSave && RosterSave->Members.Num() == HangarRoster.Num())
+	{
+		TArray<FHangarMember> Restored;
+		Pilots.Reset();
+		for (const FHangarSavedMember& SavedMember : RosterSave->Members)
+		{
+			UPilotDefinition* Pilot = SavedMember.Pilot.LoadSynchronous();
+			const UAssemblyLoadoutSave* Loadout = Cast<UAssemblyLoadoutSave>(UGameplayStatics::LoadGameFromMemory(SavedMember.Loadout));
+			if (!Loadout || !IsValid(Pilot) || !HangarPilots.Contains(Pilot) || Pilots.Contains(Pilot))
+			{
+				break;
+			}
+			const int32 PresetIndex = PlayerAssemblies.IndexOfByPredicate([Loadout](const UAssemblyDefinition* Preset)
+			{
+				return IsValid(Preset) && Loadout->MatchesPreset(*Preset);
+			});
+			UAssemblyDefinition* Assembly = PlayerAssemblies.IsValidIndex(PresetIndex)
+				? Loadout->BuildAssembly(*PlayerAssemblies[PresetIndex], AvailableTrainingParts, this) : nullptr;
+			if (!IsValid(Assembly) || !HasFabricatedParts(*Assembly))
+			{
+				break;
+			}
+			Pilots.Add(Pilot);
+			Restored.Add({Assembly, Pilot, PresetIndex});
+		}
+		if (Restored.Num() == HangarRoster.Num())
+		{
+			HangarRoster = MoveTemp(Restored);
+		}
+	}
+	else if (const UAssemblyLoadoutSave* LegacySave = Cast<UAssemblyLoadoutSave>(Saved))
+	{
+		if (TryRestoreTrainingLoadout(*LegacySave))
+		{
+			StoreHangarSelection();
+		}
+	}
+
+	const FHangarMember& Lead = HangarRoster[0];
+	if (IsValid(UnitA) && UnitA->TryEquipAssembly(Lead.Assembly))
+	{
+		SelectedAssembly = Lead.Assembly;
+		SelectedAssemblyIndex = Lead.PresetIndex;
+	}
+}
+
+void ACombatTurnTraining::StoreHangarSelection()
+{
+	FHangarMember& Member = HangarRoster[SelectedHangarMember];
+	Member.Assembly = SelectedAssembly;
+	Member.PresetIndex = SelectedAssemblyIndex;
+}
+
+void ACombatTurnTraining::CycleHangarMember()
+{
+	if (!bSelectingAssembly || HangarRoster.IsEmpty() || !IsValid(UnitA))
+	{
+		return;
+	}
+	StoreHangarSelection();
+	const int32 Next = (SelectedHangarMember + 1) % HangarRoster.Num();
+	const FHangarMember& Member = HangarRoster[Next];
+	if (UnitA->TryEquipAssembly(Member.Assembly))
+	{
+		SelectedHangarMember = Next;
+		SelectedAssembly = Member.Assembly;
+		SelectedAssemblyIndex = Member.PresetIndex;
+		SelectedMountIndex = 0;
+		UpdateReadout();
+	}
+}
+
+void ACombatTurnTraining::CycleHangarPilot()
+{
+	if (!bSelectingAssembly || HangarRoster.IsEmpty())
+	{
+		return;
+	}
+	FHangarMember& Selected = HangarRoster[SelectedHangarMember];
+	const int32 Current = HangarPilots.IndexOfByKey(Selected.Pilot);
+	UPilotDefinition* Next = HangarPilots[(Current + 1) % HangarPilots.Num()].Get();
+	if (!IsValid(Next))
+	{
+		return;
+	}
+	for (FHangarMember& Member : HangarRoster)
+	{
+		if (Member.Pilot == Next)
+		{
+			Member.Pilot = Selected.Pilot;
+			break;
+		}
+	}
+	Selected.Pilot = Next;
+	UpdateReadout();
+}
+
+FString ACombatTurnTraining::GetHangarStockIssue(const UAssemblyDefinition* Replacement) const
+{
+	if (HangarRoster.IsEmpty() || (HangarPartStock.IsEmpty() && FabricatedPartIds.IsEmpty()))
+	{
+		return {};
+	}
+
+	const auto CountParts = [this](const UAssemblyDefinition* Active)
+	{
+		TMap<FName, int32> Counts;
+		for (int32 Index = 0; Index < HangarRoster.Num(); ++Index)
+		{
+			const UAssemblyDefinition* Assembly = Index == SelectedHangarMember ? Active : HangarRoster[Index].Assembly.Get();
+			if (IsValid(Assembly))
+			{
+				for (const FAssemblyMount& Mount : Assembly->Mounts)
+				{
+					if (IsValid(Mount.Part))
+					{
+						++Counts.FindOrAdd(Mount.Part->PartId);
+					}
+				}
+			}
+		}
+		return Counts;
+	};
+
+	const TMap<FName, int32> Current = CountParts(SelectedAssembly.Get());
+	const TMap<FName, int32> Proposed = Replacement ? CountParts(Replacement) : Current;
+	TArray<FName> PartIds;
+	Proposed.GetKeys(PartIds);
+	PartIds.Sort(FNameLexicalLess());
+	const UResourceInventoryComponent* Inventory = ObservedPartsStock.Get();
+	for (FName PartId : PartIds)
+	{
+		const int32* Stock = HangarPartStock.Find(PartId);
+		int32 Available = Stock ? FMath::Max(0, *Stock) : MAX_int32;
+		if (FabricatedPartIds.Contains(PartId))
+		{
+			Available = FMath::Min(Available, Inventory ? Inventory->GetStock(PartId) : 0);
+		}
+		const int32 Count = Proposed.FindChecked(PartId);
+		// A previously saved roster can be repaired even if the available stock has since decreased.
+		if (Count > Available && (!Replacement || Count > Current.FindRef(PartId)))
+		{
+			return FString::Printf(TEXT("Squad stock: %s requires %d, available %d"), *PartId.ToString(), Count, Available);
+		}
+	}
+	return {};
+}
+
+bool ACombatTurnTraining::SaveHangarRoster()
+{
+	if (HangarRoster.Num() != UHangarSortie::MemberCount || LoadoutSaveSlot.IsEmpty())
+	{
+		return false;
+	}
+	StoreHangarSelection();
+	UHangarRosterSave* Save = NewObject<UHangarRosterSave>();
+	for (const FHangarMember& Member : HangarRoster)
+	{
+		if (!IsValid(Member.Assembly) || !IsValid(Member.Pilot) || !PlayerAssemblies.IsValidIndex(Member.PresetIndex)
+			|| !HasFabricatedParts(*Member.Assembly))
+		{
+			return false;
+		}
+		UAssemblyLoadoutSave* Loadout = NewObject<UAssemblyLoadoutSave>();
+		FHangarSavedMember& SavedMember = Save->Members.AddDefaulted_GetRef();
+		SavedMember.Pilot = Member.Pilot.Get();
+		if (!Loadout->Capture(*PlayerAssemblies[Member.PresetIndex], *Member.Assembly)
+			|| !UGameplayStatics::SaveGameToMemory(Loadout, SavedMember.Loadout))
+		{
+			return false;
+		}
+	}
+	return UGameplayStatics::SaveGameToSlot(Save, LoadoutSaveSlot, 0);
+}
+
 void ACombatTurnTraining::RestoreTrainingAssembly()
 {
 	if (LoadoutSaveSlot.IsEmpty() || !IsValid(UnitA) || !UGameplayStatics::DoesSaveGameExist(LoadoutSaveSlot, 0))
@@ -403,17 +720,19 @@ bool ACombatTurnTraining::CaptureTrainingLoadout(UAssemblyLoadoutSave& Save) con
 	return IsValid(Preset) && IsValid(SelectedAssembly) && Save.Capture(*Preset, *SelectedAssembly);
 }
 
-void ACombatTurnTraining::SaveTrainingAssembly() const
+bool ACombatTurnTraining::SaveTrainingAssembly() const
 {
 	if (LoadoutSaveSlot.IsEmpty() || !SelectedAssembly || !PlayerAssemblies.IsValidIndex(SelectedAssemblyIndex))
 	{
-		return;
+		return false;
 	}
 	UAssemblyLoadoutSave* Save = NewObject<UAssemblyLoadoutSave>();
 	if (!CaptureTrainingLoadout(*Save) || !UGameplayStatics::SaveGameToSlot(Save, LoadoutSaveSlot, 0))
 	{
 		UE_LOG(LogMechaSRPG, Warning, TEXT("Could not save training loadout '%s'."), *LoadoutSaveSlot);
+		return false;
 	}
+	return true;
 }
 
 void ACombatTurnTraining::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -769,6 +1088,25 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 		const FString Name = Choice
 			? (Choice->DisplayName.IsEmpty() ? Choice->GetName() : Choice->DisplayName.ToString())
 			: TEXT("No valid loadout");
+		FString AssemblyStats;
+		FAssemblyPreviewStats Preview;
+		if (!HangarCombatLevel.IsNull() && Choice && Choice->TryBuildPreviewStats(Preview))
+		{
+			AssemblyStats = FString::Printf(TEXT("\nPart HP total: %lld"), Preview.TotalPartHealth);
+			if (Preview.Sensor)
+			{
+				AssemblyStats += FString::Printf(TEXT(" | Sensor: %.1f m"), Preview.Sensor->M1SensorRangeCm / 100.0f);
+			}
+			AssemblyStats += Preview.MissingMassCount == 0
+				? FString::Printf(TEXT("\nMass: %.1f kg"), Preview.MassKg)
+				: FString::Printf(TEXT("\nMass: incomplete (%d missing)"), Preview.MissingMassCount);
+			if (const UWeaponPartDefinition* Weapon = Preview.Weapon)
+			{
+				AssemblyStats += FString::Printf(TEXT("\nWeapon: %d damage | %.1f m | %d shots/turn | %d ammo"),
+					Weapon->AttackStats.Damage, Weapon->AttackStats.Range / 100.0f,
+					Weapon->M1ShotsPerTurn, Weapon->M1AmmoCapacity);
+			}
+		}
 		FString MountText;
 		if (Choice && Choice->Mounts.IsValidIndex(SelectedMountIndex))
 		{
@@ -777,7 +1115,7 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 			{
 				MountText = FString::Printf(TEXT("\n%s: %s (%d HP)"),
 					*Mount.MountId.ToString(), *Mount.Part->PartId.ToString(), Mount.Part->MaxHealth);
-				if (const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Mount.Part))
+				if (const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Mount.Part); Weapon && HangarCombatLevel.IsNull())
 				{
 					const FWeaponAttackStats& Stats = Weapon->AttackStats;
 					MountText += FString::Printf(TEXT("\n%d AP | %d damage | %.1f m"),
@@ -788,6 +1126,12 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 		const bool bCustomized = Choice && PlayerAssemblies.IsValidIndex(SelectedAssemblyIndex)
 			&& Choice != PlayerAssemblies[SelectedAssemblyIndex].Get();
 		FString Supply;
+		if (HangarRoster.IsValidIndex(SelectedHangarMember))
+		{
+			const UPilotDefinition* Pilot = HangarRoster[SelectedHangarMember].Pilot;
+			Supply += FString::Printf(TEXT("\n[Tab] Unit %d/%d  [P] Pilot: %s"), SelectedHangarMember + 1,
+				HangarRoster.Num(), *Pilot->DisplayName.ToString());
+		}
 		if (const UResourceInventoryComponent* Inventory = ObservedPartsStock.Get())
 		{
 			for (FName PartId : FabricatedPartIds)
@@ -820,8 +1164,8 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 				IsDevelopedRegionPilotAvailable() ? TEXT("ready for deployment") : TEXT("requires region development"));
 		}
 		Readout->SetText(FText::FromString(FString::Printf(
-			TEXT("Loadout: %s%s%s\n[Left/Right] Preset  [Up/Down] Slot\n[, / .] Part  [Enter] Deploy%s"),
-			*Name, bCustomized ? TEXT(" (custom)") : TEXT(""), *MountText, *Supply)));
+			TEXT("Loadout: %s%s%s%s\n[Left/Right] Preset  [Up/Down] Slot\n[, / .] Part  [Enter] Deploy%s"),
+			*Name, bCustomized ? TEXT(" (custom)") : TEXT(""), *MountText, *AssemblyStats, *Supply)));
 		return;
 	}
 	if (Winner)

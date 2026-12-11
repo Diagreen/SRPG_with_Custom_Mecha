@@ -1,6 +1,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Assembly/AssemblyDefinition.h"
 #include "Assembly/AssemblyLoadoutSave.h"
+#include "Assembly/UnitFrameDefinition.h"
+#include "Assembly/WeaponPartDefinition.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/AutomationTest.h"
@@ -34,6 +36,7 @@ bool FAssemblyDefinitionTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Build creates distinct left and right mounts"), Health.Num(), 2);
 	Assembly->Mounts[1].MountId = TEXT("Arm_Left");
 	TestFalse(TEXT("Duplicate mount IDs are invalid"), Assembly->TryBuildStartingHealth(Health));
+	TestEqual(TEXT("Duplicate reason identifies the mount"), Assembly->DescribeMountIssue(), FString(TEXT("Duplicate part mount: Arm_Left")));
 	TestEqual(TEXT("Invalid build leaves the old result intact"), Health.FindRef(TEXT("Arm_Right")), 35);
 	Assembly->Mounts[1] = Right;
 	Assembly->Mounts[1].Slot = EPartSlot::Body;
@@ -130,4 +133,81 @@ bool FAssemblyDefinitionTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Hull and propulsion use the same compatible mount rules"), VesselPlan->HasValidAssembly());
 	return true;
 }
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAssemblyPreviewStatsTest, "MechaSRPG.Assembly.Definition.PreviewStats",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FAssemblyPreviewStatsTest::RunTest(const FString& Parameters)
+{
+	UAssemblyDefinition* Assembly = NewObject<UAssemblyDefinition>();
+	UPartDefinition* Arm = NewObject<UPartDefinition>(Assembly);
+	Arm->PartId = TEXT("Arm");
+	Arm->MassKg = 100.0f;
+	Arm->Slot = EPartSlot::Arm;
+	Arm->MaxHealth = 25;
+	UPartDefinition* Head = NewObject<UPartDefinition>(Assembly);
+	Head->PartId = TEXT("Head");
+	Head->Slot = EPartSlot::Head;
+	Head->MaxHealth = 30;
+	Head->MassKg = 75.0f;
+	Head->M1SensorRangeCm = 720.0f;
+	UWeaponPartDefinition* Weapon = NewObject<UWeaponPartDefinition>(Assembly);
+	Weapon->PartId = TEXT("Weapon");
+	Weapon->MaxHealth = 20;
+	Weapon->MassKg = 150.0f;
+	Weapon->AttackStats.Damage = 12;
+	Assembly->Mounts = {
+		{TEXT("Arm_Left"), EPartSlot::Arm, Arm}, {TEXT("Arm_Right"), EPartSlot::Arm, Arm},
+		{TEXT("Head"), EPartSlot::Head, Head}, {TEXT("Weapon"), EPartSlot::Weapon, Weapon}
+	};
+	UUnitFrameDefinition* Frame = NewObject<UUnitFrameDefinition>(Assembly);
+	Frame->FrameId = TEXT("PreviewFrame");
+	Frame->MassKg = 1000.0f;
+	const FName InterfaceId(TEXT("PreviewMount"));
+	for (FAssemblyMount& Mount : Assembly->Mounts)
+	{
+		Mount.Part->CompatibleInterfaces.AddUnique(InterfaceId);
+		FUnitFrameMount& FrameMount = Frame->Mounts.AddDefaulted_GetRef();
+		FrameMount.MountId = Mount.MountId;
+		FrameMount.Slot = Mount.Slot;
+		FrameMount.InterfaceId = InterfaceId;
+	}
+	Assembly->Frame = Frame;
+	FAssemblyPreviewStats Stats;
+	if (!TestTrue(TEXT("Valid loadout has a preview"), Assembly->TryBuildPreviewStats(Stats)))
+	{
+		return false;
+	}
+	TestEqual(TEXT("Both copies of the arm count toward total HP"), Stats.TotalPartHealth, int64(100));
+	TestTrue(TEXT("Preview reads the equipped sensor"), Stats.Sensor == Head);
+	TestTrue(TEXT("Preview reads the equipped weapon"), Stats.Weapon == Weapon);
+	TestEqual(TEXT("Frame plus all mounted copies count toward total mass"), Stats.MassKg, 1425.0);
+	TestEqual(TEXT("Every mass value is present"), Stats.MissingMassCount, 0);
+
+	UPartDefinition* Replacement = DuplicateObject<UPartDefinition>(Head, Assembly);
+	Replacement->PartId = TEXT("LongRangeHead");
+	Replacement->MaxHealth = 77;
+	Replacement->MassKg = 125.0f;
+	Replacement->M1SensorRangeCm = 960.0f;
+	Assembly->Mounts[2].Part = Replacement;
+	TestTrue(TEXT("Replacing a sensor recomputes the preview"), Assembly->TryBuildPreviewStats(Stats));
+	TestEqual(TEXT("Only the changed part's HP affects the total"), Stats.TotalPartHealth, int64(147));
+	TestTrue(TEXT("Preview uses the replacement sensor"), Stats.Sensor == Replacement);
+	Replacement->CompatibleInterfaces.Reset();
+	TestEqual(TEXT("A mismatched interface identifies the mount"), Assembly->DescribeMountIssue(),
+		FString(TEXT("Part is incompatible with the frame interface: Head")));
+	Replacement->CompatibleInterfaces.Add(InterfaceId);
+	const FAssemblyMount SavedWeapon = Assembly->Mounts.Pop();
+	TestEqual(TEXT("Missing required mount is reported by name"), Assembly->DescribeMountIssue(),
+		FString(TEXT("Missing required mount: Weapon")));
+	Assembly->Mounts.Add(SavedWeapon);
+	TestEqual(TEXT("Changing one part changes total mass"), Stats.MassKg, 1475.0);
+	Replacement->MassKg = 0.0f;
+	TestTrue(TEXT("Older assemblies with unknown mass still preview"), Assembly->TryBuildPreviewStats(Stats));
+	TestEqual(TEXT("Unknown mass is reported separately"), Stats.MissingMassCount, 1);
+	Assembly->Mounts[2].Part = Arm;
+	TestFalse(TEXT("An incompatible part cannot produce a preview"), Assembly->TryBuildPreviewStats(Stats));
+	TestEqual(TEXT("A rejected preview preserves the prior total"), Stats.TotalPartHealth, int64(147));
+	return true;
+}
+
 #endif

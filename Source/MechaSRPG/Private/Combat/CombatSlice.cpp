@@ -1,5 +1,7 @@
 #include "Combat/CombatSlice.h"
 
+#include "Assembly/AssemblyDefinition.h"
+#include "Assembly/HangarSortie.h"
 #include "Assembly/WeaponPartDefinition.h"
 #include "Combat/M1Ballistics.h"
 #include "Combat/M1EncounterRules.h"
@@ -7,6 +9,7 @@
 #include "Components/InputComponent.h"
 #include "Components/LineBatchComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "Engine/GameViewportClient.h"
 #include "Styling/CoreStyle.h"
@@ -15,8 +18,10 @@
 #include "Widgets/Text/STextBlock.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
+#include "Kismet/GameplayStatics.h"
 #include "MechaSRPG.h"
 #include "Units/CombatUnit.h"
+#include "Units/PilotDefinition.h"
 
 namespace
 {
@@ -41,16 +46,33 @@ ACombatSlice::ACombatSlice()
 void ACombatSlice::BeginPlay()
 {
 	Super::BeginPlay();
+	if (UGameInstance* Instance = GetGameInstance())
+	{
+		if (UHangarSortie* Sortie = Instance->GetSubsystem<UHangarSortie>())
+		{
+			const TArray<FHangarMember> Members = Sortie->Consume(*GetWorld(), HangarReturnMap);
+			if (!Members.IsEmpty())
+			{
+				bHangarResultReady = Members.Num() != Allies.Num();
+				for (int32 Index = 0; Index < Members.Num() && !bHangarResultReady; ++Index)
+				{
+					ACombatUnit* Unit = Allies[Index].Get();
+					const FHangarMember& Member = Members[Index];
+					bHangarResultReady = !IsValid(Unit) || !Unit->TryEquipAssembly(Member.Assembly)
+						|| !Unit->TryAssignPilot(Member.Pilot);
+					if (!bHangarResultReady)
+					{
+						UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice roster unit=%d frame=%s pilot=%s"),
+							Index + 1, *Member.Assembly->DisplayName.ToString(), *Member.Pilot->DisplayName.ToString());
+					}
+				}
+			}
+		}
+	}
 	EncounterTurnLimit = M1EncounterRules::TurnLimit(Enemies.FilterByPredicate([](const ACombatUnit* Unit)
 	{
 		return IsValid(Unit) && !Unit->IsCombatDisabled();
 	}).Num());
-	Turns.Start(false, CommandPointsPerTurn);
-	if (UpdateEncounterResult())
-	{
-		return;
-	}
-	ShowPhase();
 	if (APlayerController* Player = GetWorld()->GetFirstPlayerController(); Player && Player->IsLocalController())
 	{
 		CreateCombatHud();
@@ -71,6 +93,16 @@ void ACombatSlice::BeginPlay()
 				InputComponent->BindKey(Key, IE_Pressed, this, &ACombatSlice::IssueAllyCommand);
 			}
 		}
+	}
+	if (bHangarResultReady)
+	{
+		SetCombatHudText(FText::FromString(TEXT("Loadout unavailable | Enter: Return to hangar")));
+		return;
+	}
+	Turns.Start(false, CommandPointsPerTurn);
+	if (!UpdateEncounterResult())
+	{
+		ShowPhase();
 	}
 }
 
@@ -389,6 +421,12 @@ void ACombatSlice::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 void ACombatSlice::EndAllyCommand()
 {
+	if (bHangarResultReady)
+	{
+		bHangarResultReady = false;
+		UGameplayStatics::OpenLevel(this, HangarReturnMap);
+		return;
+	}
 	if (Turns.TryCompletePhase(EFactionTurnPhase::AllyCommand, Turns.GetTurnNumber()))
 	{
 		StopMovement();
@@ -578,8 +616,13 @@ bool ACombatSlice::UpdateEncounterResult(bool bTurnEnded)
 	SelectedAlly.Reset();
 	ReactionPreview->Flush();
 	MovementRemainingCm = 0.0;
-	DisableInput(GetWorld()->GetFirstPlayerController());
-	SetCombatHudText(FText::FromString(FString::Printf(TEXT("%s | Turn %d/%d"), Label, Turn, EncounterTurnLimit)));
+	bHangarResultReady = !HangarReturnMap.IsNone();
+	if (!bHangarResultReady)
+	{
+		DisableInput(GetWorld()->GetFirstPlayerController());
+	}
+	SetCombatHudText(FText::FromString(FString::Printf(TEXT("%s | Turn %d/%d%s"), Label, Turn, EncounterTurnLimit,
+		bHangarResultReady ? TEXT(" | Enter: Return to hangar") : TEXT(""))));
 	UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice result=%s turn=%d limit=%d"), Label, Turn, EncounterTurnLimit);
 	return true;
 }

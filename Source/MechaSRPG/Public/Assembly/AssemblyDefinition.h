@@ -4,6 +4,16 @@
 #include "AssemblyDefinition.generated.h"
 
 class UUnitFrameDefinition;
+class UWeaponPartDefinition;
+
+struct FAssemblyPreviewStats
+{
+	int64 TotalPartHealth = 0;
+	double MassKg = 0.0;
+	int32 MissingMassCount = 0;
+	const UPartDefinition* Sensor = nullptr;
+	const UWeaponPartDefinition* Weapon = nullptr;
+};
 
 USTRUCT(BlueprintType)
 struct FAssemblyMount
@@ -30,6 +40,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Assembly")
 	bool TryBuildStartingHealth(TMap<FName, int32>& OutHealth) const;
 
+	bool TryBuildPreviewStats(FAssemblyPreviewStats& OutStats) const;
+
+	FString DescribeMountIssue() const;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly")
 	FText DisplayName;
 
@@ -38,4 +52,7 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assembly")
 	TArray<FAssemblyMount> Mounts;
+
+private:
+	bool ValidateAndBuildStartingHealth(TMap<FName, int32>& OutHealth, FString* OutIssue) const;
 };
