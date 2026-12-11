@@ -177,7 +177,18 @@ bool FNativeOrganCombatTest::RunTest(const FString& Parameters)
 		{
 			return false;
 		}
-		TestEqual(TEXT("Intact organ consumed one ammo"), Magazine->GetAmmo(), Organ->M1AmmoCapacity - 1);
+		const int32 ExpectedUses = FMath::Min(Organ->M1AmmoCapacity, Organ->M1ShotsPerTurn);
+		TestEqual(TEXT("Intact organ uses its authored turn allowance"), Magazine->GetShotsUsed(1), ExpectedUses);
+		TestEqual(TEXT("Each automatic shot spends one ammo"), Magazine->GetAmmo(), Organ->M1AmmoCapacity - ExpectedUses);
+
+		Slice->Magazines.Add(Native, FM1WeaponMagazine(1));
+		Slice->AutomaticUnit = Native;
+		Slice->FinishAutomaticUnit();
+		TestEqual(TEXT("An automatic burst stops at an empty magazine"), Slice->Magazines.FindChecked(Native).GetAmmo(), 0);
+		TestEqual(TEXT("One round cannot exceed the ammo limit"), Slice->Magazines.FindChecked(Native).GetShotsUsed(1), 1);
+		Slice->AutomaticUnit = Native;
+		Slice->FinishAutomaticUnit();
+		TestEqual(TEXT("An empty magazine spends no extra shots"), Slice->Magazines.FindChecked(Native).GetShotsUsed(1), 1);
 
 		TestEqual(TEXT("Organ destruction removes its HP"), Native->ApplyPartDamage(WeaponMount, Organ->MaxHealth), Organ->MaxHealth);
 		TestFalse(TEXT("Organ destruction alone leaves the native unit active"), Native->IsCombatDisabled());

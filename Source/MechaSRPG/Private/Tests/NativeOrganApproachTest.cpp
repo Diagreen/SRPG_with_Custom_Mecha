@@ -84,8 +84,9 @@ bool FNativeOrganApproachTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Enemy stops at the first clear point in weapon range"),
 		FVector::Dist(Native->GetActorLocation(), Target->GetActorLocation()) <= Range
 		&& FVector::Dist(Native->GetActorLocation(), Target->GetActorLocation()) > Range - 30.0f);
-	TestTrue(TEXT("Enemy spends one use after its approach"),
-		Slice->Magazines.Contains(Native) && Slice->Magazines.FindChecked(Native).GetAmmo() == Hook->M1AmmoCapacity - 1);
+	TestTrue(TEXT("Enemy spends its turn allowance after approaching"),
+		Slice->Magazines.Contains(Native)
+		&& Slice->Magazines.FindChecked(Native).GetAmmo() == Hook->M1AmmoCapacity - Hook->M1ShotsPerTurn);
 
 	RunEnemy(Range * 2.5f, Range * 0.5f);
 	TestTrue(TEXT("Movement budget bounds the approach"), FMath::IsNearlyEqual(Native->GetActorLocation().X, Range * 0.5, 0.1));
