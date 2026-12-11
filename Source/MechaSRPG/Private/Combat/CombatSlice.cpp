@@ -444,18 +444,22 @@ void ACombatSlice::RunNextAutomaticUnit()
 void ACombatSlice::FinishAutomaticUnit()
 {
 	ACombatUnit* Unit = AutomaticUnit.Get();
-	ACombatUnit* Target = Unit && !Unit->IsCombatDisabled() ? FindAutomaticTarget(*Unit, true) : nullptr;
-	if (Target)
+	const UWeaponPartDefinition* Weapon = Unit ? Cast<UWeaponPartDefinition>(Unit->GetEquippedPart(WeaponMount)) : nullptr;
+	while (Weapon && IsValid(Unit) && !Unit->IsCombatDisabled())
 	{
-		if (const UWeaponPartDefinition* Weapon = FindReadyWeapon(*Unit, *Target))
+		ACombatUnit* Target = FindAutomaticTarget(*Unit, true);
+		if (!Target)
 		{
-			FM1WeaponMagazine& Magazine = Magazines.FindOrAdd(AutomaticUnit, FM1WeaponMagazine(Weapon->M1AmmoCapacity));
-			if (Magazine.TryFire(Turns.GetTurnNumber(), Weapon->M1ShotsPerTurn))
-			{
-				const int32 Damage = ResolveShotDamage(*Unit, *Target, *Weapon);
-				UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice automatic shot damage=%d ammo=%d"), Damage, Magazine.GetAmmo());
-			}
+			break;
 		}
+		FM1WeaponMagazine& Magazine = Magazines.FindOrAdd(Unit, FM1WeaponMagazine(Weapon->M1AmmoCapacity));
+		if (!Magazine.TryFire(Turns.GetTurnNumber(), Weapon->M1ShotsPerTurn))
+		{
+			break;
+		}
+		const int32 AmmoAfterShot = Magazine.GetAmmo();
+		const int32 Damage = ResolveShotDamage(*Unit, *Target, *Weapon);
+		UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice automatic shot damage=%d ammo=%d"), Damage, AmmoAfterShot);
 	}
 	AutomaticUnit.Reset();
 	MovementRemainingCm = 0.0;
