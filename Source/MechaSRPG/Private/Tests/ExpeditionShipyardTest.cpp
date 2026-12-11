@@ -1,9 +1,19 @@
 #if WITH_DEV_AUTOMATION_TESTS
+#include "Assembly/AssemblyDefinition.h"
+#include "Assembly/AssemblyLoadoutSave.h"
+#include "Assembly/HangarSortie.h"
 #include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/ScopeExit.h"
 #include "Outpost/BaseConstructionCoordinator.h"
 #include "Outpost/ExpeditionShipyard.h"
+#include "Outpost/RunCheckpointSave.h"
+#include "Production/ConveyorCheckpoint.h"
+#include "Production/ConveyorCheckpointSave.h"
+#include "Production/ConveyorLine.h"
+#include "Production/FactoryStation.h"
+#include "Units/PilotDefinition.h"
 #include "Production/ResourceInventoryComponent.h"
 #include "UObject/UnrealType.h"
 
@@ -20,18 +30,43 @@ bool FExpeditionShipyardTest::RunTest(const FString& Parameters)
 	ON_SCOPE_EXIT { World->DestroyWorld(false); };
 	World->InitializeActorsForPlay(FURL());
 	ABaseConstructionCoordinator* Clock = World->SpawnActor<ABaseConstructionCoordinator>();
-	AActor* Warehouse = World->SpawnActor<AActor>();
+	AFactoryStation* Warehouse = World->SpawnActor<AFactoryStation>();
+	AFactoryStation* CoreSupply = World->SpawnActor<AFactoryStation>();
+	AConveyorCheckpoint* Checkpoint = World->SpawnActor<AConveyorCheckpoint>();
+	AConveyorLine* Line = World->SpawnActor<AConveyorLine>();
 	AExpeditionShipyard* Shipyard = World->SpawnActorDeferred<AExpeditionShipyard>(
 		AExpeditionShipyard::StaticClass(), FTransform::Identity);
 	if (!TestNotNull(TEXT("Clock"), Clock) || !TestNotNull(TEXT("Warehouse"), Warehouse)
-		|| !TestNotNull(TEXT("Shipyard"), Shipyard))
+		|| !TestNotNull(TEXT("Shipyard"), Shipyard) || !TestNotNull(TEXT("Core supply"), CoreSupply)
+		|| !TestNotNull(TEXT("Checkpoint"), Checkpoint) || !TestNotNull(TEXT("Conveyor line"), Line))
 	{
 		return false;
 	}
-	UResourceInventoryComponent* Inventory = NewObject<UResourceInventoryComponent>(Warehouse);
-	Warehouse->AddInstanceComponent(Inventory);
-	Inventory->RegisterComponent();
+	UResourceInventoryComponent* Inventory = Warehouse->GetProductionInventory();
+	if (!TestNotNull(TEXT("Warehouse stock"), Inventory))
+	{
+		return false;
+	}
+	const UClass* CheckpointType = Checkpoint->GetClass();
+	FindFProperty<FArrayProperty>(CheckpointType, TEXT("Lines"))
+		->ContainerPtrToValuePtr<TArray<TObjectPtr<AConveyorLine>>>(Checkpoint)->Add(Line);
+	const FStrProperty* CheckpointSlot = FindFProperty<FStrProperty>(CheckpointType, TEXT("SaveSlot"));
+	const FString SaveSlot = TEXT("ExpeditionSettlementTest_") + FGuid::NewGuid().ToString(EGuidFormats::Digits);
+	const FString RosterSlot = SaveSlot + TEXT("_Roster");
+	ON_SCOPE_EXIT
+	{
+		UGameplayStatics::DeleteGameInSlot(SaveSlot, 0);
+		UGameplayStatics::DeleteGameInSlot(RosterSlot, 0);
+	};
+	CheckpointSlot->SetPropertyValue_InContainer(Checkpoint, SaveSlot);
+	FindFProperty<FObjectPropertyBase>(CheckpointType, TEXT("BaseConstruction"))->SetObjectPropertyValue_InContainer(Checkpoint, Clock);
+	FindFProperty<FObjectPropertyBase>(CheckpointType, TEXT("CoreSupply"))->SetObjectPropertyValue_InContainer(Checkpoint, CoreSupply);
+	FindFProperty<FObjectPropertyBase>(CheckpointType, TEXT("Shipyard"))->SetObjectPropertyValue_InContainer(Checkpoint, Shipyard);
+	FindFProperty<FArrayProperty>(CheckpointType, TEXT("Warehouses"))
+		->ContainerPtrToValuePtr<TArray<TObjectPtr<AFactoryStation>>>(Checkpoint)->Add(Warehouse);
 	const UClass* Type = AExpeditionShipyard::StaticClass();
+	FindFProperty<FObjectPropertyBase>(Type, TEXT("RunCheckpoint"))->SetObjectPropertyValue_InContainer(Shipyard, Checkpoint);
+	FindFProperty<FStrProperty>(Type, TEXT("HangarRosterSlot"))->SetPropertyValue_InContainer(Shipyard, RosterSlot);
 	FindFProperty<FObjectPropertyBase>(Type, TEXT("Clock"))->SetObjectPropertyValue_InContainer(Shipyard, Clock);
 	FindFProperty<FObjectPropertyBase>(Type, TEXT("StockOwner"))->SetObjectPropertyValue_InContainer(Shipyard, Warehouse);
 	FindFProperty<FIntProperty>(Type, TEXT("ConstructionTicks"))->SetPropertyValue_InContainer(Shipyard, 2);
@@ -44,6 +79,7 @@ bool FExpeditionShipyardTest::RunTest(const FString& Parameters)
 		->ContainerPtrToValuePtr<TMap<FName, int32>>(Shipyard)->Add(Alloy, 1);
 	Shipyard->FinishSpawning(FTransform::Identity);
 	World->GetTimerManager().Tick(0.0f);
+	Line->DispatchBeginPlay();
 	Clock->DispatchBeginPlay();
 	Shipyard->DispatchBeginPlay();
 
@@ -76,6 +112,69 @@ bool FExpeditionShipyardTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("Cargo is not charged twice"), Shipyard->TryLoadCargo());
 	TestEqual(TEXT("Both manifests debit the stock once"), Inventory->GetStock(Alloy), 1);
 	TestFalse(TEXT("Cargo alone cannot depart without a saved crew"), Shipyard->TryDepart());
+	const FName Site(TEXT("WestSettlement"));
+	TestFalse(TEXT("A vessel in the yard cannot settle"), Shipyard->TryEstablishSettlement(Site));
+
+	const UAssemblyDefinition* Preset = LoadObject<UAssemblyDefinition>(nullptr,
+		TEXT("/Game/MechaSRPG/Mecha/Modular/Allied/Presets/DA_Unit_Allied_A_Body_Standard.DA_Unit_Allied_A_Body_Standard"));
+	UAssemblyLoadoutSave* Loadout = NewObject<UAssemblyLoadoutSave>();
+	TArray<uint8> LoadoutData;
+	if (!TestNotNull(TEXT("Allied preset"), Preset) || !Loadout->Capture(*Preset, *Preset)
+		|| !UGameplayStatics::SaveGameToMemory(Loadout, LoadoutData))
+	{
+		return false;
+	}
+	UHangarRosterSave* Roster = NewObject<UHangarRosterSave>();
+	for (const TCHAR* Name : {TEXT("Vanguard"), TEXT("Atlas"), TEXT("Kestrel"), TEXT("Rook"), TEXT("Vale")})
+	{
+		const FString Path = FString::Printf(TEXT("/Game/MechaSRPG/Pilots/DA_Pilot_%s.DA_Pilot_%s"), Name, Name);
+		FHangarSavedMember& Member = Roster->Members.AddDefaulted_GetRef();
+		Member.Pilot = LoadObject<UPilotDefinition>(nullptr, *Path);
+		Member.Loadout = LoadoutData;
+	}
+	if (!TestTrue(TEXT("Save a five-pilot roster"), URunCheckpointSave::SaveSection(Roster, RosterSlot, FGuid()))
+		|| !TestTrue(TEXT("Embark saved roster"), Shipyard->TryEmbarkHangarRoster())
+		|| !TestTrue(TEXT("Depart with crew and cargo"), Shipyard->TryDepart()))
+	{
+		return false;
+	}
+	TestFalse(TEXT("An unknown site cannot consume the vessel"), Shipyard->TryEstablishSettlement(TEXT("UnknownSite")));
+	CheckpointSlot->SetPropertyValue_InContainer(Checkpoint, FString());
+	TestFalse(TEXT("A failed checkpoint rolls back settlement"), Shipyard->TryEstablishSettlement(Site));
+	TestTrue(TEXT("The vessel remains available after rollback"), Shipyard->HasCompletedVessel());
+	CheckpointSlot->SetPropertyValue_InContainer(Checkpoint, SaveSlot);
+	if (!TestTrue(TEXT("A departed vessel can establish a settlement"), Shipyard->TryEstablishSettlement(Site)))
+	{
+		return false;
+	}
+	TestFalse(TEXT("The settled vessel cannot depart again"), Shipyard->TryDepart());
+	TestFalse(TEXT("Repeating the settlement command fails"), Shipyard->TryEstablishSettlement(Site));
+
+	const UConveyorCheckpointSave* Saved = Cast<UConveyorCheckpointSave>(URunCheckpointSave::LoadSection(SaveSlot, FGuid()));
+	const FExpeditionSettlement* Settlement = Saved ? Saved->ExpeditionSettlements.Find(Site) : nullptr;
+	if (!TestNotNull(TEXT("Settlement is written to the checkpoint"), Settlement))
+	{
+		return false;
+	}
+	TestTrue(TEXT("The active vessel and cargo are cleared"), Saved->ExpeditionCompletionTick == INDEX_NONE
+		&& Saved->ExpeditionSupplies.IsEmpty() && Saved->ExpeditionSettlementCargo.IsEmpty()
+		&& Saved->ExpeditionRoster.IsEmpty() && !Saved->bExpeditionDeparted);
+	TestEqual(TEXT("Supplies follow the vessel"), Settlement->Supplies.FindRef(Alloy), 1);
+	TestEqual(TEXT("Construction cargo follows the vessel"), Settlement->ConstructionCargo.FindRef(Alloy), 1);
+	const UHangarRosterSave* Garrison = Cast<UHangarRosterSave>(UGameplayStatics::LoadGameFromMemory(Settlement->Garrison));
+	if (!TestNotNull(TEXT("Garrison is readable"), Garrison)
+		|| !TestEqual(TEXT("Garrison has five members"), Garrison->Members.Num(), Roster->Members.Num()))
+	{
+		return false;
+	}
+	for (int32 Index = 0; Index < Roster->Members.Num(); ++Index)
+	{
+		TestTrue(TEXT("Garrison preserves pilot and assembly"), Garrison->Members[Index].Pilot == Roster->Members[Index].Pilot
+			&& Garrison->Members[Index].Loadout == Roster->Members[Index].Loadout);
+	}
+	TestTrue(TEXT("Restore settled state from disk"), Checkpoint->RestoreLogistics());
+	TestTrue(TEXT("Restock the yard"), Inventory->RestoreStock({{Alloy, 2}}));
+	TestTrue(TEXT("Start a second vessel after restoring the settlement"), Shipyard->TryStartConstruction());
 	return true;
 }
 #endif
