@@ -428,36 +428,53 @@ void AExpeditionShipyard::ToggleTerrainPreview()
 			break;
 		}
 	}
-	TSharedRef<SConstraintCanvas> Encounters = SNew(SConstraintCanvas);
+	TSharedRef<SConstraintCanvas> SiteActions = SNew(SConstraintCanvas);
 	const TWeakObjectPtr<AExpeditionShipyard> Shipyard(this);
 	for (const FExpeditionSite& Site : GetExpeditionTestSites())
 	{
-		if (Site.Kind != EExpeditionSiteKind::Encounter || ClearedEncounterSites.Contains(Site.Id))
+		const FName SiteId = Site.Id;
+		const bool bWestSettlement = SiteId == TEXT("WestSettlement");
+		const bool bEncounter = Site.Kind == EExpeditionSiteKind::Encounter;
+		if (!bWestSettlement && (!bEncounter || ClearedEncounterSites.Contains(SiteId)))
 		{
 			continue;
 		}
-		const FName SiteId = Site.Id;
 		const bool bBasin = SiteId == TEXT("CentralEncounter");
 		const EExpeditionTerrain Terrain = bBasin ? EExpeditionTerrain::Basin : EExpeditionTerrain::Ridge;
+		const TCHAR* Label = bWestSettlement
+			? (Settlements.Contains(SiteId) ? TEXT("Visit west") : TEXT("Settle west"))
+			: (bBasin ? TEXT("Basin") : TEXT("Ridge"));
 		const float X = (Size + Gap + Site.Position.X * (Size - 1)) / Width;
 		const float Y = Site.Position.Y * (Size - 1) / Size;
-		Encounters->AddSlot()
+		SiteActions->AddSlot()
 			.Anchors(FAnchors(X, Y))
-			.Alignment(FVector2D(0.5, 0.5))
+			.Alignment(FVector2D(0.5, bWestSettlement ? 1.4 : 0.5))
 			.AutoSize(true)
 			[
 				SNew(SButton)
-				.Text(FText::FromString(bBasin ? TEXT("Basin") : TEXT("Ridge")))
-				.IsEnabled_Lambda([Shipyard]()
+				.Text(FText::FromString(Label))
+				.IsEnabled_Lambda([Shipyard, SiteId, bWestSettlement]()
 				{
-					return Shipyard.IsValid() && Shipyard->bDeparted && IsValid(Shipyard->Clock)
-						&& !Shipyard->Clock->IsRunClockStopped();
+					const AExpeditionShipyard* Yard = Shipyard.Get();
+					return Yard && IsValid(Yard->RunCheckpoint) && ((bWestSettlement && Yard->Settlements.Contains(SiteId))
+						|| (Yard->bDeparted && IsValid(Yard->Clock) && !Yard->Clock->IsRunClockStopped()));
 				})
-				.OnClicked_Lambda([Shipyard, SiteId, Terrain]()
+				.OnClicked_Lambda([Shipyard, SiteId, bWestSettlement, Terrain]()
 				{
 					if (AExpeditionShipyard* Yard = Shipyard.Get())
 					{
-						Yard->OpenEncounterTest(SiteId, ExpeditionEncounterMap(Terrain));
+						if (!bWestSettlement)
+						{
+							Yard->OpenEncounterTest(SiteId, ExpeditionEncounterMap(Terrain));
+						}
+						else if (Yard->Settlements.Contains(SiteId))
+						{
+							Yard->OpenSettlementTest();
+						}
+						else if (Yard->TryEstablishSettlement(SiteId))
+						{
+							Yard->ToggleTerrainPreview();
+						}
 					}
 					return FReply::Handled();
 				})
@@ -496,7 +513,7 @@ void AExpeditionShipyard::ToggleTerrainPreview()
 					]
 					+ SOverlay::Slot()
 					[
-						Encounters
+						SiteActions
 					]
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
