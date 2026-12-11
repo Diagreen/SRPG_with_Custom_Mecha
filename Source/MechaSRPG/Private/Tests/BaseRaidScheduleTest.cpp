@@ -41,6 +41,9 @@ bool FBaseRaidScheduleTest::RunTest(const FString& Parameters)
 		return false;
 	}
 	ClockProperty->SetObjectPropertyValue_InContainer(Display, Clock);
+	const FName Detection(TEXT("EarlyRaidDetection"));
+	FindFProperty<FNameProperty>(ABaseRaidReadout::StaticClass(), TEXT("EarlyWarningResearch"))
+		->SetPropertyValue_InContainer(Display, Detection);
 	Display->FinishSpawning(FTransform::Identity);
 	World->GetTimerManager().Tick(0.0f);
 	Clock->DispatchBeginPlay();
@@ -53,6 +56,27 @@ bool FBaseRaidScheduleTest::RunTest(const FString& Parameters)
 	}
 	UBaseConstructionSave* Save = NewObject<UBaseConstructionSave>();
 	TestTrue(TEXT("Live clock state captured"), Clock->CaptureConstruction(*Save));
+	Save->ElapsedTicks = 15 * Day;
+	TestTrue(TEXT("Load the earliest research warning day"), Clock->RestoreConstruction(*Save));
+	TestTrue(TEXT("Without research the readout shows the next scheduled raid"),
+		Label->Text.ToString().Contains(TEXT("Next raid")));
+	UPlanetResearchSubsystem* Research = World->GetSubsystem<UPlanetResearchSubsystem>();
+	if (!TestNotNull(TEXT("Planet research subsystem"), Research))
+	{
+		return false;
+	}
+	FPlanetResearchState ResearchState;
+	ResearchState.ActiveResearch = Detection;
+	ResearchState.RemainingWorkerTicks = 1;
+	Research->RestoreValidatedState(ResearchState);
+	Research->ApplyWorkerTicks(1);
+	Clock->OnConstructionChanged.Broadcast();
+	TestTrue(TEXT("Research completion refreshes the warning at the same clock tick"),
+		Label->Text.ToString().Contains(TEXT("Raid warning | 10 day(s) left | Day 25")));
+	Research->RestoreValidatedState(FPlanetResearchState());
+	Clock->OnConstructionChanged.Broadcast();
+	TestTrue(TEXT("Restoring earlier research restores the default warning window"),
+		Label->Text.ToString().Contains(TEXT("Next raid")));
 	Save->ElapsedTicks = 20 * Day;
 	TestTrue(TEXT("Loaded day 20"), Clock->RestoreConstruction(*Save));
 	TestEqual(TEXT("Restoring a clock updates the warning"), Label->Text.ToString(),

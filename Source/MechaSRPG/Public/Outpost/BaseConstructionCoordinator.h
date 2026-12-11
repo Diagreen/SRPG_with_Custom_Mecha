@@ -117,6 +117,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Research")
 	void SetResearchWorkers(int32 Workers);
 
+	UFUNCTION(BlueprintCallable, Category = "Research")
+	void RequestResearch();
+
 	UFUNCTION(BlueprintCallable, Category = "Workforce")
 	void SetResearchAllocation(int32 Percent);
 
@@ -143,7 +146,6 @@ private:
 	void ToggleClockPaused();
 	void CycleClockRate();
 	void RequestUpgrade();
-	void RequestResearch();
 	void AdvanceWorkforce();
 	void AdvanceSurvival();
 	int32 GetEffectiveWork(int32 AssignedWorkers, double& Remainder) const;
@@ -170,6 +172,9 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "Research")
 	FPlanetResearchProject ResearchProject;
+
+	UPROPERTY(EditInstanceOnly, Category = "Research")
+	TArray<FPlanetResearchProject> AdditionalResearchProjects;
 
 	UPROPERTY(EditInstanceOnly, Category = "Research", meta = (ClampMin = "0"))
 	int32 ResearchWorkers = 0;

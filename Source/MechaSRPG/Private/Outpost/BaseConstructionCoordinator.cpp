@@ -33,7 +33,7 @@ void ABaseConstructionCoordinator::BeginPlay()
 			if (IsValid(UpgradeStockOwner))
 			{
 				InputComponent->BindKey(EKeys::U, IE_Pressed, this, &ABaseConstructionCoordinator::RequestUpgrade);
-				if (!ResearchProject.ResearchId.IsNone())
+				if (!ResearchProject.ResearchId.IsNone() || !AdditionalResearchProjects.IsEmpty())
 				{
 					InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ABaseConstructionCoordinator::RequestResearch);
 				}
@@ -311,10 +311,21 @@ void ABaseConstructionCoordinator::SetResearchWorkers(int32 Workers)
 void ABaseConstructionCoordinator::RequestResearch()
 {
 	UPlanetResearchSubsystem* Research = GetWorld()->GetSubsystem<UPlanetResearchSubsystem>();
-	if (!Research || !IsValid(UpgradeStockOwner)
-		|| !Research->TryStart(ResearchProject, *this, UpgradeStockOwner->FindComponentByClass<UResourceInventoryComponent>()))
+	if (!Research || !IsValid(UpgradeStockOwner))
 	{
-		UE_LOG(LogMechaSRPG, Display, TEXT("Planet research unavailable: %s"), *ResearchProject.ResearchId.ToString());
+		return;
+	}
+	const auto CanSelect = [this, Research](const FPlanetResearchProject& Project)
+	{
+		return !Project.ResearchId.IsNone() && IsResearchUnlocked(Project.ResearchId)
+			&& !Research->IsCompleted(Project.ResearchId);
+	};
+	const FPlanetResearchProject* Project = CanSelect(ResearchProject)
+		? &ResearchProject : AdditionalResearchProjects.FindByPredicate(CanSelect);
+	if (!Project || !Research->TryStart(*Project, *this, UpgradeStockOwner->FindComponentByClass<UResourceInventoryComponent>()))
+	{
+		UE_LOG(LogMechaSRPG, Display, TEXT("Planet research unavailable: %s"),
+			Project ? *Project->ResearchId.ToString() : TEXT("No unlocked project"));
 	}
 }
 
@@ -461,7 +472,7 @@ bool ABaseConstructionCoordinator::CaptureConstruction(UBaseConstructionSave& Sa
 	Save.SavedManagerCount = bEnableWorkforce ? ManagerCount : INDEX_NONE;
 	Save.SavedResearchPercent = bEnableWorkforce ? ResearchPercent : INDEX_NONE;
 	Save.Survival = Survival;
-	const UPlanetResearchSubsystem* Research = ResearchProject.ResearchId.IsNone()
+	const UPlanetResearchSubsystem* Research = ResearchProject.ResearchId.IsNone() && AdditionalResearchProjects.IsEmpty()
 		? nullptr : GetWorld()->GetSubsystem<UPlanetResearchSubsystem>();
 	Save.bHasPlanetResearch = Research != nullptr;
 	Save.PlanetResearch = Research ? Research->GetState() : FPlanetResearchState{};
@@ -500,7 +511,8 @@ bool ABaseConstructionCoordinator::RestoreConstructionState(const UBaseConstruct
 	if (Save.bHasPlanetResearch)
 	{
 		Research = GetWorld()->GetSubsystem<UPlanetResearchSubsystem>();
-		if (ResearchProject.ResearchId.IsNone() || !Research || !Research->CanRestoreState(Save.PlanetResearch))
+		if ((ResearchProject.ResearchId.IsNone() && AdditionalResearchProjects.IsEmpty())
+			|| !Research || !Research->CanRestoreState(Save.PlanetResearch))
 		{
 			return false;
 		}
