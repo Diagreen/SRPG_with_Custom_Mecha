@@ -283,7 +283,8 @@ void ACombatSlice::Tick(float DeltaSeconds)
 	MovementRemainingCm = FMath::Max(0.0, MovementRemainingCm - Distance);
 	ResolveReactions(*Unit, GetAutomaticOpponents());
 	if (Unit->IsCombatDisabled() || MovementRemainingCm <= UE_KINDA_SMALL_NUMBER
-		|| FVector::DistSquared(Next, MoveDestination) <= 1.0)
+		|| FVector::DistSquared(Next, MoveDestination) <= 1.0
+		|| (bApproachingForShot && FindAutomaticTarget(*Unit, true)))
 	{
 		StopMovement();
 		ShowPhase();
@@ -298,6 +299,7 @@ void ACombatSlice::Tick(float DeltaSeconds)
 
 void ACombatSlice::StopMovement()
 {
+	bApproachingForShot = false;
 	SetActorTickEnabled(false);
 }
 
@@ -417,7 +419,13 @@ void ACombatSlice::RunNextAutomaticUnit()
 		ScheduleAutomaticUnit();
 		return;
 	case EM1CommandAction::ApproachAndFire:
-		MoveDestination = Start + ToTarget.GetSafeNormal2D() * (ToTarget.Size2D() * 0.5);
+		if (!Target || bCanFire)
+		{
+			FinishAutomaticUnit();
+			return;
+		}
+		MoveDestination = Start + FVector(ToTarget.X, ToTarget.Y, 0.0);
+		bApproachingForShot = true;
 		break;
 	case EM1CommandAction::WithdrawAndFire:
 		MoveDestination = Start - ToTarget.GetSafeNormal2D() * (BaseMovementCm * 0.5);
