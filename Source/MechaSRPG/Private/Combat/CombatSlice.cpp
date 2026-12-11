@@ -26,7 +26,7 @@
 namespace
 {
 	const TArray<FKey> AllyCommandKeys = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five};
-	const FName WeaponMount(TEXT("Weapon"));
+	const FName CombatSliceWeaponMount(TEXT("Weapon"));
 	const FName BodyMount(TEXT("Body"));
 	const FName SensorMount(TEXT("Head"));
 }
@@ -165,7 +165,7 @@ double ACombatSlice::GetLiveSensorRange(const ACombatUnit& Shooter) const
 
 const UWeaponPartDefinition* ACombatSlice::FindReadyWeapon(const ACombatUnit& Shooter, const ACombatUnit& Target) const
 {
-	const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Shooter.GetEquippedPart(WeaponMount));
+	const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Shooter.GetEquippedPart(CombatSliceWeaponMount));
 	int32 WeaponHP = 0;
 	const double SensorRange = GetLiveSensorRange(Shooter);
 	const FVector SightOffset(0, 0, 65);
@@ -173,7 +173,7 @@ const UWeaponPartDefinition* ACombatSlice::FindReadyWeapon(const ACombatUnit& Sh
 	const FVector End = Target.GetActorLocation() + SightOffset;
 	const FVector Offset = End - Start;
 	if (!Weapon || Shooter.IsCombatDisabled() || Target.IsCombatDisabled()
-		|| !Shooter.GetPartHealth(WeaponMount, WeaponHP) || WeaponHP <= 0
+		|| !Shooter.GetPartHealth(CombatSliceWeaponMount, WeaponHP) || WeaponHP <= 0
 		|| !M1Ballistics::IsWithinRange(Offset, SensorRange)
 		|| !M1Ballistics::IsWithinRange(Offset, Weapon->AttackStats.Range))
 	{
@@ -562,7 +562,7 @@ void ACombatSlice::RunNextAutomaticUnit()
 void ACombatSlice::FinishAutomaticUnit()
 {
 	ACombatUnit* Unit = AutomaticUnit.Get();
-	const UWeaponPartDefinition* Weapon = Unit ? Cast<UWeaponPartDefinition>(Unit->GetEquippedPart(WeaponMount)) : nullptr;
+	const UWeaponPartDefinition* Weapon = Unit ? Cast<UWeaponPartDefinition>(Unit->GetEquippedPart(CombatSliceWeaponMount)) : nullptr;
 	while (Weapon && IsValid(Unit) && !Unit->IsCombatDisabled())
 	{
 		ACombatUnit* Target = FindAutomaticTarget(*Unit, true);
@@ -647,10 +647,10 @@ int32 ACombatSlice::RefreshReactionPreview()
 		{
 			continue;
 		}
-		const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Enemy->GetEquippedPart(WeaponMount));
+		const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Enemy->GetEquippedPart(CombatSliceWeaponMount));
 		const FM1WeaponMagazine* Magazine = Magazines.Find(Enemy);
 		int32 WeaponHealth = 0;
-		if (!Weapon || !Enemy->GetPartHealth(WeaponMount, WeaponHealth) || WeaponHealth <= 0
+		if (!Weapon || !Enemy->GetPartHealth(CombatSliceWeaponMount, WeaponHealth) || WeaponHealth <= 0
 			|| Weapon->M1ReactionsPerMovement + (HoldingUnits.Contains(Enemy) ? 1 : 0) <= 0
 			|| (Magazine ? Magazine->GetAmmo() : Weapon->M1AmmoCapacity) <= 0)
 		{
@@ -708,7 +708,7 @@ void ACombatSlice::ShowPhase()
 	if (const ACombatUnit* Shooter = SelectedAlly.Get())
 	{
 		Text += FString::Printf(TEXT("\nReaction range outline | Enemies able to react here: %d"), ThreatsHere);
-		if (const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Shooter->GetEquippedPart(WeaponMount)))
+		if (const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Shooter->GetEquippedPart(CombatSliceWeaponMount)))
 		{
 			const FM1WeaponMagazine* Magazine = Magazines.Find(SelectedAlly);
 			const int32 Ammo = Magazine ? Magazine->GetAmmo() : Weapon->M1AmmoCapacity;
