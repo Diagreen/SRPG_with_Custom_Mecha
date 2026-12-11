@@ -175,6 +175,12 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UAssemblyDefinition> SelectedAssembly;
 
+	UPROPERTY(Transient)
+	TMap<FIntPoint, TObjectPtr<UAssemblyDefinition>> AlliedDraftsByMemberAndPreset;
+
+	UPROPERTY(Transient)
+	TMap<int32, TObjectPtr<UAssemblyDefinition>> OpponentDraftsByPreset;
+
 	UPROPERTY(EditInstanceOnly, Category = "Training")
 	TObjectPtr<ADestructibleCover> TrainingCover;
 

@@ -210,7 +210,13 @@ bool ACombatTurnTraining::TrySelectTrainingAssembly(int32 Index)
 	{
 		return false;
 	}
-	UAssemblyDefinition* Assembly = PlayerAssemblies[Index].Get();
+	const FIntPoint Key(SelectedHangarMember, Index);
+	UAssemblyDefinition* Assembly = AlliedDraftsByMemberAndPreset.FindRef(Key).Get();
+	const bool bDraftUnavailable = Assembly && (!HasFabricatedParts(*Assembly) || !GetHangarStockIssue(Assembly).IsEmpty());
+	if (!Assembly || bDraftUnavailable)
+	{
+		Assembly = PlayerAssemblies[Index].Get();
+	}
 	if (!IsValid(Assembly) || !HasFabricatedParts(*Assembly))
 	{
 		UpdateReadout(TEXT("Required parts unavailable"));
@@ -227,10 +233,15 @@ bool ACombatTurnTraining::TrySelectTrainingAssembly(int32 Index)
 		UpdateReadout(Issue.IsEmpty() ? TEXT("Loadout cannot be equipped") : *Issue);
 		return false;
 	}
+	if (PlayerAssemblies.IsValidIndex(SelectedAssemblyIndex) && IsValid(SelectedAssembly)
+		&& SelectedAssembly != PlayerAssemblies[SelectedAssemblyIndex])
+	{
+		AlliedDraftsByMemberAndPreset.Add(FIntPoint(SelectedHangarMember, SelectedAssemblyIndex), SelectedAssembly);
+	}
 	SelectedAssemblyIndex = Index;
 	SelectedAssembly = Assembly;
 	SelectedMountIndex = 0;
-	UpdateReadout();
+	UpdateReadout(bDraftUnavailable ? TEXT("Saved edit needs unavailable parts. Showing the preset.") : TEXT(""));
 	return true;
 }
 
@@ -340,8 +351,14 @@ void ACombatTurnTraining::CycleOpponentFrame(int32 Direction)
 {
 	const int32 Count = OpponentFrames.Num();
 	const int32 Index = OpponentFrameIndex == INDEX_NONE ? 0 : (OpponentFrameIndex + Direction + Count) % Count;
-	if (TryEquipOpponent(OpponentFrames[Index]))
+	UAssemblyDefinition* Assembly = OpponentDraftsByPreset.FindRef(Index).Get();
+	UAssemblyDefinition* Previous = OpponentAssembly.Get();
+	if (TryEquipOpponent(Assembly ? Assembly : OpponentFrames[Index].Get()))
 	{
+		if (OpponentFrames.IsValidIndex(OpponentFrameIndex) && Previous && Previous != OpponentFrames[OpponentFrameIndex])
+		{
+			OpponentDraftsByPreset.Add(OpponentFrameIndex, Previous);
+		}
 		OpponentFrameIndex = Index;
 		OpponentMountIndex = 0;
 		UpdateReadout();
@@ -563,7 +580,13 @@ void ACombatTurnTraining::InitializeHangarRoster()
 	TSet<UPilotDefinition*> Pilots;
 	for (int32 Index = 0; Index < UHangarSortie::MemberCount; ++Index)
 	{
-		UAssemblyDefinition* Assembly = PlayerAssemblies[Index].Get();
+		const FIntPoint Key(SelectedHangarMember, Index);
+	UAssemblyDefinition* Assembly = AlliedDraftsByMemberAndPreset.FindRef(Key).Get();
+	const bool bDraftUnavailable = Assembly && (!HasFabricatedParts(*Assembly) || !GetHangarStockIssue(Assembly).IsEmpty());
+	if (!Assembly || bDraftUnavailable)
+	{
+		Assembly = PlayerAssemblies[Index].Get();
+	}
 		UPilotDefinition* Pilot = HangarPilots[Index].Get();
 		if (!IsValid(Assembly) || !IsValid(Pilot) || Pilots.Contains(Pilot))
 		{
