@@ -3,7 +3,7 @@ import unreal
 
 CATALOG = "/Game/MechaSRPG/Mecha/Modular/Allied"
 FAMILY_SCALE = {"A": 1.0, "B": 1.2, "C": 1.45}
-FRAME_MASS = {"Standard": 790, "Wedge": 760, "FieldPack": 835,
+BODY_MASS = {"Standard": 790, "Wedge": 760, "FieldPack": 835,
               "RollCage": 860, "HeatBank": 925, "HeavyPlate": 1020}
 PART_MASS = {
     "Head": {"Cyclops": 40, "Binocular": 52, "Panoramic": 58,
@@ -22,10 +22,11 @@ CORE_MASS = 210
 
 def apply_allied_mass():
     assets = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
-    expected = {f"{CATALOG}/Parts/DA_Part_Allied_Core": CORE_MASS}
+    expected = {}
     for family, scale in FAMILY_SCALE.items():
-        for variant, basis in FRAME_MASS.items():
-            expected[f"{CATALOG}/Frames/DA_Frame_Allied_{family}_Body_{variant}"] = round(basis * scale, 1)
+        for variant, basis in BODY_MASS.items():
+            expected[f"{CATALOG}/Frames/DA_Frame_Allied_{family}_Body_{variant}"] = CORE_MASS
+            expected[f"{CATALOG}/Parts/DA_Part_Allied_{family}_Body_{variant}"] = round(basis * scale, 1)
         for slot, variants in PART_MASS.items():
             slot_names = (f"Left{slot}", f"Right{slot}") if slot in ("Arm", "Leg") else (slot,)
             for slot_name in slot_names:

@@ -79,6 +79,10 @@ def build_side(side, frames):
     body_interface = f"{side}.Core"
     for frame in frames:
         sockets = []
+        if allied:
+            interface = f"Allied.{frame['family']}.Body"
+            sockets.append(("Body", SLOT.BODY, interface, frame["body_location_m"], frame["body"]))
+            part_specs[frame["body"]] = (SLOT.BODY, {interface})
         for entry in frame["mounts"]:
             source_mount = entry["mount_id"]
             mount, slot = MOUNTS[source_mount]
@@ -98,11 +102,11 @@ def build_side(side, frames):
         parts[part_id] = data_asset(
             f"{directory}/Parts", f"DA_Part_{part_id.removeprefix('SM_')}",
             "WeaponPartDefinition" if weapon else "PartDefinition",
-            part_id=part_id, slot=slot, max_health=30,
+            part_id=part_id, slot=slot, max_health=100 if allied and slot == SLOT.BODY else 30,
             compatible_interfaces=sorted(interfaces), mesh=mesh(side, mesh_name),
             **organ_profile,
         )
-    core = data_asset(
+    core = None if allied else data_asset(
         f"{directory}/Parts", f"DA_Part_{side}_Core", "PartDefinition",
         part_id=f"{side}_Core", slot=SLOT.BODY, max_health=100,
         compatible_interfaces=[body_interface],
@@ -113,10 +117,12 @@ def build_side(side, frames):
     for frame in frames:
         frame_id = frame["frame_id"]
         name = frame["body"] if allied else f"SM_{frame_id}"
-        sockets = [("Body", SLOT.BODY, body_interface, (0, 0, 0), None), *sockets_by_frame[frame_id]]
+        sockets = sockets_by_frame[frame_id]
+        if not allied:
+            sockets = [("Body", SLOT.BODY, body_interface, (0, 0, 0), None), *sockets]
         frame_asset = data_asset(
             f"{directory}/Frames", f"DA_Frame_{frame_id}", "UnitFrameDefinition",
-            frame_id=frame_id, mesh=mesh(side, name),
+            frame_id=frame_id, mesh=None if allied else mesh(side, name),
             mesh_transform=transform(frame.get("body_location_m", (0, 0, 0))),
             mounts=[
                 fields(unreal.UnitFrameMount(), mount_id=mount, slot=slot, interface_id=interface,
@@ -150,7 +156,7 @@ def build_side(side, frames):
                 )
                 variant_count += 1
 
-    unreal.log(f"MODULAR_CATALOG side={side} frames={len(presets)} parts={len(parts) + 1} "
+    unreal.log(f"MODULAR_CATALOG side={side} frames={len(presets)} parts={len(parts) + int(not allied)} "
                f"presets={len(presets) + variant_count}")
     return presets, list(parts.values())
 
@@ -168,8 +174,22 @@ def assign_native_combat_organs(roster):
         actor.set_editor_property("starting_assembly", variant)
 
 
+def update_hangar_catalog(allies, allied_parts):
+    levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+    actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    path = f"{MAPS}/L_Test_Hangar"
+    if assets.does_asset_exist(path):
+        assert levels.load_level(path)
+        training_class = unreal.load_class(None, "/Script/MechaSRPG.CombatTurnTraining")
+        training, = [actor for actor in actors.get_all_level_actors() if actor.get_class() == training_class]
+        fields(training, player_assemblies=allies, available_training_parts=allied_parts)
+        assert levels.save_current_level()
+        unreal.log("MODULAR_HANGAR_CATALOG_SAVED")
+
+
 def main():
     allies, allied_parts = build_side("Allied", read_frames("Allied"))
+    update_hangar_catalog(allies, allied_parts)
     native_source = os.environ.get("MECHA_NATIVE_FULL_EXPORTS")
     if native_source:
         source = Path(native_source)

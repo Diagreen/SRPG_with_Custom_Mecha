@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Assembly/AssemblyDefinition.h"
+#include "Assembly/AssemblyLoadoutSave.h"
 #include "Assembly/UnitFrameDefinition.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/ObjectLibrary.h"
@@ -7,6 +8,7 @@
 #include "Misc/AutomationTest.h"
 #include "Misc/ScopeExit.h"
 #include "Units/CombatUnit.h"
+#include "UObject/UnrealType.h"
 
 namespace
 {
@@ -47,6 +49,14 @@ bool FAlliedCatalogRuntimeTest::RunTest(const FString& Parameters)
 	World->InitializeActorsForPlay(FURL());
 
 	TMap<FName, TSet<FName>> FitsByPart;
+	TArray<TObjectPtr<UPartDefinition>> SaveCatalog;
+	SaveCatalog.Append(Parts);
+	const FMapProperty* SavedPartIds =
+		FindFProperty<FMapProperty>(UAssemblyLoadoutSave::StaticClass(), TEXT("PartIdsByMount"));
+	if (!TestNotNull(TEXT("Serialized part IDs"), SavedPartIds))
+	{
+		return false;
+	}
 	TSet<FName> PartIds;
 	int32 FitCount = 0;
 	int32 RejectionCount = 0;
@@ -61,8 +71,7 @@ bool FAlliedCatalogRuntimeTest::RunTest(const FString& Parameters)
 		{
 			return Preset->Frame == Frame;
 		});
-		if (!TestNotNull(Frame->GetName() + TEXT(" default preset"), Default)
-			|| !TestNotNull(Frame->GetName() + TEXT(" frame mesh"), Frame->Mesh.Get()))
+		if (!TestNotNull(Frame->GetName() + TEXT(" default preset"), Default))
 		{
 			continue;
 		}
@@ -91,6 +100,7 @@ bool FAlliedCatalogRuntimeTest::RunTest(const FString& Parameters)
 				continue;
 			}
 			UPartDefinition* DefaultPart = Mount->Part;
+			int32 AlternativeBodies = 0;
 			for (UPartDefinition* Part : Parts)
 			{
 				if (Part->Slot != Socket.Slot || !Part->Mesh)
@@ -111,6 +121,32 @@ bool FAlliedCatalogRuntimeTest::RunTest(const FString& Parameters)
 					continue;
 				}
 				++FitCount;
+				if (Socket.MountId == FName(TEXT("Body")) && Part != DefaultPart)
+				{
+					++AlternativeBodies;
+					if (AlternativeBodies == 1)
+					{
+						UAssemblyLoadoutSave* Save = NewObject<UAssemblyLoadoutSave>();
+						TestTrue(Label + TEXT(" body can be saved"), Save->Capture(**Default, *Candidate));
+						const UAssemblyDefinition* Restored = Save->BuildAssembly(**Default, SaveCatalog, Save);
+						TestTrue(Label + TEXT(" body restores onto the same frame"),
+							Restored && Restored->Frame == Frame && Restored->Mounts.ContainsByPredicate(
+								[Part, &Socket](const FAssemblyMount& Entry)
+								{
+									return Entry.MountId == Socket.MountId && Entry.Part == Part;
+								}));
+						// Recreate a saved body ID from before the frame mesh became a part.
+						SavedPartIds->ContainerPtrToValuePtr<TMap<FName, FName>>(Save)->Add(
+							Socket.MountId, FName(TEXT("Allied_Core")));
+						Restored = Save->BuildAssembly(**Default, SaveCatalog, Save);
+						TestTrue(Label + TEXT(" legacy core restores the default body"),
+							Restored && Restored->Frame == Frame && Restored->Mounts.ContainsByPredicate(
+								[DefaultPart, &Socket](const FAssemblyMount& Entry)
+								{
+									return Entry.MountId == Socket.MountId && Entry.Part == DefaultPart;
+								}));
+					}
+				}
 				FitsByPart.FindOrAdd(Part->PartId).Add(Frame->FrameId);
 				int32 Health = 0;
 				TestTrue(Label + TEXT(" mounted part exists with correct health"),
@@ -125,6 +161,11 @@ bool FAlliedCatalogRuntimeTest::RunTest(const FString& Parameters)
 					}));
 			}
 			Mount->Part = DefaultPart;
+			if (Socket.MountId == FName(TEXT("Body")))
+			{
+				TestTrue(Frame->GetName() + TEXT(" has a swappable body mesh"),
+					DefaultPart && DefaultPart->Mesh && AlternativeBodies > 0);
+			}
 		}
 	}
 

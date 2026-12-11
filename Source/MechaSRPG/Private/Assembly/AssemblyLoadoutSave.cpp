@@ -1,5 +1,6 @@
 #include "Assembly/AssemblyLoadoutSave.h"
 #include "Assembly/AssemblyDefinition.h"
+#include "Assembly/UnitFrameDefinition.h"
 
 bool UAssemblyLoadoutSave::Capture(const UAssemblyDefinition& Preset, const UAssemblyDefinition& Assembly)
 {
@@ -52,6 +53,13 @@ UAssemblyDefinition* UAssemblyLoadoutSave::BuildAssembly(const UAssemblyDefiniti
 		}
 
 		if (IsValid(Mount.Part) && Mount.Part->PartId == *PartId)
+		{
+			continue;
+		}
+		// Earlier allied presets stored their body mesh on the frame and saved the shared core ID.
+		if (Mount.MountId == FName(TEXT("Body")) && *PartId == FName(TEXT("Allied_Core"))
+			&& IsValid(Mount.Part) && IsValid(Preset.Frame) && Mount.Part->Mesh
+			&& Mount.Part->PartId.ToString() == TEXT("SM_") + Preset.Frame->FrameId.ToString())
 		{
 			continue;
 		}
