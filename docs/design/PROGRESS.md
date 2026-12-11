@@ -152,3 +152,6 @@ PR #49의 후속 커밋 61a50ec에서 `MechaSRPG.Base.Development.TenDays`를 �
 ## 원주생물 조합 전수 검증
 
 [PR #52](https://github.com/Diagreen/SRPG_with_Custom_Mecha/pull/52)에서 원주생물 프리셋 108개를 전투 액터의 일반 초기화 경로로 스폰했다. 기본 골격 18종과 공격기관의 고유 조합 108개에서 공격기관 메시 표시·HP 부여·파괴 시 메시 숨김·골격 생존을 확인했다. Win64 Development Editor 빌드와 통합 자동화 34개가 통과했다. 108개는 조우 구성 수이며, AI 전술과 밸런스의 전수 플레이 검증은 별도다.
+
+
+[PR #53](https://github.com/Diagreen/SRPG_with_Custom_Mecha/pull/53)에서 아군 프레임 18종과 메시 파츠 126종을 실제 전투 유닛 장착 경로로 전수 검증했다. 데이터상의 호환 장착 756건은 올바른 메시·소켓 변환·부위 HP가 적용됐고, 같은 부위 종류의 비호환 조합 2,808건은 기존 장비를 유지했다. 126개 파츠 모두 여러 프레임에서 장착됐다. Win64 Development Editor와 통합 자동화 35개가 통과했다.
