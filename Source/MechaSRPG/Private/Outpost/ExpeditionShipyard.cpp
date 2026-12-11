@@ -10,6 +10,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "MechaSRPG.h"
 #include "Outpost/BaseConstructionCoordinator.h"
+#include "Outpost/ExpeditionTerrain.h"
 #include "Outpost/RunCheckpointSave.h"
 #include "Outpost/RunSessionSave.h"
 #include "Production/ConveyorCheckpoint.h"
@@ -259,12 +260,12 @@ void AExpeditionShipyard::RestoreConstruction(int64 SavedCompletionTick, const T
 
 void AExpeditionShipyard::OpenBasinTest()
 {
-	OpenEncounterTest(TEXT("/Game/MechaSRPG/Maps/Test/L_Test_ExpeditionBasin"));
+	OpenEncounterTest(ExpeditionEncounterMap(EExpeditionTerrain::Basin));
 }
 
 void AExpeditionShipyard::OpenRidgeTest()
 {
-	OpenEncounterTest(TEXT("/Game/MechaSRPG/Maps/Test/L_Test_ExpeditionRidge"));
+	OpenEncounterTest(ExpeditionEncounterMap(EExpeditionTerrain::Ridge));
 }
 
 void AExpeditionShipyard::OpenEncounterTest(FName Map)
