@@ -183,6 +183,13 @@ bool FRunSessionScopeTest::RunTest(const FString& Parameters)
 	FGuid ActiveRunId;
 	TestEqual(TEXT("Before starting a new run, the legacy slots remain readable"),
 		URunSessionSave::ResolveSlot(Hangar, Profile, ActiveRunId), Hangar);
+	const FGuid FirstRunId = ActiveRunId;
+	TestTrue(TEXT("The first run has a shared checkpoint ID"), FirstRunId.IsValid());
+	TestEqual(TEXT("The first outpost keeps its previous section name"),
+		URunSessionSave::ResolveSlot(Outpost, Profile, ActiveRunId), Outpost);
+	TestTrue(TEXT("Both maps use the same first-run checkpoint"), ActiveRunId == FirstRunId);
+	TestFalse(TEXT("Unrelated profiles have different first-run checkpoints"),
+		URunSessionSave::GetCheckpointRunId(Profile + TEXT("_Other"), FGuid()) == FirstRunId);
 
 	URunSessionSave* Session = NewObject<URunSessionSave>();
 	Session->RunId = FGuid::NewGuid();

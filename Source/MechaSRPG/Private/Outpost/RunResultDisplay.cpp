@@ -46,7 +46,7 @@ void ARunResultDisplay::BeginPlay()
 	}
 	if (IsValid(Checkpoint))
 	{
-		Checkpoint->ConfigureRunCheckpoint(ActiveRunId);
+		Checkpoint->ConfigureRunCheckpoint(ResultSaveSlot, ActiveRunId);
 		if (APlayerController* Player = GetWorld()->GetFirstPlayerController(); Player && Player->IsLocalController())
 		{
 			EnableInput(Player);

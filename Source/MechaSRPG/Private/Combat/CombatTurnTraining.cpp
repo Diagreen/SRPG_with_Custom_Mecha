@@ -39,9 +39,10 @@ void ACombatTurnTraining::BeginPlay()
 {
 	Super::BeginPlay();
 	LoadoutSaveSlot = URunSessionSave::ResolveSlot(LoadoutSaveSlot, RunSessionProfile, ActiveRunId);
-	const FString ExpeditionSlot = URunSessionSave::ScopeSlot(ExpeditionCheckpointSlot, ActiveRunId);
+	FGuid ExpeditionRunId;
+	const FString ExpeditionSlot = URunSessionSave::ResolveSlot(ExpeditionCheckpointSlot, RunSessionProfile, ExpeditionRunId);
 	if (const UConveyorCheckpointSave* Saved = Cast<UConveyorCheckpointSave>(
-		URunCheckpointSave::LoadSection(ExpeditionSlot, ActiveRunId)); Saved && Saved->bExpeditionDeparted)
+		URunCheckpointSave::LoadSection(ExpeditionSlot, ExpeditionRunId)); Saved && Saved->bExpeditionDeparted)
 	{
 		if (IsValid(UnitA))
 		{

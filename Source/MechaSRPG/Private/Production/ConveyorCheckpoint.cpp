@@ -377,9 +377,10 @@ bool AConveyorCheckpoint::Apply(const UConveyorCheckpointSave& Snapshot)
 	return true;
 }
 
-void AConveyorCheckpoint::ConfigureRunCheckpoint(const FGuid& RunId)
+void AConveyorCheckpoint::ConfigureRunCheckpoint(const FString& RunProfile, const FGuid& RunId)
 {
 	ActiveRunId = RunId;
+	CheckpointRunId = URunSessionSave::GetCheckpointRunId(RunProfile, RunId);
 }
 
 FString AConveyorCheckpoint::GetCheckpointSlot() const
@@ -390,7 +391,7 @@ FString AConveyorCheckpoint::GetCheckpointSlot() const
 bool AConveyorCheckpoint::HasCheckpoint() const
 {
 	const FString Slot = GetCheckpointSlot();
-	return URunCheckpointSave::HasSection(Slot, ActiveRunId);
+	return URunCheckpointSave::HasSection(Slot, CheckpointRunId);
 }
 
 bool AConveyorCheckpoint::SaveLogistics()
@@ -402,7 +403,7 @@ bool AConveyorCheckpoint::SaveLogistics()
 	}
 	TGuardValue<bool> Transferring(bTransferring, true);
 	UConveyorCheckpointSave* Snapshot = NewObject<UConveyorCheckpointSave>();
-	if (!Capture(*Snapshot) || !URunCheckpointSave::SaveSection(Snapshot, GetCheckpointSlot(), ActiveRunId))
+	if (!Capture(*Snapshot) || !URunCheckpointSave::SaveSection(Snapshot, GetCheckpointSlot(), CheckpointRunId))
 	{
 		return false;
 	}
@@ -426,7 +427,7 @@ bool AConveyorCheckpoint::RestoreLogistics()
 	}
 	TGuardValue<bool> Transferring(bTransferring, true);
 	const UConveyorCheckpointSave* Snapshot = Cast<UConveyorCheckpointSave>(
-		URunCheckpointSave::LoadSection(GetCheckpointSlot(), ActiveRunId));
+		URunCheckpointSave::LoadSection(GetCheckpointSlot(), CheckpointRunId));
 	if (!Snapshot || !Apply(*Snapshot))
 	{
 		return false;

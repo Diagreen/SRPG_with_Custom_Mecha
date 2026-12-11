@@ -1,6 +1,7 @@
 #include "Outpost/RunSessionSave.h"
 
 #include "Kismet/GameplayStatics.h"
+#include "Misc/SecureHash.h"
 
 FString URunSessionSave::GetSessionSlot(const FString& Profile)
 {
@@ -10,6 +11,21 @@ FString URunSessionSave::GetSessionSlot(const FString& Profile)
 FString URunSessionSave::ScopeSlot(const FString& Slot, const FGuid& ActiveRunId)
 {
 	return Slot.IsEmpty() || !ActiveRunId.IsValid() ? Slot : Slot + TEXT("_") + ActiveRunId.ToString(EGuidFormats::Digits);
+}
+
+FGuid URunSessionSave::GetCheckpointRunId(const FString& Profile, const FGuid& ActiveRunId)
+{
+	if (ActiveRunId.IsValid() || Profile.IsEmpty())
+	{
+		return ActiveRunId;
+	}
+	// The first run has no session file yet. Every participating map derives the same checkpoint ID.
+	const FString Key = TEXT("MechaSRPG.InitialRun:") + Profile.ToLower();
+	const FTCHARToUTF8 Bytes(*Key);
+	const FString Hash = FMD5::HashBytes(reinterpret_cast<const uint8*>(Bytes.Get()), Bytes.Length());
+	FGuid InitialRunId;
+	FGuid::ParseExact(Hash, EGuidFormats::Digits, InitialRunId);
+	return InitialRunId;
 }
 
 bool URunSessionSave::TryLoadActiveId(const FString& Profile, FGuid& ActiveRunId)
@@ -33,7 +49,14 @@ bool URunSessionSave::TryLoadActiveId(const FString& Profile, FGuid& ActiveRunId
 	return true;
 }
 
-FString URunSessionSave::ResolveSlot(const FString& Slot, const FString& Profile, FGuid& ActiveRunId)
+FString URunSessionSave::ResolveSlot(const FString& Slot, const FString& Profile, FGuid& CheckpointRunId)
 {
-	return TryLoadActiveId(Profile, ActiveRunId) ? ScopeSlot(Slot, ActiveRunId) : FString();
+	CheckpointRunId.Invalidate();
+	FGuid ActiveRunId;
+	if (!TryLoadActiveId(Profile, ActiveRunId))
+	{
+		return FString();
+	}
+	CheckpointRunId = GetCheckpointRunId(Profile, ActiveRunId);
+	return ScopeSlot(Slot, ActiveRunId);
 }

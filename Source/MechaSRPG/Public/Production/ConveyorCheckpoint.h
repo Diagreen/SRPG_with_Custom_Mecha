@@ -22,7 +22,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Logistics")
 	bool RestoreLogistics();
 
-	void ConfigureRunCheckpoint(const FGuid& RunId);
+	void ConfigureRunCheckpoint(const FString& RunProfile, const FGuid& RunId);
 	bool HasCheckpoint() const;
 
 protected:
@@ -59,4 +59,5 @@ private:
 
 	bool bTransferring = false;
 	FGuid ActiveRunId;
+	FGuid CheckpointRunId;
 };
