@@ -31,6 +31,14 @@
 
 `Enter`로 복귀하고 `F6`을 열었을 때 행성 지도에 황색 X와 클리어 1개가 표시됐다. 복귀 직후와 게임 재실행 후 각각 F7을 눌러 동일 조우전이 다시 열리지 않는 것을 확인했다. 검증 PC의 로그는 `Saved/NativeMountVariants/ExpeditionVictoryFullRoute.log`와 `Saved/NativeMountVariants/ExpeditionVictoryFullRestart.log`에 있다.
 
+## 에셋 추가만으로 격납고·전투 반영
+
+2026-12-11에 커밋 `fe8bb13`의 검증용 프로젝트에 기존 B 계열 센서 에셋을 복제했다. 표준 파츠 검색 경로인 `Mecha/Parts/Head`에 새 ID `Head_CatalogCheck`를 등록하고 체력 53과 감지 범위 11.3m를 설정했다.
+
+새 에디터 세션의 `L_Test_Hangar`에서 파츠가 검색되고 B 계열 기체에 장착됐다. `L_Test_CombatSlice`에 출격한 1번 기체에서 체력과 장착 메시를 확인했다. 같은 저장본으로 에디터를 다시 시작했을 때 격납고에서도 동일한 체력과 메시가 복원됐다. 검증 전후 게임 모듈 DLL의 SHA-256이 일치했으며 시험 에셋은 검증용 프로젝트에서 제거했다.
+
+검증 PC의 로그는 `Saved/NativeMountVariants/DataOnlyCurrentRetryPlay.log`와 `Saved/NativeMountVariants/DataOnlyCurrentRetryRestart.log`에 있다.
+
 ## 남은 검증 및 임시값
 
 - 승리 경로의 기능 검증은 1기 시험 구성으로 진행했다. 기본 5기 배치에서의 승리 플레이 검증과 난이도 조정이 남아 있다.
