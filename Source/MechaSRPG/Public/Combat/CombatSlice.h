@@ -11,6 +11,8 @@ class ULineBatchComponent;
 class ACombatUnit;
 class UWeaponPartDefinition;
 class UM1CommandSet;
+class STextBlock;
+class SWidget;
 struct FKey;
 
 UCLASS()
@@ -48,6 +50,11 @@ private:
 	ACombatUnit* FindAutomaticTarget(const ACombatUnit& Unit, bool bRequireShot) const;
 	const TArray<TObjectPtr<ACombatUnit>>& GetAutomaticOpponents() const;
 	void ShowPhase();
+	void CreateCombatHud();
+	void SetCombatHudText(const FText& Text);
+
+	TSharedPtr<SWidget> CombatHud;
+	TSharedPtr<STextBlock> CombatHudText;
 	int32 RefreshReactionPreview();
 	double GetLiveSensorRange(const ACombatUnit& Shooter) const;
 	bool UpdateEncounterResult(bool bTurnEnded = false);
