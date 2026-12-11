@@ -7,6 +7,7 @@
 #include "Misc/ScopeExit.h"
 #include "Outpost/BaseConstructionCoordinator.h"
 #include "Outpost/BaseConstructionSave.h"
+#include "Outpost/FleetScoreSave.h"
 #include "Outpost/RunOutcome.h"
 #include "Outpost/RunResultDisplay.h"
 #include "Outpost/RunSessionSave.h"
@@ -76,7 +77,11 @@ bool FRunResultDisplayTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Core carries seven alloy"), Inventory->RestoreStock({{Alloy, 7}}));
 
 	const FString Slot = TEXT("RunResultTest_") + FGuid::NewGuid().ToString(EGuidFormats::Digits);
-	ON_SCOPE_EXIT { UGameplayStatics::DeleteGameInSlot(Slot, 0); };
+	ON_SCOPE_EXIT
+	{
+		UGameplayStatics::DeleteGameInSlot(Slot, 0);
+		UGameplayStatics::DeleteGameInSlot(UFleetScoreSave::GetScoreSlot(Slot), 0);
+	};
 	const auto SpawnDisplay = [&]()
 	{
 		ARunResultDisplay* Display = World->SpawnActorDeferred<ARunResultDisplay>(ARunResultDisplay::StaticClass(), FTransform::Identity);
@@ -136,8 +141,32 @@ bool FRunResultDisplayTest::RunTest(const FString& Parameters)
 	const UTextRenderComponent* Label = Reopened->FindComponentByClass<UTextRenderComponent>();
 	TestTrue(TEXT("Reopening shows the persisted outcome and score"),
 		Label && Label->Text.ToString().Contains(TEXT("Score 14")));
+	TestTrue(TEXT("Reopening does not credit the result twice"),
+		Label && Label->Text.ToString().Contains(TEXT("Fleet score 14")));
 	TestTrue(TEXT("A restored return shows the core already departed"),
 		Core->IsHidden() && !Reopened->IsActorTickEnabled());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFleetScoreSaveTest, "MechaSRPG.Run.FleetScore",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FFleetScoreSaveTest::RunTest(const FString& Parameters)
+{
+	const FString Profile = TEXT("FleetScoreTest_") + FGuid::NewGuid().ToString(EGuidFormats::Digits);
+	const FString Slot = UFleetScoreSave::GetScoreSlot(Profile);
+	ON_SCOPE_EXIT { UGameplayStatics::DeleteGameInSlot(Slot, 0); };
+	int64 Total = 0;
+	TestTrue(TEXT("The first run receives its points"), UFleetScoreSave::TryCreditResult(Profile, TEXT("First"), 14, Total));
+	TestEqual(TEXT("Total after the first run"), Total, int64(14));
+	TestTrue(TEXT("The second run adds points"), UFleetScoreSave::TryCreditResult(Profile, TEXT("Second"), 6, Total));
+	TestEqual(TEXT("Total includes both results"), Total, int64(20));
+	TestTrue(TEXT("Loading the original result again is safe"), UFleetScoreSave::TryCreditResult(Profile, TEXT("First"), 14, Total));
+	TestEqual(TEXT("The original result is counted only once"), Total, int64(20));
+	TestFalse(TEXT("Changing a recorded result is rejected"), UFleetScoreSave::TryCreditResult(Profile, TEXT("First"), 99, Total));
+	TestEqual(TEXT("A rejected result leaves the total untouched"), Total, int64(20));
+	TestFalse(TEXT("Overflow is rejected"), UFleetScoreSave::TryCreditResult(Profile, TEXT("Overflow"), MAX_int64, Total));
+	TestTrue(TEXT("Fleet points survive independently of the run results"), UGameplayStatics::DoesSaveGameExist(Slot, 0));
 	return true;
 }
 
@@ -154,6 +183,13 @@ bool FRunSessionScopeTest::RunTest(const FString& Parameters)
 	FGuid ActiveRunId;
 	TestEqual(TEXT("Before starting a new run, the legacy slots remain readable"),
 		URunSessionSave::ResolveSlot(Hangar, Profile, ActiveRunId), Hangar);
+	const FGuid FirstRunId = ActiveRunId;
+	TestTrue(TEXT("The first run has a shared checkpoint ID"), FirstRunId.IsValid());
+	TestEqual(TEXT("The first outpost keeps its previous section name"),
+		URunSessionSave::ResolveSlot(Outpost, Profile, ActiveRunId), Outpost);
+	TestTrue(TEXT("Both maps use the same first-run checkpoint"), ActiveRunId == FirstRunId);
+	TestFalse(TEXT("Unrelated profiles have different first-run checkpoints"),
+		URunSessionSave::GetCheckpointRunId(Profile + TEXT("_Other"), FGuid()) == FirstRunId);
 
 	URunSessionSave* Session = NewObject<URunSessionSave>();
 	Session->RunId = FGuid::NewGuid();
