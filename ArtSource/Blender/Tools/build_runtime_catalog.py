@@ -161,17 +161,20 @@ def build_side(side, frames):
     return presets, list(parts.values())
 
 
-def assign_native_combat_organs(roster):
+def assign_native_combat_roster(roster, enemies):
     suffixes = ("Hook", "Probe", "MaceTail", "ShearCrest", "DorsalCluster")
     for index, suffix in enumerate(suffixes, 1):
         actor = roster[f"Enemy{index}"]
-        original = actor.get_editor_property("starting_assembly")
-        frame = original.get_editor_property("frame")
+        preset = enemies[(index - 1) * (len(enemies) - 1) // (len(suffixes) - 1)]
+        frame = preset.get_editor_property("frame")
         frame_id = frame.get_editor_property("frame_id")
         path = f"{CATALOG}/Native/Presets/DA_Unit_{frame_id}_{suffix}"
         variant = assets.load_asset(path)
         assert variant and variant.get_editor_property("frame") == frame, path
         actor.set_editor_property("starting_assembly", variant)
+        actor.set_actor_rotation(unreal.Rotator(yaw=-90), False)
+        actor.get_component_by_class(unreal.TextRenderComponent).set_visibility(False)
+    position_native_combat_roster(roster)
 
 
 def update_hangar_catalog(allies, allied_parts):
@@ -211,15 +214,19 @@ def main():
     assert levels.load_level(path)
     roster = {actor.get_actor_label(): actor for actor in actors.get_all_level_actors()}
     for index in range(5):
-        for side, presets in (("Ally", allies), ("Enemy", enemies)):
-            actor = roster[f"{side}{index + 1}"]
-            actor.set_editor_property("starting_assembly", presets[index * (len(presets) - 1) // 4])
-            actor.set_actor_rotation(unreal.Rotator(yaw=90 if side == "Ally" else -90), False)
-            actor.get_component_by_class(unreal.TextRenderComponent).set_visibility(False)
-    assign_native_combat_organs(roster)
-    position_native_combat_roster(roster)
+        actor = roster[f"Ally{index + 1}"]
+        actor.set_editor_property("starting_assembly", allies[index * (len(allies) - 1) // 4])
+        actor.set_actor_rotation(unreal.Rotator(yaw=90), False)
+        actor.get_component_by_class(unreal.TextRenderComponent).set_visibility(False)
+    assign_native_combat_roster(roster, enemies)
     assert levels.save_current_level()
     unreal.log("MODULAR_COMBAT_MAP_SAVED")
+
+    assert levels.load_level(f"{MAPS}/L_Test_CombatSlice")
+    roster = {actor.get_actor_label(): actor for actor in actors.get_all_level_actors()}
+    assign_native_combat_roster(roster, enemies)
+    assert levels.save_current_level()
+    unreal.log("SORTIE_NATIVE_ROSTER_SAVED")
 
     hangar_path = f"{MAPS}/L_Test_ModularLoadout"
     if not assets.does_asset_exist(hangar_path):
