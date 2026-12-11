@@ -25,3 +25,5 @@ ModuleFBX에는 A·B·C 계열의 Runner와 Sentinel 프레임을 골라 단독 
 Unreal의 L_Test_NativeModules는 독립 메시 60개를 임포트하고 여섯 생물 프레임에 네 장착점씩 배치한다. 각 Sentinel에는 같은 프레임과 호환되는 대체 생체기관을 배치했다. 이 맵은 Blender에서 가져온 장착 구조를 비교하는 미리보기다. 실제 전투 조립은 L_Test_ModularCombat에서 확인한다. 현재 카탈로그는 생물 프레임 18개와 개별 모듈 메시 216개를 사용하며, 공격기관 108개와 감각기관·이동기관·갑각 각 36개로 구성된다.
 
 Allied/ModuleFBX에는 아군 독립 메시 144개와 몸통 후보 기반 프레임 18개를 기록했다. L_Test_AlliedModules에서 계열당 2개 조립을 볼 수 있으며 후열은 같은 계열의 다른 머리·무장을 장착했다. 장착점 호환 범위는 A·B·C 및 슬롯별 초기 검증 규격이다.
+
+분지와 능선 조우 맵의 적 편성을 확인하려면 Unreal Editor Python에서 "Tools/verify_expedition_modules.py"를 실행한다. 각 조우의 적 5기에서 프레임, 장착점 호환 규격, 개별 메시, 교체형 기관 배치를 검사한다.
