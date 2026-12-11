@@ -7,6 +7,7 @@
 #include "CombatSlice.generated.h"
 
 class UTextRenderComponent;
+class ULineBatchComponent;
 class ACombatUnit;
 class UWeaponPartDefinition;
 class UM1CommandSet;
@@ -47,10 +48,15 @@ private:
 	ACombatUnit* FindAutomaticTarget(const ACombatUnit& Unit, bool bRequireShot) const;
 	const TArray<TObjectPtr<ACombatUnit>>& GetAutomaticOpponents() const;
 	void ShowPhase();
+	int32 RefreshReactionPreview();
+	double GetLiveSensorRange(const ACombatUnit& Shooter) const;
 	bool UpdateEncounterResult(bool bTurnEnded = false);
 
 	UPROPERTY(VisibleAnywhere, Category = "Combat Slice")
 	TObjectPtr<UTextRenderComponent> Readout;
+
+	UPROPERTY(VisibleAnywhere, Category = "Combat Slice")
+	TObjectPtr<ULineBatchComponent> ReactionPreview;
 
 	UPROPERTY(EditInstanceOnly, Category = "Combat Slice", meta = (ClampMin = "0.1"))
 	float PreviewPhaseSeconds = 0.8f;
