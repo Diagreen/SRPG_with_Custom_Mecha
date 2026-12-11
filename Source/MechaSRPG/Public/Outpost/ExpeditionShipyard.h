@@ -44,6 +44,9 @@ private:
 	void LoadCargoFromInput();
 	void EmbarkFromInput();
 	void DepartFromInput();
+	void OpenBasinTest();
+	void OpenRidgeTest();
+	void OpenEncounterTest(FName Map);
 	void UpdateCargoReadout();
 	static bool IsRosterValid(const UHangarRosterSave& Roster);
 	int64 GetRemainingTicks() const;

@@ -16,6 +16,14 @@
 #include "Production/ResourceInventoryComponent.h"
 #include "Units/PilotDefinition.h"
 
+namespace
+{
+	bool IsEncounterTestShipyard(const AExpeditionShipyard& Shipyard)
+	{
+		return UGameplayStatics::GetCurrentLevelName(&Shipyard) == TEXT("L_Test_BaseBuild");
+	}
+}
+
 AExpeditionShipyard::AExpeditionShipyard()
 {
 	Readout = CreateDefaultSubobject<UTextRenderComponent>(TEXT("ShipyardReadout"));
@@ -41,6 +49,11 @@ void AExpeditionShipyard::BeginPlay()
 			InputComponent->BindKey(EKeys::H, IE_Pressed, this, &AExpeditionShipyard::LoadCargoFromInput);
 			InputComponent->BindKey(EKeys::Y, IE_Pressed, this, &AExpeditionShipyard::EmbarkFromInput);
 			InputComponent->BindKey(EKeys::O, IE_Pressed, this, &AExpeditionShipyard::DepartFromInput);
+			if (IsEncounterTestShipyard(*this))
+			{
+				InputComponent->BindKey(EKeys::F7, IE_Pressed, this, &AExpeditionShipyard::OpenBasinTest);
+				InputComponent->BindKey(EKeys::F8, IE_Pressed, this, &AExpeditionShipyard::OpenRidgeTest);
+			}
 		}
 	}
 }
@@ -218,7 +231,9 @@ void AExpeditionShipyard::UpdateCargoReadout()
 		SettlementCount += Entry.Value;
 	}
 	const int32 Embarked = EmbarkedRoster ? EmbarkedRoster->Members.Num() : 0;
-	const TCHAR* Status = bDeparted ? TEXT("Vessel departed") : Embarked
+	const TCHAR* DepartedStatus = IsEncounterTestShipyard(*this)
+		? TEXT("Vessel departed | [F7] Basin test | [F8] Ridge test") : TEXT("Vessel departed");
+	const TCHAR* Status = bDeparted ? DepartedStatus : Embarked
 		? TEXT("5 mechs and 5 pilots embarked | [O] Depart") : TEXT("[Y] Embark saved hangar roster");
 	Readout->SetText(FText::FromString(FString::Printf(
 		TEXT("Supplies %lld | Settlement %lld\n%s"), SupplyCount, SettlementCount, Status)));
@@ -240,6 +255,31 @@ void AExpeditionShipyard::RestoreConstruction(int64 SavedCompletionTick, const T
 		Readout->SetText(FText::FromString(TEXT("Expedition shipyard | [J] Build vessel")));
 	}
 	RefreshConstruction();
+}
+
+void AExpeditionShipyard::OpenBasinTest()
+{
+	OpenEncounterTest(TEXT("/Game/MechaSRPG/Maps/Test/L_Test_ExpeditionBasin"));
+}
+
+void AExpeditionShipyard::OpenRidgeTest()
+{
+	OpenEncounterTest(TEXT("/Game/MechaSRPG/Maps/Test/L_Test_ExpeditionRidge"));
+}
+
+void AExpeditionShipyard::OpenEncounterTest(FName Map)
+{
+	if (!bDeparted || !IsValid(Clock) || Clock->IsRunClockStopped() || !IsValid(RunCheckpoint))
+	{
+		return;
+	}
+	if (!RunCheckpoint->SaveLogistics())
+	{
+		Readout->SetText(FText::FromString(TEXT("Encounter test unavailable: checkpoint could not be saved")));
+		return;
+	}
+	UE_LOG(LogMechaSRPG, Display, TEXT("Expedition encounter test opening %s"), *Map.ToString());
+	UGameplayStatics::OpenLevel(this, Map, true, TEXT("ExpeditionTestReturn"));
 }
 
 void AExpeditionShipyard::DepartFromInput()

@@ -35,6 +35,7 @@ namespace
 	const FName CombatSliceWeaponMount(TEXT("Weapon"));
 	const FName BodyMount(TEXT("Body"));
 	const FName SensorMount(TEXT("Head"));
+	const FName ExpeditionTestReturnMap(TEXT("/Game/MechaSRPG/Maps/Test/L_Test_BaseBuild"));
 
 	bool RestoreEmbarkedRoster(AActor& Owner, const TArray<TObjectPtr<ACombatUnit>>& Allies)
 	{
@@ -121,6 +122,10 @@ void ACombatSlice::BeginPlay()
 		}
 	}
 	const bool bEmbarkedRosterReady = !IsValid(ExpeditionCarrier) || RestoreEmbarkedRoster(*this, Allies);
+	if (bEmbarkedRosterReady && IsValid(ExpeditionCarrier) && GetWorld()->URL.HasOption(TEXT("ExpeditionTestReturn")))
+	{
+		HangarReturnMap = ExpeditionTestReturnMap;
+	}
 	if (IsValid(ExpeditionCarrier) && !Allies.Contains(ExpeditionCarrier) && !Enemies.Contains(ExpeditionCarrier)
 		&& Allies.Num() + Enemies.Num() < ExpeditionEncounterUnitLimit)
 	{
@@ -696,8 +701,10 @@ bool ACombatSlice::UpdateEncounterResult(bool bTurnEnded)
 	{
 		DisableInput(GetWorld()->GetFirstPlayerController());
 	}
+	const TCHAR* ReturnPrompt = HangarReturnMap == ExpeditionTestReturnMap
+		? TEXT(" | Enter: Return to base") : TEXT(" | Enter: Return to hangar");
 	SetCombatHudText(FText::FromString(FString::Printf(TEXT("%s | Turn %d/%d%s"), Label, Turn, EncounterTurnLimit,
-		bHangarResultReady ? TEXT(" | Enter: Return to hangar") : TEXT(""))));
+		bHangarResultReady ? ReturnPrompt : TEXT(""))));
 	UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice result=%s turn=%d limit=%d"), Label, Turn, EncounterTurnLimit);
 	return true;
 }
