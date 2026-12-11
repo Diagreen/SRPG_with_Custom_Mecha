@@ -758,6 +758,33 @@ void ACombatTurnTraining::RestoreTrainingAssembly()
 	{
 		UE_LOG(LogMechaSRPG, Warning, TEXT("Saved training loadout '%s' is unavailable. Keeping the default loadout."), *LoadoutSaveSlot);
 	}
+	if (Save)
+	{
+		RestoreOpponentAssembly(*Save);
+	}
+}
+
+void ACombatTurnTraining::RestoreOpponentAssembly(const UAssemblyLoadoutSave& Checkpoint)
+{
+	if (OpponentFrames.IsEmpty() || Checkpoint.OpponentLoadout.IsEmpty())
+	{
+		return;
+	}
+	const UAssemblyLoadoutSave* Save = Cast<UAssemblyLoadoutSave>(UGameplayStatics::LoadGameFromMemory(Checkpoint.OpponentLoadout));
+	if (Save)
+	{
+		const int32 Index = OpponentFrames.IndexOfByPredicate([Save](const UAssemblyDefinition* Preset)
+		{
+			return IsValid(Preset) && Save->MatchesPreset(*Preset);
+		});
+		if (Index != INDEX_NONE
+			&& TryEquipOpponent(Save->BuildAssembly(*OpponentFrames[Index], OpponentParts, this)))
+		{
+			OpponentFrameIndex = Index;
+			return;
+		}
+	}
+	UE_LOG(LogMechaSRPG, Warning, TEXT("Saved opponent loadout '%s' is unavailable. Keeping the default opponent."), *LoadoutSaveSlot);
 }
 
 bool ACombatTurnTraining::TryRestoreTrainingLoadout(const UAssemblyLoadoutSave& Save)
@@ -806,6 +833,16 @@ bool ACombatTurnTraining::SaveTrainingAssembly() const
 		return false;
 	}
 	UAssemblyLoadoutSave* Save = NewObject<UAssemblyLoadoutSave>();
+	if (OpponentAssembly && OpponentFrames.IsValidIndex(OpponentFrameIndex))
+	{
+		UAssemblyLoadoutSave* OpponentSave = NewObject<UAssemblyLoadoutSave>();
+		if (!OpponentSave->Capture(*OpponentFrames[OpponentFrameIndex], *OpponentAssembly)
+			|| !UGameplayStatics::SaveGameToMemory(OpponentSave, Save->OpponentLoadout))
+		{
+			UE_LOG(LogMechaSRPG, Warning, TEXT("Could not capture opponent loadout '%s'."), *LoadoutSaveSlot);
+			return false;
+		}
+	}
 	if (!CaptureTrainingLoadout(*Save) || !URunCheckpointSave::SaveSection(Save, LoadoutSaveSlot, ActiveRunId))
 	{
 		UE_LOG(LogMechaSRPG, Warning, TEXT("Could not save training loadout '%s'."), *LoadoutSaveSlot);

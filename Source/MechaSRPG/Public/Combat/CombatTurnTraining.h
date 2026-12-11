@@ -96,6 +96,7 @@ private:
 	bool TryEquipOpponent(UAssemblyDefinition* Assembly);
 	void CycleTrainingPart(int32 Direction);
 	void RestoreTrainingAssembly();
+	void RestoreOpponentAssembly(const UAssemblyLoadoutSave& Checkpoint);
 	bool SaveTrainingAssembly() const;
 	bool HasFabricatedParts(const UAssemblyDefinition& Assembly) const;
 	bool IsDevelopedRegionPilotAvailable() const;
