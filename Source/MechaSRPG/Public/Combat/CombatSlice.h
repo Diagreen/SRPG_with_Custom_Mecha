@@ -28,6 +28,7 @@ protected:
 private:
 #if WITH_DEV_AUTOMATION_TESTS
 	friend class FNativeOrganCombatTest;
+	friend class FNativeOrganApproachTest;
 #endif
 
 	void EndAllyCommand();
@@ -97,6 +98,7 @@ private:
 	TSet<TWeakObjectPtr<ACombatUnit>> HoldingUnits;
 	FVector MoveDestination = FVector::ZeroVector;
 	double MovementRemainingCm = 0.0;
+	bool bApproachingForShot = false;
 	int32 SelectedEnemyIndex = 0;
 	TMap<TWeakObjectPtr<ACombatUnit>, FM1WeaponMagazine> Magazines;
 	TMap<TWeakObjectPtr<ACombatUnit>, int32> MovementReactionCounts;
