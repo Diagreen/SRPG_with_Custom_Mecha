@@ -215,6 +215,7 @@ bool AConveyorCheckpoint::Capture(UConveyorCheckpointSave& Snapshot) const
 		Snapshot.ExpeditionSupplies = Shipyard->LoadedSupplies;
 		Snapshot.ExpeditionSettlementCargo = Shipyard->LoadedSettlementCargo;
 		Snapshot.bExpeditionDeparted = Shipyard->bDeparted;
+		Snapshot.ExpeditionSettlements = Shipyard->Settlements;
 		if (Shipyard->EmbarkedRoster
 			&& !UGameplayStatics::SaveGameToMemory(Shipyard->EmbarkedRoster, Snapshot.ExpeditionRoster))
 		{
@@ -325,6 +326,18 @@ bool AConveyorCheckpoint::Apply(const UConveyorCheckpointSave& Snapshot)
 			return false;
 		}
 	}
+	for (const auto& Entry : Snapshot.ExpeditionSettlements)
+	{
+		const FExpeditionSettlement& Settlement = Entry.Value;
+		const UHangarRosterSave* Garrison = Cast<UHangarRosterSave>(UGameplayStatics::LoadGameFromMemory(Settlement.Garrison));
+		if (!IsValid(Shipyard) || !BaseSave || !AExpeditionShipyard::IsSettlementSite(Entry.Key)
+			|| Settlement.Supplies.IsEmpty() || !IsCargoValid(Settlement.Supplies)
+			|| Settlement.ConstructionCargo.IsEmpty() || !IsCargoValid(Settlement.ConstructionCargo)
+			|| !Garrison || !AExpeditionShipyard::IsRosterValid(*Garrison))
+		{
+			return false;
+		}
+	}
 	if ((Snapshot.bExpeditionDeparted && !Embarked)
 		|| Snapshot.ExpeditionCompletionTick < INDEX_NONE
 		|| (Snapshot.ExpeditionCompletionTick != INDEX_NONE && (!IsValid(Shipyard) || !BaseSave))
@@ -365,6 +378,11 @@ bool AConveyorCheckpoint::Apply(const UConveyorCheckpointSave& Snapshot)
 	{
 		if (IsValid(Shipyard))
 		{
+			Shipyard->Settlements = Snapshot.ExpeditionSettlements;
+			if (!Shipyard->Settlements.IsEmpty())
+			{
+				UE_LOG(LogMechaSRPG, Display, TEXT("Expedition settlements restored count=%d"), Shipyard->Settlements.Num());
+			}
 			Shipyard->RestoreConstruction(Snapshot.ExpeditionCompletionTick,
 				Snapshot.ExpeditionSupplies, Snapshot.ExpeditionSettlementCargo, Embarked, Snapshot.bExpeditionDeparted);
 		}

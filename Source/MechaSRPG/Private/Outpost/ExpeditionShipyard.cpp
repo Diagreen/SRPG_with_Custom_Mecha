@@ -63,6 +63,7 @@ void AExpeditionShipyard::BeginPlay()
 				InputComponent->BindKey(EKeys::F6, IE_Pressed, this, &AExpeditionShipyard::ToggleTerrainPreview);
 				InputComponent->BindKey(EKeys::F7, IE_Pressed, this, &AExpeditionShipyard::OpenBasinTest);
 				InputComponent->BindKey(EKeys::F8, IE_Pressed, this, &AExpeditionShipyard::OpenRidgeTest);
+				InputComponent->BindKey(EKeys::F9, IE_Pressed, this, &AExpeditionShipyard::EstablishSettlementTest);
 			}
 		}
 	}
@@ -172,6 +173,24 @@ bool AExpeditionShipyard::TryEmbarkHangarRoster()
 	{
 		return false;
 	}
+	for (const auto& Entry : Settlements)
+	{
+		const UHangarRosterSave* Garrison = Cast<UHangarRosterSave>(UGameplayStatics::LoadGameFromMemory(Entry.Value.Garrison));
+		if (!Garrison)
+		{
+			return false;
+		}
+		for (const FHangarSavedMember& Settled : Garrison->Members)
+		{
+			if (Roster->Members.ContainsByPredicate([&Settled](const FHangarSavedMember& Candidate)
+			{
+				return Candidate.Pilot == Settled.Pilot;
+			}))
+			{
+				return false;
+			}
+		}
+	}
 	EmbarkedRoster = Roster;
 	UpdateCargoReadout();
 	return true;
@@ -193,6 +212,51 @@ bool AExpeditionShipyard::TryDepart()
 	}
 	UpdateCargoReadout();
 	UE_LOG(LogMechaSRPG, Display, TEXT("Expedition vessel departed tick=%lld"), Clock->GetElapsedTicks());
+	return true;
+}
+
+bool AExpeditionShipyard::IsSettlementSite(FName SiteId)
+{
+	for (const FExpeditionSite& Site : GetExpeditionTestSites())
+	{
+		if (Site.Id == SiteId && Site.Kind == EExpeditionSiteKind::Settlement)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+bool AExpeditionShipyard::TryEstablishSettlement(FName SiteId)
+{
+	if (!bDeparted || !HasCompletedVessel() || Clock->IsRunClockStopped() || !IsValid(RunCheckpoint)
+		|| !IsValid(EmbarkedRoster) || !IsSettlementSite(SiteId) || Settlements.Contains(SiteId))
+	{
+		return false;
+	}
+
+	FExpeditionSettlement Settlement;
+	if (!UGameplayStatics::SaveGameToMemory(EmbarkedRoster, Settlement.Garrison))
+	{
+		return false;
+	}
+
+	const int64 PreviousCompletion = CompletionTick;
+	const int32 GarrisonSize = EmbarkedRoster->Members.Num();
+	UHangarRosterSave* PreviousRoster = EmbarkedRoster.Get();
+	Settlement.Supplies = MoveTemp(LoadedSupplies);
+	Settlement.ConstructionCargo = MoveTemp(LoadedSettlementCargo);
+	Settlements.Add(SiteId, MoveTemp(Settlement));
+	RestoreConstruction(INDEX_NONE, {}, {}, nullptr, false);
+	if (!RunCheckpoint->SaveLogistics())
+	{
+		FExpeditionSettlement Previous;
+		Settlements.RemoveAndCopyValue(SiteId, Previous);
+		RestoreConstruction(PreviousCompletion, Previous.Supplies, Previous.ConstructionCargo, PreviousRoster, true);
+		return false;
+	}
+
+	UE_LOG(LogMechaSRPG, Display, TEXT("Expedition settlement established site=%s garrison=%d"), *SiteId.ToString(), GarrisonSize);
 	return true;
 }
 
@@ -243,7 +307,7 @@ void AExpeditionShipyard::UpdateCargoReadout()
 	}
 	const int32 Embarked = EmbarkedRoster ? EmbarkedRoster->Members.Num() : 0;
 	const TCHAR* DepartedStatus = IsEncounterTestShipyard(*this)
-		? TEXT("Vessel departed | [F6] Survey | [F7] Basin test | [F8] Ridge test") : TEXT("Vessel departed");
+		? TEXT("Vessel departed | [F6] Survey | [F7] Basin | [F8] Ridge | [F9] Settlement") : TEXT("Vessel departed");
 	const TCHAR* Status = bDeparted ? DepartedStatus : Embarked
 		? TEXT("5 mechs and 5 pilots embarked | [O] Depart") : TEXT("[Y] Embark saved hangar roster");
 	Readout->SetText(FText::FromString(FString::Printf(
@@ -263,7 +327,8 @@ void AExpeditionShipyard::RestoreConstruction(int64 SavedCompletionTick, const T
 	DisplayedRemaining = INDEX_NONE;
 	if (CompletionTick == INDEX_NONE)
 	{
-		Readout->SetText(FText::FromString(TEXT("Expedition shipyard | [J] Build vessel")));
+		Readout->SetText(FText::FromString(FString::Printf(
+			TEXT("Expedition shipyard | Settlements %d | [J] Build vessel"), Settlements.Num())));
 	}
 	RefreshConstruction();
 }
@@ -396,6 +461,14 @@ void AExpeditionShipyard::OpenBasinTest()
 void AExpeditionShipyard::OpenRidgeTest()
 {
 	OpenEncounterTest(ExpeditionEncounterMap(EExpeditionTerrain::Ridge));
+}
+
+void AExpeditionShipyard::EstablishSettlementTest()
+{
+	if (IsEncounterTestShipyard(*this))
+	{
+		TryEstablishSettlement(TEXT("WestSettlement"));
+	}
 }
 
 void AExpeditionShipyard::OpenEncounterTest(FName Map)
