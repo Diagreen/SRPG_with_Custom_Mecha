@@ -467,6 +467,11 @@ bool ABaseConstructionCoordinator::CaptureConstruction(UBaseConstructionSave& Sa
 
 bool ABaseConstructionCoordinator::RestoreConstruction(const UBaseConstructionSave& Save)
 {
+	return RestoreConstructionState(Save, true);
+}
+
+bool ABaseConstructionCoordinator::RestoreConstructionState(const UBaseConstructionSave& Save, bool bNotify)
+{
 	if (bAdvancingTick || bApplyingUpgrade || Save.Version != UBaseConstructionSave::CurrentVersion
 		|| Save.BaseLevel < 1 || Save.BaseLevel > FMath::Max(1, UpgradeLevels.Num())
 		|| Save.SavedManagerCount < INDEX_NONE || Save.SavedResearchPercent < INDEX_NONE
@@ -583,7 +588,10 @@ bool ABaseConstructionCoordinator::RestoreConstruction(const UBaseConstructionSa
 			Job.PlacedActor->Destroy();
 		}
 	}
-	OnConstructionChanged.Broadcast();
+	if (bNotify)
+	{
+		OnConstructionChanged.Broadcast();
+	}
 	return true;
 }
 

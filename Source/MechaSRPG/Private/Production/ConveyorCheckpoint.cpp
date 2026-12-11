@@ -7,6 +7,8 @@
 #include "Kismet/GameplayStatics.h"
 #include "MechaSRPG.h"
 #include "Misc/PackageName.h"
+#include "Outpost/BaseConstructionCoordinator.h"
+#include "Outpost/BaseConstructionSave.h"
 #include "Production/ConveyorCheckpointSave.h"
 #include "Production/ConveyorLine.h"
 #include "Production/ConveyorProcessor.h"
@@ -131,6 +133,16 @@ bool AConveyorCheckpoint::ValidateBindings() const
 			return false;
 		}
 	}
+	if (BaseConstruction || CoreSupply)
+	{
+		if (!AddActor(BaseConstruction) || !AddActor(CoreSupply)
+			|| !IsValid(CoreSupply->GetProductionInventory())
+			|| BoundStocks.Contains(CoreSupply->GetProductionInventory())
+			|| CoreSupply->IsProductionEnabled() || CoreSupply->IsProducing())
+		{
+			return false;
+		}
+	}
 	return !Lines.IsEmpty();
 }
 
@@ -174,6 +186,18 @@ bool AConveyorCheckpoint::Capture(UConveyorCheckpointSave& Snapshot) const
 		FConveyorSavedWarehouse& State = Snapshot.Warehouses.Add(Warehouse->GetFName());
 		State.InventoryOwner = ActorId(Inventory->GetOwner());
 		State.Stock = Inventory->GetStockSnapshot();
+	}
+	if (BaseConstruction)
+	{
+		UBaseConstructionSave* BaseSave = NewObject<UBaseConstructionSave>();
+		if (!BaseConstruction->CaptureConstruction(*BaseSave)
+			|| !UGameplayStatics::SaveGameToMemory(BaseSave, Snapshot.BaseCheckpoint))
+		{
+			return false;
+		}
+		const UResourceInventoryComponent* Inventory = CoreSupply->GetProductionInventory();
+		Snapshot.CoreSupply.InventoryOwner = ActorId(Inventory->GetOwner());
+		Snapshot.CoreSupply.Stock = Inventory->GetStockSnapshot();
 	}
 	return true;
 }
@@ -243,7 +267,23 @@ bool AConveyorCheckpoint::Apply(const UConveyorCheckpointSave& Snapshot)
 			return false;
 		}
 	}
-	if (!UResourceInventoryComponent::CanRestoreAll(Stocks))
+	const UBaseConstructionSave* BaseSave = nullptr;
+	if (!Snapshot.BaseCheckpoint.IsEmpty())
+	{
+		BaseSave = Cast<UBaseConstructionSave>(UGameplayStatics::LoadGameFromMemory(Snapshot.BaseCheckpoint));
+		if (!BaseSave || !IsValid(BaseConstruction) || !IsValid(CoreSupply))
+		{
+			return false;
+		}
+		UResourceInventoryComponent* Inventory = CoreSupply->GetProductionInventory();
+		if (Snapshot.CoreSupply.InventoryOwner != ActorId(Inventory->GetOwner()))
+		{
+			return false;
+		}
+		Stocks.Add({Inventory, Snapshot.CoreSupply.Stock});
+	}
+	if (!UResourceInventoryComponent::CanRestoreAll(Stocks)
+		|| (BaseSave && !BaseConstruction->RestoreConstructionState(*BaseSave, false)))
 	{
 		return false;
 	}
@@ -267,7 +307,19 @@ bool AConveyorCheckpoint::Apply(const UConveyorCheckpointSave& Snapshot)
 		Processor->StartCycleTimer(Snapshot.Processors.FindChecked(Processor->GetFName()).SecondsRemaining);
 		Processor->ShowStatus(TEXT("Restored"));
 	}
-	return UResourceInventoryComponent::TryRestoreAll(Stocks);
+	if (!UResourceInventoryComponent::TryRestoreAll(Stocks))
+	{
+		return false;
+	}
+	if (BaseSave)
+	{
+		BaseConstruction->OnConstructionChanged.Broadcast();
+		UE_LOG(LogMechaSRPG, Display, TEXT("Base checkpoint restored level=%d ticks=%lld food=%d water=%d researchPending=%d researchCompleted=%d"),
+			BaseSave->BaseLevel, BaseSave->ElapsedTicks, Snapshot.CoreSupply.Stock.FindRef(TEXT("Food")),
+			Snapshot.CoreSupply.Stock.FindRef(TEXT("Water")), BaseSave->PlanetResearch.RemainingWorkerTicks,
+			BaseSave->PlanetResearch.CompletedResearch.Num());
+	}
+	return true;
 }
 
 bool AConveyorCheckpoint::SaveLogistics()
@@ -281,6 +333,12 @@ bool AConveyorCheckpoint::SaveLogistics()
 	if (!Capture(*Snapshot) || !UGameplayStatics::SaveGameToSlot(Snapshot, SaveSlot, 0))
 	{
 		return false;
+	}
+	if (!Snapshot->BaseCheckpoint.IsEmpty())
+	{
+		UE_LOG(LogMechaSRPG, Display, TEXT("Base checkpoint saved level=%d ticks=%lld food=%d water=%d"),
+			BaseConstruction->GetBaseLevel(), BaseConstruction->GetElapsedTicks(),
+			Snapshot->CoreSupply.Stock.FindRef(TEXT("Food")), Snapshot->CoreSupply.Stock.FindRef(TEXT("Water")));
 	}
 	UE_LOG(LogMechaSRPG, Display, TEXT("Conveyor checkpoint saved beltItems=%lld warehouseUnits=%lld"),
 		CountBeltItems(*Snapshot), CountStoredUnits(*Snapshot));

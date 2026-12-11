@@ -128,6 +128,8 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
+	friend class AConveyorCheckpoint;
+	bool RestoreConstructionState(const UBaseConstructionSave& Save, bool bNotify);
 	bool RegisterJob(const FGuid& FacilityId, const UBaseFacilityDefinition* Definition, ABasePlacedFacility* PlacedActor);
 	UFUNCTION()
 	void HandlePlacedFacilityDestroyed(AActor* DestroyedActor);

@@ -125,4 +125,10 @@ public:
 
 	UPROPERTY()
 	TMap<FName, FConveyorSavedWarehouse> Warehouses;
+
+	UPROPERTY()
+	TArray<uint8> BaseCheckpoint;
+
+	UPROPERTY()
+	FConveyorSavedWarehouse CoreSupply;
 };
