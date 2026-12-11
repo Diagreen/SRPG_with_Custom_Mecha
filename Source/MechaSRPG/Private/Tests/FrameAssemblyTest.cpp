@@ -138,11 +138,58 @@ bool FNativeOrganCombatTest::RunTest(const FString& Parameters)
 	Slice->Allies.Add(Target);
 	Slice->Enemies.Add(Native);
 
-	for (const TCHAR* Name : Presets)
+	const auto LoadNativePreset = [](const TCHAR* Name)
 	{
 		const FString AssetPath = FString::Printf(
 			TEXT("/Game/MechaSRPG/Mecha/Modular/Native/Presets/DA_Unit_%s.DA_Unit_%s"), Name, Name);
-		const UAssemblyDefinition* Preset = LoadObject<UAssemblyDefinition>(nullptr, *AssetPath);
+		return LoadObject<UAssemblyDefinition>(nullptr, *AssetPath);
+	};
+	const UAssemblyDefinition* Standard = LoadNativePreset(Presets[0]);
+	const UAssemblyDefinition* Hook = LoadNativePreset(Presets[1]);
+	const UAssemblyDefinition* Sentinel = LoadNativePreset(Presets[2]);
+	if (!TestNotNull(TEXT("Runner standard assembly"), Standard)
+		|| !TestNotNull(TEXT("Runner hook assembly"), Hook)
+		|| !TestNotNull(TEXT("Sentinel probe assembly"), Sentinel)
+		|| !TestEqual(TEXT("Both runner assemblies use the same frame"), Standard->Frame.Get(), Hook->Frame.Get())
+		|| !TestTrue(TEXT("Equip runner standard"), Native->TryEquipAssembly(Standard)))
+	{
+		return false;
+	}
+
+	const UPartDefinition* StandardOrgan = Native->GetEquippedPart(TestWeaponMount);
+	if (!TestNotNull(TEXT("Standard organ"), StandardOrgan)
+		|| !TestTrue(TEXT("Equip hook on the same actor"), Native->TryEquipAssembly(Hook)))
+	{
+		return false;
+	}
+	const UPartDefinition* HookOrgan = Native->GetEquippedPart(TestWeaponMount);
+	if (!TestNotNull(TEXT("Hook organ"), HookOrgan))
+	{
+		return false;
+	}
+	TestTrue(TEXT("Hook changes the equipped asset and mesh"), HookOrgan != StandardOrgan
+		&& HookOrgan->Mesh != StandardOrgan->Mesh);
+
+	UAssemblyDefinition* InvalidRunner = DuplicateObject(Hook, GetTransientPackage());
+	const FAssemblyMount* Probe = Sentinel->Mounts.FindByPredicate([&](const FAssemblyMount& Mount)
+	{
+		return Mount.MountId == TestWeaponMount;
+	});
+	FAssemblyMount* RunnerWeapon = InvalidRunner->Mounts.FindByPredicate([&](const FAssemblyMount& Mount)
+	{
+		return Mount.MountId == TestWeaponMount;
+	});
+	if (!TestNotNull(TEXT("Sentinel probe mount"), Probe) || !TestNotNull(TEXT("Runner weapon mount"), RunnerWeapon))
+	{
+		return false;
+	}
+	RunnerWeapon->Part = Probe->Part;
+	TestFalse(TEXT("Runner rejects an incompatible Sentinel organ"), Native->TryEquipAssembly(InvalidRunner));
+	TestTrue(TEXT("Rejected swap preserves the equipped hook"), Native->GetEquippedPart(TestWeaponMount) == HookOrgan);
+
+	for (const TCHAR* Name : Presets)
+	{
+		const UAssemblyDefinition* Preset = LoadNativePreset(Name);
 		Native->ResetForTraining();
 		Target->ResetForTraining();
 		if (!TestNotNull(Name, Preset) || !TestTrue(TEXT("Real native assembly equips"), Native->TryEquipAssembly(Preset))
