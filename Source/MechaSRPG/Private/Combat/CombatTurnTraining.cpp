@@ -111,6 +111,10 @@ void ACombatTurnTraining::BeginPlay()
 			InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ACombatTurnTraining::CycleHangarMember);
 			InputComponent->BindKey(EKeys::P, IE_Pressed, this, &ACombatTurnTraining::CycleHangarPilot);
 		}
+		if (!OpponentFrames.IsEmpty())
+		{
+			InputComponent->BindKey(EKeys::O, IE_Pressed, this, &ACombatTurnTraining::ToggleOpponentLoadout);
+		}
 		if (bAllowOpponentTacticsSelection)
 		{
 			InputComponent->BindKey(EKeys::L, IE_Pressed, this, &ACombatTurnTraining::ToggleOpponentTacticsFromInput);
@@ -298,28 +302,82 @@ void ACombatTurnTraining::CycleTrainingMount(int32 Direction)
 	UpdateReadout();
 }
 
+void ACombatTurnTraining::ToggleOpponentLoadout()
+{
+	if (!bSelectingAssembly || !IsValid(UnitB) || OpponentFrames.IsEmpty())
+	{
+		return;
+	}
+	bEditingOpponent = !bEditingOpponent;
+	if (bEditingOpponent && !OpponentAssembly)
+	{
+		CycleOpponentFrame(1);
+		bEditingOpponent = OpponentAssembly != nullptr;
+	}
+	UpdateReadout();
+}
+
+bool ACombatTurnTraining::TryEquipOpponent(UAssemblyDefinition* Assembly)
+{
+	if (!IsValid(UnitB) || !UnitB->TryEquipAssembly(Assembly))
+	{
+		return false;
+	}
+	OpponentAssembly = Assembly;
+	UpdateReadout();
+	return true;
+}
+
+void ACombatTurnTraining::CycleOpponentFrame(int32 Direction)
+{
+	const int32 Count = OpponentFrames.Num();
+	const int32 Index = OpponentFrameIndex == INDEX_NONE ? 0 : (OpponentFrameIndex + Direction + Count) % Count;
+	if (TryEquipOpponent(OpponentFrames[Index]))
+	{
+		OpponentFrameIndex = Index;
+		OpponentMountIndex = 0;
+		UpdateReadout();
+	}
+}
+
 void ACombatTurnTraining::CycleTrainingPart(int32 Direction)
 {
-	if (!bSelectingAssembly || !SelectedAssembly || !SelectedAssembly->Mounts.IsValidIndex(SelectedMountIndex))
+	UAssemblyDefinition* Assembly = bEditingOpponent ? OpponentAssembly.Get() : SelectedAssembly.Get();
+	const int32 MountIndex = bEditingOpponent ? OpponentMountIndex : SelectedMountIndex;
+	if (!bSelectingAssembly || !Assembly || !Assembly->Mounts.IsValidIndex(MountIndex))
 	{
 		return;
 	}
 
-	const FAssemblyMount& Mount = SelectedAssembly->Mounts[SelectedMountIndex];
-	const UUnitFrameDefinition* Frame = SelectedAssembly->Frame.Get();
+	const FAssemblyMount& Mount = Assembly->Mounts[MountIndex];
+	const UUnitFrameDefinition* Frame = Assembly->Frame.Get();
 	const FUnitFrameMount* FrameMount = Frame ? Frame->Mounts.FindByPredicate([&Mount](const FUnitFrameMount& Entry)
 	{
 		return Entry.MountId == Mount.MountId;
 	}) : nullptr;
-	int32 Index = AvailableTrainingParts.IndexOfByKey(Mount.Part);
-	const int32 Count = AvailableTrainingParts.Num();
+	const TArray<TObjectPtr<UPartDefinition>>& Parts = bEditingOpponent ? OpponentParts : AvailableTrainingParts;
+	int32 Index = Parts.IndexOfByKey(Mount.Part);
+	const int32 Count = Parts.Num();
 	for (int32 Checked = 0; Checked < Count; ++Checked)
 	{
 		Index = Index == INDEX_NONE ? (Direction > 0 ? 0 : Count - 1) : (Index + Direction + Count) % Count;
-		UPartDefinition* Part = AvailableTrainingParts[Index].Get();
-		if (IsValid(Part) && Part != Mount.Part && Part->Slot == Mount.Slot
-			&& (!Frame || (FrameMount && Part->CompatibleInterfaces.Contains(FrameMount->InterfaceId)))
-			&& TrySelectTrainingPart(Mount.MountId, Part))
+		UPartDefinition* Part = Parts[Index].Get();
+		if (!IsValid(Part) || Part == Mount.Part || Part->Slot != Mount.Slot
+			|| (Frame && (!FrameMount || !Part->CompatibleInterfaces.Contains(FrameMount->InterfaceId))))
+		{
+			continue;
+		}
+		if (bEditingOpponent)
+		{
+			UAssemblyDefinition* Draft = DuplicateObject(Assembly, this);
+			Draft->SetFlags(RF_Transient);
+			Draft->Mounts[MountIndex].Part = Part;
+			if (TryEquipOpponent(Draft))
+			{
+				return;
+			}
+		}
+		else if (TrySelectTrainingPart(Mount.MountId, Part))
 		{
 			return;
 		}
@@ -419,6 +477,11 @@ bool ACombatTurnTraining::TryPrepareNextSortie()
 	UnitB->SetActorTransform(UnitBStart, false, nullptr, ETeleportType::TeleportPhysics);
 	UnitA->ResetForTraining();
 	UnitB->ResetForTraining();
+	bEditingOpponent = false;
+	if (OpponentAssembly)
+	{
+		TryEquipOpponent(OpponentAssembly);
+	}
 	if (IsValid(TrainingCover))
 	{
 		TrainingCover->RestoreCover();
@@ -1081,6 +1144,19 @@ void ACombatTurnTraining::MoveByDirection(FVector2D Direction)
 {
 	if (bSelectingAssembly)
 	{
+		if (bEditingOpponent && OpponentAssembly)
+		{
+			if (Direction.Y != 0.0)
+			{
+				CycleOpponentFrame(Direction.Y > 0.0 ? -1 : 1);
+			}
+			else if (const int32 Count = OpponentAssembly->Mounts.Num(); Count > 0 && Direction.X != 0.0)
+			{
+				OpponentMountIndex = (OpponentMountIndex + (Direction.X > 0.0 ? 1 : -1) + Count) % Count;
+				UpdateReadout();
+			}
+			return;
+		}
 		if (Direction.Y != 0.0)
 		{
 			CycleTrainingAssembly(Direction.Y > 0.0 ? -1 : 1);
@@ -1100,6 +1176,15 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 {
 	if (bSelectingAssembly)
 	{
+		if (bEditingOpponent && OpponentAssembly && OpponentAssembly->Mounts.IsValidIndex(OpponentMountIndex))
+		{
+			const FAssemblyMount& Mount = OpponentAssembly->Mounts[OpponentMountIndex];
+			Readout->SetText(FText::FromString(FString::Printf(
+				TEXT("Native: %s\n%s: %s\n[Left/Right] Frame  [Up/Down] Mount\n[, / .] Module  [O] Allied  [Enter] Deploy"),
+				*OpponentAssembly->DisplayName.ToString(), *Mount.MountId.ToString(),
+				Mount.Part ? *Mount.Part->PartId.ToString() : TEXT("-"))));
+			return;
+		}
 		const UAssemblyDefinition* Choice = SelectedAssembly.Get();
 		const FString Name = Choice
 			? (Choice->DisplayName.IsEmpty() ? Choice->GetName() : Choice->DisplayName.ToString())
@@ -1181,7 +1266,7 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 		}
 		Readout->SetText(FText::FromString(FString::Printf(
 			TEXT("Loadout: %s%s%s%s\n[Left/Right] Preset  [Up/Down] Slot\n[, / .] Part  [Enter] Deploy%s"),
-			*Name, bCustomized ? TEXT(" (custom)") : TEXT(""), *MountText, *AssemblyStats, *Supply)));
+			*Name, bCustomized ? TEXT(" (custom)") : TEXT(""), *MountText, *AssemblyStats, *(OpponentFrames.IsEmpty() ? Supply : Supply + TEXT("\n[O] Native loadout")))));
 		return;
 	}
 	if (Winner)

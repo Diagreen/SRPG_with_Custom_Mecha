@@ -271,7 +271,7 @@ def main():
                     import_mesh(str(source / filename), f"SM_{name}", folder, False)
     else:
         native_frames = read_frames("Native")
-    enemies, _ = build_side("Native", native_frames)
+    enemies, native_parts = build_side("Native", native_frames)
     path = f"{MAPS}/L_Test_ModularCombat"
     if not assets.does_asset_exist(path):
         assert assets.duplicate_asset(f"{MAPS}/L_Test_CombatSlice", path)
@@ -301,7 +301,9 @@ def main():
     training_class = unreal.load_class(None, "/Script/MechaSRPG.CombatTurnTraining")
     training, = [actor for actor in actors.get_all_level_actors() if actor.get_class() == training_class]
     fields(training, player_assemblies=allies, available_training_parts=allied_parts,
-           loadout_save_slot="ModularLoadout")
+           loadout_save_slot="ModularLoadout",
+           opponent_frames=[preset for preset in enemies if preset.get_name() == "DA_Unit_" + str(preset.get_editor_property("frame").get_editor_property("frame_id"))],
+           opponent_parts=native_parts)
     fields(training.get_editor_property("unit_b"), starting_assembly=enemies[0],
            left_training_mount="Locomotion", right_training_mount="Carapace")
     assert levels.save_current_level()

@@ -91,6 +91,9 @@ private:
 	FString GetHangarStockIssue(const UAssemblyDefinition* Replacement = nullptr) const;
 	void CycleTrainingAssembly(int32 Direction);
 	void CycleTrainingMount(int32 Direction);
+	void ToggleOpponentLoadout();
+	void CycleOpponentFrame(int32 Direction);
+	bool TryEquipOpponent(UAssemblyDefinition* Assembly);
 	void CycleTrainingPart(int32 Direction);
 	void RestoreTrainingAssembly();
 	bool SaveTrainingAssembly() const;
@@ -234,5 +237,18 @@ private:
 	FText SquadDestination;
 	int32 SelectedAssemblyIndex = INDEX_NONE;
 	int32 SelectedMountIndex = INDEX_NONE;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training|Opponent")
+	TArray<TObjectPtr<UAssemblyDefinition>> OpponentFrames;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training|Opponent")
+	TArray<TObjectPtr<UPartDefinition>> OpponentParts;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAssemblyDefinition> OpponentAssembly;
+
+	int32 OpponentFrameIndex = INDEX_NONE;
+	int32 OpponentMountIndex = 0;
+	bool bEditingOpponent = false;
 	TWeakObjectPtr<UResourceInventoryComponent> ObservedPartsStock;
 };
