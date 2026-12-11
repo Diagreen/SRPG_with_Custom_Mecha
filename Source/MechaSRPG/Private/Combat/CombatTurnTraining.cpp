@@ -78,7 +78,8 @@ void ACombatTurnTraining::BeginPlay()
 				Inventory->OnStockChanged.AddUObject(this, &ACombatTurnTraining::RefreshFabricatedPartReadout);
 			}
 		}
-		DiscoverTrainingParts();
+		DiscoverTrainingParts(PlayerAssemblies, AvailableTrainingParts, false);
+		DiscoverTrainingParts(OpponentFrames, OpponentParts, true);
 		CycleTrainingAssembly(1);
 		if (HangarCombatLevel.IsNull())
 		{
@@ -150,10 +151,11 @@ bool ACombatTurnTraining::ShouldStartCombatOnBeginPlay() const
 	return PlayerAssemblies.IsEmpty();
 }
 
-void ACombatTurnTraining::DiscoverTrainingParts()
+void ACombatTurnTraining::DiscoverTrainingParts(const TArray<TObjectPtr<UAssemblyDefinition>>& Presets,
+	TArray<TObjectPtr<UPartDefinition>>& Parts, bool bNativeCatalog)
 {
 	TArray<const UUnitFrameDefinition*> Frames;
-	for (const UAssemblyDefinition* Preset : PlayerAssemblies)
+	for (const UAssemblyDefinition* Preset : Presets)
 	{
 		if (IsValid(Preset) && IsValid(Preset->Frame))
 		{
@@ -166,7 +168,7 @@ void ACombatTurnTraining::DiscoverTrainingParts()
 	}
 
 	TSet<FName> KnownPartIds;
-	for (const UPartDefinition* Part : AvailableTrainingParts)
+	for (const UPartDefinition* Part : Parts)
 	{
 		if (IsValid(Part))
 		{
@@ -181,8 +183,9 @@ void ACombatTurnTraining::DiscoverTrainingParts()
 	});
 	for (const FAssetData& Asset : Assets)
 	{
+		const bool bNativePart = Asset.PackageName.ToString().StartsWith(TEXT("/Game/MechaSRPG/Mecha/Modular/Native/Parts/"));
 		const FName PartId = Asset.GetPrimaryAssetId().PrimaryAssetName;
-		if (PartId.IsNone() || KnownPartIds.Contains(PartId))
+		if (bNativePart != bNativeCatalog || PartId.IsNone() || KnownPartIds.Contains(PartId))
 		{
 			continue;
 		}
@@ -195,7 +198,7 @@ void ACombatTurnTraining::DiscoverTrainingParts()
 			});
 		}))
 		{
-			AvailableTrainingParts.Add(Part);
+			Parts.Add(Part);
 			KnownPartIds.Add(PartId);
 		}
 	}

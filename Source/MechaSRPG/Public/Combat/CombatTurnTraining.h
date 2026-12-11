@@ -82,7 +82,8 @@ private:
 	void ToggleOpponentTacticsFromInput();
 	bool TryApproachOpponent();
 	void FinishPlayerTurn();
-	void DiscoverTrainingParts();
+	static void DiscoverTrainingParts(const TArray<TObjectPtr<UAssemblyDefinition>>& Presets,
+		TArray<TObjectPtr<UPartDefinition>>& Parts, bool bNativeCatalog);
 	void InitializeHangarRoster();
 	void CycleHangarMember();
 	void CycleHangarPilot();
