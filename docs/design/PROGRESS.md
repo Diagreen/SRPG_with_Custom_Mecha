@@ -202,6 +202,12 @@ PR #59의 e34d759 에서 격납고 출격 맵 CombatSlice의 기존 훈련용 �
 
 e34d759 기준으로 Wedge 몸통 에셋을 데이터만 복제해 Body_SortieProbe(ID, 137 HP, 중량 812kg)를 만들었다. 기존 Shipping 실행 바이너리의 해시가 동일한 상태로 다시 패키징했다. 격납고가 파츠를 자동으로 찾았으며 장착 후 137 HP, 전체 347 HP, 총중량 1,890kg을 표시했다. Shipping 출격 저장에 신형 ID가 기록됐고 Unreal PIE에서는 CombatSlice 1번 아군의 실제 Body HP가 137임을 읽었다. 실험용 에셋은 검증 복사본의 Saved로 옮겼고 제품 카탈로그에는 커밋하지 않았다.
 
+## 이동선 조우 전장
+
+초안 PR #64의 8c367df에서 L_Test_ExpeditionBasin과 L_Test_ExpeditionRidge를 추가했다. 두 전장은 기존 5대5 진영 턴을 사용한다. 분지는 지면 시작과 낮은 엄폐물을, 능선은 적 2기의 180cm·360cm 고지 시작을 검증한다. Unreal에서 두 맵을 다시 열어 편성과 높이를 확인했고 Win64 Shipping 쿠킹·패키징을 통과했다. agent-desktop으로 두 전장을 각각 실행했다. 탐색 칸에서 전장으로 진입하는 연결과 이동선 모선 참가는 후속 범위다.
+
+8b7beb5에서 아군 프레임과 개별 파츠, 원주생물 몸체와 생체 모듈의 Blender 제작 및 Unreal 장착 기준을 README에 기록했다.
+
 ## 이동선 탐색 지도
 
 통합 브랜치 e34d759의 Unreal 자동화 36개가 모두 통과했다. 이동선 지도에 필요한 사각 4방향과 육각 6방향의 비교, 인접 이동, 시야, 승인 후 검증 순서를 PROPOSAL_EXPEDITION.md에 정리했다. 탐색 지도는 설계 승인 후 구현한다.
