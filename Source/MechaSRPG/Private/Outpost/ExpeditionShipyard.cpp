@@ -5,6 +5,8 @@
 #include "Components/InputComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/World.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/Texture2D.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
@@ -16,6 +18,12 @@
 #include "Production/ConveyorCheckpoint.h"
 #include "Production/ResourceInventoryComponent.h"
 #include "Units/PilotDefinition.h"
+#include "Styling/CoreStyle.h"
+#include "Widgets/Images/SImage.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/Text/STextBlock.h"
 
 namespace
 {
@@ -52,6 +60,7 @@ void AExpeditionShipyard::BeginPlay()
 			InputComponent->BindKey(EKeys::O, IE_Pressed, this, &AExpeditionShipyard::DepartFromInput);
 			if (IsEncounterTestShipyard(*this))
 			{
+				InputComponent->BindKey(EKeys::F6, IE_Pressed, this, &AExpeditionShipyard::ToggleTerrainPreview);
 				InputComponent->BindKey(EKeys::F7, IE_Pressed, this, &AExpeditionShipyard::OpenBasinTest);
 				InputComponent->BindKey(EKeys::F8, IE_Pressed, this, &AExpeditionShipyard::OpenRidgeTest);
 			}
@@ -65,6 +74,7 @@ void AExpeditionShipyard::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	{
 		Clock->OnConstructionChanged.RemoveAll(this);
 	}
+	CloseTerrainPreview();
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -233,7 +243,7 @@ void AExpeditionShipyard::UpdateCargoReadout()
 	}
 	const int32 Embarked = EmbarkedRoster ? EmbarkedRoster->Members.Num() : 0;
 	const TCHAR* DepartedStatus = IsEncounterTestShipyard(*this)
-		? TEXT("Vessel departed | [F7] Basin test | [F8] Ridge test") : TEXT("Vessel departed");
+		? TEXT("Vessel departed | [F6] Survey | [F7] Basin test | [F8] Ridge test") : TEXT("Vessel departed");
 	const TCHAR* Status = bDeparted ? DepartedStatus : Embarked
 		? TEXT("5 mechs and 5 pilots embarked | [O] Depart") : TEXT("[Y] Embark saved hangar roster");
 	Readout->SetText(FText::FromString(FString::Printf(
@@ -256,6 +266,101 @@ void AExpeditionShipyard::RestoreConstruction(int64 SavedCompletionTick, const T
 		Readout->SetText(FText::FromString(TEXT("Expedition shipyard | [J] Build vessel")));
 	}
 	RefreshConstruction();
+}
+
+void AExpeditionShipyard::ToggleTerrainPreview()
+{
+	if (TerrainPreview)
+	{
+		CloseTerrainPreview();
+		return;
+	}
+
+	UGameViewportClient* Viewport = GetWorld()->GetGameViewport();
+	FGuid ActiveRunId;
+	if (!Viewport || !URunSessionSave::TryLoadActiveId(RunSessionProfile, ActiveRunId))
+	{
+		return;
+	}
+	const FGuid RunId = URunSessionSave::GetCheckpointRunId(RunSessionProfile, ActiveRunId);
+	const uint32 Seed = RunId.A ^ RunId.B ^ RunId.C ^ RunId.D;
+	constexpr int32 Size = 160;
+	constexpr int32 Gap = 4;
+	constexpr int32 Width = Size * 3 + Gap * 2;
+	if (!TerrainPreviewTexture)
+	{
+		const FExpeditionTerrain Field(static_cast<int32>(Seed));
+		TArray<FColor> Pixels;
+		Pixels.Init(FColor(18, 24, 29), Width * Size);
+		for (int32 Y = 0; Y < Size; ++Y)
+		{
+			for (int32 X = 0; X < Size; ++X)
+			{
+				const FExpeditionTerrainSample Sample = Field.Sample(FVector2D(X, Y) / (Size - 1.0));
+				const int32 Index = Y * Width + X;
+				Pixels[Index] = FMath::Lerp(FLinearColor(0.05f, 0.09f, 0.15f), FLinearColor(0.93f, 0.84f, 0.65f),
+					Sample.Elevation).ToFColorSRGB();
+				Pixels[Index + Size + Gap] = Sample.Terrain == EExpeditionTerrain::Ridge
+					? FColor(192, 132, 69) : FColor(45, 99, 117);
+				Pixels[Index + (Size + Gap) * 2] = FMath::Lerp(FLinearColor(0.03f, 0.07f, 0.11f),
+					FLinearColor(0.21f, 0.82f, 0.60f), Sample.Resources).ToFColorSRGB();
+			}
+		}
+		TerrainPreviewTexture = UTexture2D::CreateTransient(Width, Size, PF_B8G8R8A8, NAME_None,
+			TConstArrayView64<uint8>(reinterpret_cast<const uint8*>(Pixels.GetData()), Pixels.Num() * sizeof(FColor)));
+		if (!TerrainPreviewTexture)
+		{
+			return;
+		}
+		TerrainPreviewTexture->UpdateResource();
+		TerrainPreviewBrush.SetResourceObject(TerrainPreviewTexture);
+		TerrainPreviewBrush.SetImageSize(FVector2D(Width * 2.0, Size * 2.0));
+		TerrainPreviewBrush.DrawAs = ESlateBrushDrawType::Image;
+	}
+
+	TerrainPreview = SNew(SBox)
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		.Visibility(EVisibility::HitTestInvisible)
+		[
+			SNew(SBorder)
+			.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+			.Padding(16.0f)
+			.BorderBackgroundColor(FLinearColor(0.015f, 0.025f, 0.035f, 1.0f))
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
+				[
+					SNew(STextBlock)
+					.Text(FText::FromString(FString::Printf(TEXT("Planet survey | Seed %08X | F6 close"), Seed)))
+				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot()[SNew(STextBlock).Text(FText::FromString(TEXT("Elevation")))]
+					+ SHorizontalBox::Slot()[SNew(STextBlock).Text(FText::FromString(TEXT("Terrain | Blue basin / amber ridge")))]
+					+ SHorizontalBox::Slot()[SNew(STextBlock).Text(FText::FromString(TEXT("Resource density")))]
+				]
+				+ SVerticalBox::Slot().AutoHeight()
+				[
+					SNew(SImage).Image(&TerrainPreviewBrush)
+				]
+			]
+		];
+	Viewport->AddViewportWidgetContent(TerrainPreview.ToSharedRef(), 20);
+	UE_LOG(LogMechaSRPG, Display, TEXT("Expedition terrain preview seed=%08X"), Seed);
+}
+
+void AExpeditionShipyard::CloseTerrainPreview()
+{
+	if (TerrainPreview)
+	{
+		if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport())
+		{
+			Viewport->RemoveViewportWidgetContent(TerrainPreview.ToSharedRef());
+		}
+		TerrainPreview.Reset();
+	}
 }
 
 void AExpeditionShipyard::OpenBasinTest()

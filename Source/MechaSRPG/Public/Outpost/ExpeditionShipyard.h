@@ -1,12 +1,15 @@
 #pragma once
 
 #include "GameFramework/Actor.h"
+#include "Styling/SlateBrush.h"
 #include "ExpeditionShipyard.generated.h"
 
 class ABaseConstructionCoordinator;
 class AConveyorCheckpoint;
 class UTextRenderComponent;
 class UHangarRosterSave;
+class UTexture2D;
+class SWidget;
 
 UCLASS()
 class MECHASRPG_API AExpeditionShipyard : public AActor
@@ -44,6 +47,8 @@ private:
 	void LoadCargoFromInput();
 	void EmbarkFromInput();
 	void DepartFromInput();
+	void ToggleTerrainPreview();
+	void CloseTerrainPreview();
 	void OpenBasinTest();
 	void OpenRidgeTest();
 	void OpenEncounterTest(FName Map);
@@ -84,6 +89,11 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UHangarRosterSave> EmbarkedRoster;
 
+	UPROPERTY(Transient)
+	TObjectPtr<UTexture2D> TerrainPreviewTexture;
+
+	FSlateBrush TerrainPreviewBrush;
+	TSharedPtr<SWidget> TerrainPreview;
 	TMap<FName, int32> LoadedSupplies;
 	TMap<FName, int32> LoadedSettlementCargo;
 	int64 CompletionTick = INDEX_NONE;
