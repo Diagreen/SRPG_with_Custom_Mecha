@@ -1224,10 +1224,31 @@ void ACombatTurnTraining::UpdateReadout(const TCHAR* Feedback)
 		if (bEditingOpponent && OpponentAssembly && OpponentAssembly->Mounts.IsValidIndex(OpponentMountIndex))
 		{
 			const FAssemblyMount& Mount = OpponentAssembly->Mounts[OpponentMountIndex];
-			Readout->SetText(FText::FromString(FString::Printf(
-				TEXT("Native: %s\n%s: %s\n[Left/Right] Frame  [Up/Down] Mount\n[, / .] Module  [O] Allied  [Enter] Deploy"),
+			const UPartDefinition* Part = Mount.Part.Get();
+			FString Text = FString::Printf(TEXT("Native: %s\n%s: %s"),
 				*OpponentAssembly->DisplayName.ToString(), *Mount.MountId.ToString(),
-				Mount.Part ? *Mount.Part->PartId.ToString() : TEXT("-"))));
+				Part ? *Part->PartId.ToString() : TEXT("-"));
+			if (Part)
+			{
+				Text += FString::Printf(TEXT(" | %d HP"), Part->MaxHealth);
+			}
+			FAssemblyPreviewStats Preview;
+			if (OpponentAssembly->TryBuildPreviewStats(Preview))
+			{
+				Text += FString::Printf(TEXT("\nTotal part HP: %lld"), Preview.TotalPartHealth);
+				if (Preview.Sensor)
+				{
+					Text += FString::Printf(TEXT(" | Sensor: %.1f m"), Preview.Sensor->M1SensorRangeCm / 100.0f);
+				}
+				if (const UWeaponPartDefinition* Weapon = Preview.Weapon)
+				{
+					Text += FString::Printf(TEXT("\n%s | %d damage | %.1f m | %d shots/turn | %d ammo"),
+						Weapon->bM1IndirectFire ? TEXT("Indirect") : TEXT("Direct"), Weapon->AttackStats.Damage,
+						Weapon->AttackStats.Range / 100.0f, Weapon->M1ShotsPerTurn, Weapon->M1AmmoCapacity);
+				}
+			}
+			Text += TEXT("\n[Left/Right] Frame  [Up/Down] Mount\n[, / .] Module  [O] Allied  [Enter] Deploy");
+			Readout->SetText(FText::FromString(Text));
 			return;
 		}
 		const UAssemblyDefinition* Choice = SelectedAssembly.Get();
