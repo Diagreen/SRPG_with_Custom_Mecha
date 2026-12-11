@@ -185,3 +185,8 @@ Win64 Development Editor 통합 검증 빌드에서 agent-desktop으로 두 맵�
 
 
 [PR #58](https://github.com/Diagreen/SRPG_with_Custom_Mecha/pull/58)에서 전투 상태를 좌상단 고정 패널로 옮겼다. 선택 기체와 표적, 보유 탄약, 이번 턴에 실제로 남은 발사 횟수를 표시한다. 적 반응 사격 범위는 전장에 표시한다. Win64 Development Editor와 자동화 36개가 통과했다. agent-desktop PIE에서 고지 적 모델과 겹치지 않는 패널을 확인했고, 수동 발사 한 번으로 탄약 10→9 및 남은 발사 횟수 2→1이 표시됐다.
+
+
+## 거점·전투·격납고 통합 검증
+
+[PR #59](https://github.com/Diagreen/SRPG_with_Custom_Mecha/pull/59)의 통합 브랜치에서 거점 체크포인트, 모듈 카탈로그와 전투 HUD, 격납고 조립 및 출격을 병합했다. 병합 충돌을 해결하면서 전투 결과를 화면 고정 HUD에 표시하고 Enter 격납고 복귀도 유지했다. 한글 사용자 디렉터리에서 Visual Studio 중간 파일 경로 오류가 발생해 통합 커밋의 Source·Config·Content를 영문 경로에 그대로 복사한 뒤 Win64 Development Editor 빌드와 자동화 36개를 통과했다. 프로젝트 파일과 핵심 소스 및 세 테스트 맵은 원본과 해시가 일치했다. agent-desktop PIE에서 격납고에서 아군 5기와 파일럿 5명이 출격하고, 5턴 제한 후퇴 결과에서 Enter로 격납고 복귀하는 것을 확인했다. 통합 브랜치와 각 기능 PR은 검토 상태다.
