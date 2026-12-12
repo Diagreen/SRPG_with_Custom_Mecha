@@ -65,13 +65,24 @@ cd SRPG_with_Custom_Mecha
 
 `L_Test_ModularCombat`에서는 같은 모듈 에셋을 사용한 5대5 진영 턴을 플레이할 수 있습니다. 원주생물 프레임 18종과 공격기관 6종을 결합한 프리셋 108개는 `Content/MechaSRPG/Mecha/Modular/Native/Presets`에 있습니다. 전투맵의 적 5기는 서로 다른 공격기관을 장착하며, 기관별 시험 사거리와 사격 횟수가 적용됩니다.
 
+### 프레임과 파츠 모델링
+
+- 아군 Blender 원본은 `ArtSource/Blender/Allied/Allied.blend`에 둡니다. 기본 프레임과 교체할 파츠를 각각 편집하며, 파츠는 장착 지점을 기준으로 피벗을 맞춰 개별 FBX로 내보냅니다.
+- 원주생물 Blender 원본은 `ArtSource/Blender/Native/Native.blend`와 `NativeModules.blend`입니다. 몸체 프레임에 감각기관, 갑각, 이동기관, 공격기관을 별도 메시로 연결합니다.
+- Unreal의 프레임은 각 장착 위치의 `MountId`, 슬롯, `InterfaceId`, 상대 트랜스폼을 정의합니다. 새 파츠는 슬롯과 호환 인터페이스를 지정합니다. 여러 프레임에서 재사용할 파츠는 각 프레임에서 접합 위치와 방향을 확인한 뒤 호환 인터페이스를 공유합니다.
+- 새 아군 파츠는 격납고에서 교체한 뒤 출격해 장착 상태를 확인합니다. 새 생체 모듈은 원주생물 프리셋에 장착한 뒤 전투에서 위치와 기능을 확인합니다.
+
 Win64 패키지에서 검증 맵으로 바로 들어가려면 실행 옵션을 사용합니다. 옵션 없이 실행하면 기본 시작 맵인 `L_Test_OutpostDeployment`가 열립니다.
 
 ```powershell
 .\MechaSRPG.exe -MechaScenario=Hangar
 .\MechaSRPG.exe -MechaScenario=ModularCombat
 .\MechaSRPG.exe -MechaScenario=BaseBuild
+.\MechaSRPG.exe -MechaScenario=ExpeditionBasin
+.\MechaSRPG.exe -MechaScenario=ExpeditionRidge
 ```
+
+두 탐색 전장은 5대5 조우전 검증용입니다. 분지는 낮은 엄폐물을 사용하고, 능선은 적 2기가 각각 180cm, 360cm 높이에서 시작합니다.
 
 거점 검증 맵에서는 `K`로 저장하고 `L`로 복원합니다.
 
