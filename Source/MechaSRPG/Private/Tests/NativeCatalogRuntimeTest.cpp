@@ -1,10 +1,12 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Assembly/AssemblyDefinition.h"
+#include "Assembly/AssemblyLoadoutSave.h"
 #include "Assembly/UnitFrameDefinition.h"
 #include "Assembly/WeaponPartDefinition.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/ObjectLibrary.h"
 #include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/ScopeExit.h"
 #include "Units/PartDamageTarget.h"
@@ -36,6 +38,20 @@ bool FNativeCatalogRuntimeTest::RunTest(const FString& Parameters)
 	ON_SCOPE_EXIT { World->DestroyWorld(false); };
 	World->InitializeActorsForPlay(FURL());
 
+	TMap<FName, UAssemblyDefinition*> BaselineByFrame;
+	TArray<TObjectPtr<UPartDefinition>> AvailableParts;
+	for (UAssemblyDefinition* Preset : Presets)
+	{
+		if (IsValid(Preset->Frame) && !BaselineByFrame.Contains(Preset->Frame->FrameId))
+		{
+			BaselineByFrame.Add(Preset->Frame->FrameId, Preset);
+		}
+		for (const FAssemblyMount& Mount : Preset->Mounts)
+		{
+			AvailableParts.AddUnique(Mount.Part);
+		}
+	}
+
 	const FName AttackOrganMount(TEXT("Weapon"));
 	TSet<FName> Frames;
 	TSet<FString> Combinations;
@@ -54,9 +70,34 @@ bool FNativeCatalogRuntimeTest::RunTest(const FString& Parameters)
 		{
 			continue;
 		}
-		StartingAssembly->SetObjectPropertyValue_InContainer(Enemy, Preset);
-		Enemy->FinishSpawning(FTransform::Identity);
 		ON_SCOPE_EXIT { Enemy->Destroy(); };
+		const UAssemblyDefinition* Baseline = BaselineByFrame.FindChecked(Preset->Frame->FrameId);
+		UAssemblyLoadoutSave* Save = NewObject<UAssemblyLoadoutSave>();
+		TArray<uint8> Data;
+		if (!TestTrue(Name + TEXT(" serializes against the frame baseline"),
+			Save->Capture(*Baseline, *Preset) && UGameplayStatics::SaveGameToMemory(Save, Data)))
+		{
+			continue;
+		}
+		const UAssemblyLoadoutSave* Loaded =
+			Cast<UAssemblyLoadoutSave>(UGameplayStatics::LoadGameFromMemory(Data));
+		UAssemblyDefinition* Restored = Loaded ? Loaded->BuildAssembly(*Baseline, AvailableParts, Enemy) : nullptr;
+		if (!TestNotNull(Name + TEXT(" restores the captured assembly"), Restored))
+		{
+			continue;
+		}
+		TestTrue(Name + TEXT(" restores the exact frame"), Restored->Frame == Preset->Frame);
+		for (const FAssemblyMount& Mount : Preset->Mounts)
+		{
+			const FAssemblyMount* RestoredMount = Restored->Mounts.FindByPredicate([&Mount](const FAssemblyMount& Entry)
+			{
+				return Entry.MountId == Mount.MountId;
+			});
+			TestTrue(Name + TEXT("/") + Mount.MountId.ToString() + TEXT(" restores the exact part"),
+				RestoredMount && RestoredMount->Part == Mount.Part);
+		}
+		StartingAssembly->SetObjectPropertyValue_InContainer(Enemy, Restored);
+		Enemy->FinishSpawning(FTransform::Identity);
 
 		const UWeaponPartDefinition* Organ = Cast<UWeaponPartDefinition>(Enemy->GetEquippedPart(AttackOrganMount));
 		if (!TestNotNull(Name + TEXT(" equipped attack organ"), Organ)

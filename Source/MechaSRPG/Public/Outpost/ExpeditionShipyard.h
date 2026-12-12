@@ -2,6 +2,7 @@
 
 #include "GameFramework/Actor.h"
 #include "Styling/SlateBrush.h"
+#include "Outpost/ExpeditionSettlement.h"
 #include "ExpeditionShipyard.generated.h"
 
 class ABaseConstructionCoordinator;
@@ -34,6 +35,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Expedition")
 	bool TryDepart();
 
+	// The caller must establish arrival at the candidate before committing settlement.
+	bool TryEstablishSettlement(FName SiteId);
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -51,7 +55,10 @@ private:
 	void CloseTerrainPreview();
 	void OpenBasinTest();
 	void OpenRidgeTest();
-	void OpenEncounterTest(FName Map);
+	void EstablishSettlementTest();
+	void OpenSettlementTest();
+	static bool IsSettlementSite(FName SiteId);
+	void OpenEncounterTest(FName SiteId, FName Map);
 	void UpdateCargoReadout();
 	static bool IsRosterValid(const UHangarRosterSave& Roster);
 	int64 GetRemainingTicks() const;
@@ -94,6 +101,9 @@ private:
 
 	FSlateBrush TerrainPreviewBrush;
 	TSharedPtr<SWidget> TerrainPreview;
+	bool bTerrainPreviewOwnsCursor = false;
+	TMap<FName, FExpeditionSettlement> Settlements;
+	TSet<FName> ClearedEncounterSites;
 	TMap<FName, int32> LoadedSupplies;
 	TMap<FName, int32> LoadedSettlementCargo;
 	int64 CompletionTick = INDEX_NONE;

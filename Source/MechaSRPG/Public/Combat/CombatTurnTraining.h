@@ -82,7 +82,8 @@ private:
 	void ToggleOpponentTacticsFromInput();
 	bool TryApproachOpponent();
 	void FinishPlayerTurn();
-	void DiscoverTrainingParts();
+	static void DiscoverTrainingParts(const TArray<TObjectPtr<UAssemblyDefinition>>& Presets,
+		TArray<TObjectPtr<UPartDefinition>>& Parts, bool bNativeCatalog);
 	void InitializeHangarRoster();
 	void CycleHangarMember();
 	void CycleHangarPilot();
@@ -91,8 +92,12 @@ private:
 	FString GetHangarStockIssue(const UAssemblyDefinition* Replacement = nullptr) const;
 	void CycleTrainingAssembly(int32 Direction);
 	void CycleTrainingMount(int32 Direction);
+	void ToggleOpponentLoadout();
+	void CycleOpponentFrame(int32 Direction);
+	bool TryEquipOpponent(UAssemblyDefinition* Assembly);
 	void CycleTrainingPart(int32 Direction);
 	void RestoreTrainingAssembly();
+	void RestoreOpponentAssembly(const UAssemblyLoadoutSave& Checkpoint);
 	bool SaveTrainingAssembly() const;
 	bool HasFabricatedParts(const UAssemblyDefinition& Assembly) const;
 	bool IsDevelopedRegionPilotAvailable() const;
@@ -170,6 +175,12 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UAssemblyDefinition> SelectedAssembly;
 
+	UPROPERTY(Transient)
+	TMap<FIntPoint, TObjectPtr<UAssemblyDefinition>> AlliedDraftsByMemberAndPreset;
+
+	UPROPERTY(Transient)
+	TMap<int32, TObjectPtr<UAssemblyDefinition>> OpponentDraftsByPreset;
+
 	UPROPERTY(EditInstanceOnly, Category = "Training")
 	TObjectPtr<ADestructibleCover> TrainingCover;
 
@@ -234,5 +245,18 @@ private:
 	FText SquadDestination;
 	int32 SelectedAssemblyIndex = INDEX_NONE;
 	int32 SelectedMountIndex = INDEX_NONE;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training|Opponent")
+	TArray<TObjectPtr<UAssemblyDefinition>> OpponentFrames;
+
+	UPROPERTY(EditInstanceOnly, Category = "Training|Opponent")
+	TArray<TObjectPtr<UPartDefinition>> OpponentParts;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAssemblyDefinition> OpponentAssembly;
+
+	int32 OpponentFrameIndex = INDEX_NONE;
+	int32 OpponentMountIndex = 0;
+	bool bEditingOpponent = false;
 	TWeakObjectPtr<UResourceInventoryComponent> ObservedPartsStock;
 };

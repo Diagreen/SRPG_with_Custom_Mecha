@@ -17,4 +17,8 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+
+private:
+	void ReturnToExpeditionShipyard();
+	void OpenSettlementDefense();
 };

@@ -126,6 +126,8 @@ bool FRunResultDisplayTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("An ended run cannot resume its clock"), Clock->IsClockPaused());
 	TestEqual(TEXT("The saved result records day 100"), Saved->CompletedDays, int64(100));
 	TestEqual(TEXT("The saved score uses core stock"), Saved->Score, int64(14));
+	const UTextRenderComponent* FirstLabel = Display->FindComponentByClass<UTextRenderComponent>();
+	TestTrue(TEXT("The result lists the recovered stock"), FirstLabel && FirstLabel->Text.ToString().Contains(TEXT("Recovered: Alloy x7")));
 	TestFalse(TEXT("An already finished run cannot be resolved as a loss"), Display->ReportCoreLoss());
 	const double GroundHeight = Core->GetActorLocation().Z;
 	TestTrue(TEXT("A new successful return starts the departure"), Display->IsActorTickEnabled());
@@ -140,7 +142,9 @@ bool FRunResultDisplayTest::RunTest(const FString& Parameters)
 	const ARunResultDisplay* Reopened = SpawnDisplay();
 	const UTextRenderComponent* Label = Reopened->FindComponentByClass<UTextRenderComponent>();
 	TestTrue(TEXT("Reopening shows the persisted outcome and score"),
-		Label && Label->Text.ToString().Contains(TEXT("Score 14")));
+			Label && Label->Text.ToString().Contains(TEXT("Score 14")));
+	TestTrue(TEXT("Reopening uses saved recovery quantities instead of current inventory"),
+		Label && Label->Text.ToString().Contains(TEXT("Recovered: Alloy x7")));
 	TestTrue(TEXT("Reopening does not credit the result twice"),
 		Label && Label->Text.ToString().Contains(TEXT("Fleet score 14")));
 	TestTrue(TEXT("A restored return shows the core already departed"),

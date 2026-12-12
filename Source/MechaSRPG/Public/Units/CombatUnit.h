@@ -45,6 +45,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Combat|Parts")
 	bool GetPartHealth(FName PartId, int32& CurrentHP) const;
 
+	TArray<FName> GetLiveMountIds() const;
+	FBox GetLiveMountVisualBounds(FName MountId) const;
+
 	// Returns the actual HP removed. Zero means the hit made no change.
 	UFUNCTION(BlueprintCallable, Category = "Combat|Parts")
 	int32 ApplyPartDamage(FName PartId, int32 Damage);

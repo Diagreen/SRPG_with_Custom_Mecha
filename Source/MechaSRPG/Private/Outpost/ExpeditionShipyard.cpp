@@ -1,4 +1,6 @@
 #include "Outpost/ExpeditionShipyard.h"
+#include "EngineUtils.h"
+#include "Outpost/BaseRaidReadout.h"
 
 #include "Assembly/AssemblyLoadoutSave.h"
 #include "Assembly/HangarSortie.h"
@@ -20,8 +22,11 @@
 #include "Units/PilotDefinition.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Images/SImage.h"
+#include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SConstraintCanvas.h"
+#include "Widgets/SOverlay.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
 
@@ -63,6 +68,8 @@ void AExpeditionShipyard::BeginPlay()
 				InputComponent->BindKey(EKeys::F6, IE_Pressed, this, &AExpeditionShipyard::ToggleTerrainPreview);
 				InputComponent->BindKey(EKeys::F7, IE_Pressed, this, &AExpeditionShipyard::OpenBasinTest);
 				InputComponent->BindKey(EKeys::F8, IE_Pressed, this, &AExpeditionShipyard::OpenRidgeTest);
+				InputComponent->BindKey(EKeys::F9, IE_Pressed, this, &AExpeditionShipyard::EstablishSettlementTest);
+				InputComponent->BindKey(EKeys::F10, IE_Pressed, this, &AExpeditionShipyard::OpenSettlementTest);
 			}
 		}
 	}
@@ -172,6 +179,24 @@ bool AExpeditionShipyard::TryEmbarkHangarRoster()
 	{
 		return false;
 	}
+	for (const auto& Entry : Settlements)
+	{
+		const UHangarRosterSave* Garrison = Cast<UHangarRosterSave>(UGameplayStatics::LoadGameFromMemory(Entry.Value.Garrison));
+		if (!Garrison)
+		{
+			return false;
+		}
+		for (const FHangarSavedMember& Settled : Garrison->Members)
+		{
+			if (Roster->Members.ContainsByPredicate([&Settled](const FHangarSavedMember& Candidate)
+			{
+				return Candidate.Pilot == Settled.Pilot;
+			}))
+			{
+				return false;
+			}
+		}
+	}
 	EmbarkedRoster = Roster;
 	UpdateCargoReadout();
 	return true;
@@ -193,6 +218,51 @@ bool AExpeditionShipyard::TryDepart()
 	}
 	UpdateCargoReadout();
 	UE_LOG(LogMechaSRPG, Display, TEXT("Expedition vessel departed tick=%lld"), Clock->GetElapsedTicks());
+	return true;
+}
+
+bool AExpeditionShipyard::IsSettlementSite(FName SiteId)
+{
+	for (const FExpeditionSite& Site : GetExpeditionTestSites())
+	{
+		if (Site.Id == SiteId && Site.Kind == EExpeditionSiteKind::Settlement)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+bool AExpeditionShipyard::TryEstablishSettlement(FName SiteId)
+{
+	if (!bDeparted || !HasCompletedVessel() || Clock->IsRunClockStopped() || !IsValid(RunCheckpoint)
+		|| !IsValid(EmbarkedRoster) || !IsSettlementSite(SiteId) || Settlements.Contains(SiteId))
+	{
+		return false;
+	}
+
+	FExpeditionSettlement Settlement;
+	if (!UGameplayStatics::SaveGameToMemory(EmbarkedRoster, Settlement.Garrison))
+	{
+		return false;
+	}
+
+	const int64 PreviousCompletion = CompletionTick;
+	const int32 GarrisonSize = EmbarkedRoster->Members.Num();
+	UHangarRosterSave* PreviousRoster = EmbarkedRoster.Get();
+	Settlement.Supplies = MoveTemp(LoadedSupplies);
+	Settlement.ConstructionCargo = MoveTemp(LoadedSettlementCargo);
+	Settlements.Add(SiteId, MoveTemp(Settlement));
+	RestoreConstruction(INDEX_NONE, {}, {}, nullptr, false);
+	if (!RunCheckpoint->SaveLogistics())
+	{
+		FExpeditionSettlement Previous;
+		Settlements.RemoveAndCopyValue(SiteId, Previous);
+		RestoreConstruction(PreviousCompletion, Previous.Supplies, Previous.ConstructionCargo, PreviousRoster, true);
+		return false;
+	}
+
+	UE_LOG(LogMechaSRPG, Display, TEXT("Expedition settlement established site=%s garrison=%d"), *SiteId.ToString(), GarrisonSize);
 	return true;
 }
 
@@ -243,7 +313,7 @@ void AExpeditionShipyard::UpdateCargoReadout()
 	}
 	const int32 Embarked = EmbarkedRoster ? EmbarkedRoster->Members.Num() : 0;
 	const TCHAR* DepartedStatus = IsEncounterTestShipyard(*this)
-		? TEXT("Vessel departed | [F6] Survey | [F7] Basin test | [F8] Ridge test") : TEXT("Vessel departed");
+		? TEXT("Vessel departed | [F6] Survey | [F7] Basin | [F8] Ridge | [F9] Settlement") : TEXT("Vessel departed");
 	const TCHAR* Status = bDeparted ? DepartedStatus : Embarked
 		? TEXT("5 mechs and 5 pilots embarked | [O] Depart") : TEXT("[Y] Embark saved hangar roster");
 	Readout->SetText(FText::FromString(FString::Printf(
@@ -255,6 +325,9 @@ void AExpeditionShipyard::UpdateCargoReadout()
 void AExpeditionShipyard::RestoreConstruction(int64 SavedCompletionTick, const TMap<FName, int32>& SavedSupplies,
 	const TMap<FName, int32>& SavedSettlementCargo, UHangarRosterSave* SavedRoster, bool bSavedDeparted)
 {
+	CloseTerrainPreview();
+	TerrainPreviewBrush.SetResourceObject(nullptr);
+	TerrainPreviewTexture = nullptr;
 	CompletionTick = SavedCompletionTick;
 	LoadedSupplies = SavedSupplies;
 	LoadedSettlementCargo = SavedSettlementCargo;
@@ -263,7 +336,8 @@ void AExpeditionShipyard::RestoreConstruction(int64 SavedCompletionTick, const T
 	DisplayedRemaining = INDEX_NONE;
 	if (CompletionTick == INDEX_NONE)
 	{
-		Readout->SetText(FText::FromString(TEXT("Expedition shipyard | [J] Build vessel")));
+		Readout->SetText(FText::FromString(FString::Printf(
+			TEXT("Expedition shipyard | Settlements %d | [J] Build vessel"), Settlements.Num())));
 	}
 	RefreshConstruction();
 }
@@ -308,19 +382,25 @@ void AExpeditionShipyard::ToggleTerrainPreview()
 		}
 		for (const FExpeditionSite& Site : GetExpeditionTestSites())
 		{
-			if (Site.Kind == EExpeditionSiteKind::Encounter)
+			const bool bEncounter = Site.Kind == EExpeditionSiteKind::Encounter;
+			if (bEncounter && !ClearedEncounterSites.Contains(Site.Id))
 			{
 				continue;
 			}
 			const FIntPoint Center(FMath::RoundToInt(Site.Position.X * (Size - 1)),
 				FMath::RoundToInt(Site.Position.Y * (Size - 1)));
-			const FColor Marker = Site.Kind == EExpeditionSiteKind::MainBase ? FColor::White : FColor(235, 180, 255);
+			const bool bSettled = Settlements.Contains(Site.Id);
+			const FColor Marker = bEncounter ? FColor(255, 221, 129)
+				: Site.Kind == EExpeditionSiteKind::MainBase ? FColor::White
+				: bSettled ? FColor(105, 242, 153) : FColor(235, 180, 255);
 			constexpr int32 Radius = 4;
 			for (int32 Y = FMath::Max(0, Center.Y - Radius); Y <= FMath::Min(Size - 1, Center.Y + Radius); ++Y)
 			{
 				for (int32 X = FMath::Max(0, Center.X - Radius); X <= FMath::Min(Size - 1, Center.X + Radius); ++X)
 				{
-					if (FMath::Abs(Center.X - X) + FMath::Abs(Center.Y - Y) <= Radius)
+					const int32 Dx = FMath::Abs(Center.X - X);
+					const int32 Dy = FMath::Abs(Center.Y - Y);
+					if (bEncounter ? Dx == Dy : Dx + Dy <= Radius)
 					{
 						Pixels[Y * Width + Size + Gap + X] = Marker;
 					}
@@ -339,10 +419,71 @@ void AExpeditionShipyard::ToggleTerrainPreview()
 		TerrainPreviewBrush.DrawAs = ESlateBrushDrawType::Image;
 	}
 
+	TWeakObjectPtr<ABaseRaidReadout> RaidReadout;
+	for (TActorIterator<ABaseRaidReadout> Actor(GetWorld()); Actor; ++Actor)
+	{
+		if (Actor->UsesClock(Clock))
+		{
+			RaidReadout = *Actor;
+			break;
+		}
+	}
+	TSharedRef<SConstraintCanvas> SiteActions = SNew(SConstraintCanvas);
+	const TWeakObjectPtr<AExpeditionShipyard> Shipyard(this);
+	for (const FExpeditionSite& Site : GetExpeditionTestSites())
+	{
+		const FName SiteId = Site.Id;
+		const bool bWestSettlement = SiteId == TEXT("WestSettlement");
+		const bool bEncounter = Site.Kind == EExpeditionSiteKind::Encounter;
+		if (!bWestSettlement && (!bEncounter || ClearedEncounterSites.Contains(SiteId)))
+		{
+			continue;
+		}
+		const bool bBasin = SiteId == TEXT("CentralEncounter");
+		const EExpeditionTerrain Terrain = bBasin ? EExpeditionTerrain::Basin : EExpeditionTerrain::Ridge;
+		const TCHAR* Label = bWestSettlement
+			? (Settlements.Contains(SiteId) ? TEXT("Visit west") : TEXT("Settle west"))
+			: (bBasin ? TEXT("Basin") : TEXT("Ridge"));
+		const float X = (Size + Gap + Site.Position.X * (Size - 1)) / Width;
+		const float Y = Site.Position.Y * (Size - 1) / Size;
+		SiteActions->AddSlot()
+			.Anchors(FAnchors(X, Y))
+			.Alignment(FVector2D(0.5, bWestSettlement ? 1.4 : 0.5))
+			.AutoSize(true)
+			[
+				SNew(SButton)
+				.Text(FText::FromString(Label))
+				.IsEnabled_Lambda([Shipyard, SiteId, bWestSettlement]()
+				{
+					const AExpeditionShipyard* Yard = Shipyard.Get();
+					return Yard && IsValid(Yard->RunCheckpoint) && ((bWestSettlement && Yard->Settlements.Contains(SiteId))
+						|| (Yard->bDeparted && IsValid(Yard->Clock) && !Yard->Clock->IsRunClockStopped()));
+				})
+				.OnClicked_Lambda([Shipyard, SiteId, bWestSettlement, Terrain]()
+				{
+					if (AExpeditionShipyard* Yard = Shipyard.Get())
+					{
+						if (!bWestSettlement)
+						{
+							Yard->OpenEncounterTest(SiteId, ExpeditionEncounterMap(Terrain));
+						}
+						else if (Yard->Settlements.Contains(SiteId))
+						{
+							Yard->OpenSettlementTest();
+						}
+						else if (Yard->TryEstablishSettlement(SiteId))
+						{
+							Yard->ToggleTerrainPreview();
+						}
+					}
+					return FReply::Handled();
+				})
+			];
+	}
 	TerrainPreview = SNew(SBox)
 		.HAlign(HAlign_Center)
 		.VAlign(VAlign_Center)
-		.Visibility(EVisibility::HitTestInvisible)
+		.Visibility(EVisibility::SelfHitTestInvisible)
 		[
 			SNew(SBorder)
 			.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
@@ -353,7 +494,8 @@ void AExpeditionShipyard::ToggleTerrainPreview()
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
 				[
 					SNew(STextBlock)
-					.Text(FText::FromString(FString::Printf(TEXT("Planet survey | Seed %08X | F6 close"), Seed)))
+					.Text(FText::FromString(FString::Printf(TEXT("Planet survey | Seed %08X | Outposts %d | Cleared %d | F6 close"),
+						Seed, Settlements.Num(), ClearedEncounterSites.Num())))
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
 				[
@@ -364,16 +506,42 @@ void AExpeditionShipyard::ToggleTerrainPreview()
 				]
 				+ SVerticalBox::Slot().AutoHeight()
 				[
-					SNew(SImage).Image(&TerrainPreviewBrush)
+					SNew(SOverlay)
+					+ SOverlay::Slot()
+					[
+						SNew(SImage).Image(&TerrainPreviewBrush)
+					]
+					+ SOverlay::Slot()
+					[
+						SiteActions
+					]
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
 				[
-					SNew(STextBlock).Text(FText::FromString(TEXT("White: main base | Lilac: settlement sites")))
+					SNew(STextBlock).Text(FText::FromString(TEXT("White: main base | Lilac: candidate | Green: outpost | Amber X: cleared encounter")))
+				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
+				[
+					SNew(STextBlock)
+					.Visibility(RaidReadout.IsValid() ? EVisibility::Visible : EVisibility::Collapsed)
+					.Text_Lambda([RaidReadout]()
+					{
+						const ABaseRaidReadout* Schedule = RaidReadout.Get();
+						return Schedule ? FText::FromString(Schedule->GetScheduleText()) : FText::GetEmpty();
+					})
 				]
 			]
 		];
 	Viewport->AddViewportWidgetContent(TerrainPreview.ToSharedRef(), 20);
-	UE_LOG(LogMechaSRPG, Display, TEXT("Expedition terrain preview seed=%08X"), Seed);
+	if (APlayerController* Player = GetWorld()->GetFirstPlayerController(); Player && !Player->bShowMouseCursor)
+	{
+		bTerrainPreviewOwnsCursor = true;
+		Player->SetShowMouseCursor(true);
+		FInputModeGameAndUI InputMode;
+		InputMode.SetHideCursorDuringCapture(false);
+		Player->SetInputMode(InputMode);
+	}
+	UE_LOG(LogMechaSRPG, Display, TEXT("Expedition terrain preview seed=%08X settlements=%d"), Seed, Settlements.Num());
 }
 
 void AExpeditionShipyard::CloseTerrainPreview()
@@ -385,23 +553,54 @@ void AExpeditionShipyard::CloseTerrainPreview()
 			Viewport->RemoveViewportWidgetContent(TerrainPreview.ToSharedRef());
 		}
 		TerrainPreview.Reset();
+		if (bTerrainPreviewOwnsCursor)
+		{
+			if (APlayerController* Player = GetWorld()->GetFirstPlayerController())
+			{
+				Player->SetShowMouseCursor(false);
+				Player->SetInputMode(FInputModeGameOnly());
+			}
+			bTerrainPreviewOwnsCursor = false;
+		}
 	}
 }
 
 void AExpeditionShipyard::OpenBasinTest()
 {
-	OpenEncounterTest(ExpeditionEncounterMap(EExpeditionTerrain::Basin));
+	OpenEncounterTest(TEXT("CentralEncounter"), ExpeditionEncounterMap(EExpeditionTerrain::Basin));
 }
 
 void AExpeditionShipyard::OpenRidgeTest()
 {
-	OpenEncounterTest(ExpeditionEncounterMap(EExpeditionTerrain::Ridge));
+	OpenEncounterTest(TEXT("NorthEncounter"), ExpeditionEncounterMap(EExpeditionTerrain::Ridge));
 }
 
-void AExpeditionShipyard::OpenEncounterTest(FName Map)
+void AExpeditionShipyard::EstablishSettlementTest()
+{
+	if (IsEncounterTestShipyard(*this))
+	{
+		TryEstablishSettlement(TEXT("WestSettlement"));
+	}
+}
+
+void AExpeditionShipyard::OpenSettlementTest()
+{
+	if (Settlements.Contains(TEXT("WestSettlement")) && IsValid(RunCheckpoint) && RunCheckpoint->SaveLogistics())
+	{
+		UGameplayStatics::OpenLevel(this, TEXT("/Game/MechaSRPG/Maps/Test/L_Test_ExpeditionSettlement"),
+			true, TEXT("SettlementSite=WestSettlement"));
+	}
+}
+
+void AExpeditionShipyard::OpenEncounterTest(FName SiteId, FName Map)
 {
 	if (!bDeparted || !IsValid(Clock) || Clock->IsRunClockStopped() || !IsValid(RunCheckpoint))
 	{
+		return;
+	}
+	if (ClearedEncounterSites.Contains(SiteId))
+	{
+		Readout->SetText(FText::FromString(FString::Printf(TEXT("Encounter cleared: %s"), *SiteId.ToString())));
 		return;
 	}
 	if (!RunCheckpoint->SaveLogistics())
@@ -410,7 +609,7 @@ void AExpeditionShipyard::OpenEncounterTest(FName Map)
 		return;
 	}
 	UE_LOG(LogMechaSRPG, Display, TEXT("Expedition encounter test opening %s"), *Map.ToString());
-	UGameplayStatics::OpenLevel(this, Map, true, TEXT("ExpeditionTestReturn"));
+	UGameplayStatics::OpenLevel(this, Map, true, FString::Printf(TEXT("ExpeditionTestReturn?ExpeditionSite=%s"), *SiteId.ToString()));
 }
 
 void AExpeditionShipyard::DepartFromInput()

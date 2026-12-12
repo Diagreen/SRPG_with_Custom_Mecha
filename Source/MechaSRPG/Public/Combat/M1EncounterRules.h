@@ -17,7 +17,7 @@ namespace M1EncounterRules
 		return FMath::Max(5, StartingEnemies / 2 + StartingEnemies % 2);
 	}
 
-	inline EM1EncounterResult Evaluate(bool bAlliesRemain, bool bEnemiesRemain, bool bReachedTurnLimit)
+	inline EM1EncounterResult Evaluate(bool bAlliesRemain, bool bEnemiesRemain, bool bReachedTurnLimit, bool bDefense = false)
 	{
 		if (!bAlliesRemain)
 		{
@@ -27,6 +27,10 @@ namespace M1EncounterRules
 		{
 			return EM1EncounterResult::Victory;
 		}
-		return bReachedTurnLimit ? EM1EncounterResult::Retreat : EM1EncounterResult::Ongoing;
+		if (!bReachedTurnLimit)
+		{
+			return EM1EncounterResult::Ongoing;
+		}
+		return bDefense ? EM1EncounterResult::Victory : EM1EncounterResult::Retreat;
 	}
 }

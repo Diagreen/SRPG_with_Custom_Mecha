@@ -60,3 +60,15 @@ FName ExpeditionEncounterMap(EExpeditionTerrain Terrain)
 		? FName(TEXT("/Game/MechaSRPG/Maps/Test/L_Test_ExpeditionRidge"))
 		: FName(TEXT("/Game/MechaSRPG/Maps/Test/L_Test_ExpeditionBasin"));
 }
+
+bool IsExpeditionEncounterSite(FName SiteId)
+{
+	for (const FExpeditionSite& Site : GetExpeditionTestSites())
+	{
+		if (Site.Id == SiteId && Site.Kind == EExpeditionSiteKind::Encounter)
+		{
+			return true;
+		}
+	}
+	return false;
+}

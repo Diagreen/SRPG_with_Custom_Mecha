@@ -19,6 +19,10 @@ public:
 	UAssemblyDefinition* BuildAssembly(const UAssemblyDefinition& Preset,
 		const TArray<TObjectPtr<UPartDefinition>>& AvailableParts, UObject* Outer) const;
 
+	// Optional opponent loadout in the same training checkpoint as the player.
+	UPROPERTY()
+	TArray<uint8> OpponentLoadout;
+
 private:
 	static constexpr int32 CurrentVersion = 1;
 

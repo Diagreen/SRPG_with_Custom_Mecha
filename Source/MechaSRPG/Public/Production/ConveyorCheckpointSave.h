@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/SaveGame.h"
+#include "Outpost/ExpeditionSettlement.h"
 #include "ConveyorCheckpointSave.generated.h"
 
 class UProductionRecipe;
@@ -146,4 +147,10 @@ public:
 
 	UPROPERTY()
 	bool bExpeditionDeparted = false;
+
+	UPROPERTY()
+	TMap<FName, FExpeditionSettlement> ExpeditionSettlements;
+
+	UPROPERTY()
+	TSet<FName> ClearedExpeditionEncounterSites;
 };

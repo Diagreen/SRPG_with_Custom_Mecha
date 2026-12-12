@@ -1,4 +1,5 @@
 #include "Production/ConveyorCheckpoint.h"
+#include "Outpost/ExpeditionTerrain.h"
 
 #include "Assembly/HangarSortie.h"
 #include "Components/InputComponent.h"
@@ -215,6 +216,8 @@ bool AConveyorCheckpoint::Capture(UConveyorCheckpointSave& Snapshot) const
 		Snapshot.ExpeditionSupplies = Shipyard->LoadedSupplies;
 		Snapshot.ExpeditionSettlementCargo = Shipyard->LoadedSettlementCargo;
 		Snapshot.bExpeditionDeparted = Shipyard->bDeparted;
+		Snapshot.ExpeditionSettlements = Shipyard->Settlements;
+		Snapshot.ClearedExpeditionEncounterSites = Shipyard->ClearedEncounterSites;
 		if (Shipyard->EmbarkedRoster
 			&& !UGameplayStatics::SaveGameToMemory(Shipyard->EmbarkedRoster, Snapshot.ExpeditionRoster))
 		{
@@ -325,6 +328,25 @@ bool AConveyorCheckpoint::Apply(const UConveyorCheckpointSave& Snapshot)
 			return false;
 		}
 	}
+	for (const auto& Entry : Snapshot.ExpeditionSettlements)
+	{
+		const FExpeditionSettlement& Settlement = Entry.Value;
+		const UHangarRosterSave* Garrison = Cast<UHangarRosterSave>(UGameplayStatics::LoadGameFromMemory(Settlement.Garrison));
+		if (!IsValid(Shipyard) || !BaseSave || !AExpeditionShipyard::IsSettlementSite(Entry.Key)
+			|| Settlement.Supplies.IsEmpty() || !IsCargoValid(Settlement.Supplies)
+			|| Settlement.ConstructionCargo.IsEmpty() || !IsCargoValid(Settlement.ConstructionCargo)
+			|| !Garrison || !AExpeditionShipyard::IsRosterValid(*Garrison))
+		{
+			return false;
+		}
+	}
+	for (FName SiteId : Snapshot.ClearedExpeditionEncounterSites)
+	{
+		if (!IsValid(Shipyard) || !BaseSave || !IsExpeditionEncounterSite(SiteId))
+		{
+			return false;
+		}
+	}
 	if ((Snapshot.bExpeditionDeparted && !Embarked)
 		|| Snapshot.ExpeditionCompletionTick < INDEX_NONE
 		|| (Snapshot.ExpeditionCompletionTick != INDEX_NONE && (!IsValid(Shipyard) || !BaseSave))
@@ -365,6 +387,12 @@ bool AConveyorCheckpoint::Apply(const UConveyorCheckpointSave& Snapshot)
 	{
 		if (IsValid(Shipyard))
 		{
+			Shipyard->Settlements = Snapshot.ExpeditionSettlements;
+			Shipyard->ClearedEncounterSites = Snapshot.ClearedExpeditionEncounterSites;
+			if (!Shipyard->Settlements.IsEmpty())
+			{
+				UE_LOG(LogMechaSRPG, Display, TEXT("Expedition settlements restored count=%d"), Shipyard->Settlements.Num());
+			}
 			Shipyard->RestoreConstruction(Snapshot.ExpeditionCompletionTick,
 				Snapshot.ExpeditionSupplies, Snapshot.ExpeditionSettlementCargo, Embarked, Snapshot.bExpeditionDeparted);
 		}
@@ -392,6 +420,42 @@ bool AConveyorCheckpoint::HasCheckpoint() const
 {
 	const FString Slot = GetCheckpointSlot();
 	return URunCheckpointSave::HasSection(Slot, CheckpointRunId);
+}
+
+bool AConveyorCheckpoint::RecordExpeditionRetreat(const FString& Slot, const FGuid& RunId)
+{
+	UConveyorCheckpointSave* Snapshot = Cast<UConveyorCheckpointSave>(URunCheckpointSave::LoadSection(Slot, RunId));
+	if (!Snapshot || !Snapshot->bExpeditionDeparted)
+	{
+		return false;
+	}
+	for (TMap<FName, int32>* Manifest : {&Snapshot->ExpeditionSupplies, &Snapshot->ExpeditionSettlementCargo})
+	{
+		for (TPair<FName, int32>& Item : *Manifest)
+		{
+			Item.Value -= Item.Value / 2;
+		}
+	}
+	return URunCheckpointSave::SaveSection(Snapshot, Slot, RunId);
+}
+
+bool AConveyorCheckpoint::RecordExpeditionVictory(const FString& Slot, const FGuid& RunId, FName SiteId)
+{
+	if (!IsExpeditionEncounterSite(SiteId))
+	{
+		return false;
+	}
+	UConveyorCheckpointSave* Snapshot = Cast<UConveyorCheckpointSave>(URunCheckpointSave::LoadSection(Slot, RunId));
+	if (!Snapshot || !Snapshot->bExpeditionDeparted)
+	{
+		return false;
+	}
+	if (Snapshot->ClearedExpeditionEncounterSites.Contains(SiteId))
+	{
+		return true;
+	}
+	Snapshot->ClearedExpeditionEncounterSites.Add(SiteId);
+	return URunCheckpointSave::SaveSection(Snapshot, Slot, RunId);
 }
 
 bool AConveyorCheckpoint::SaveLogistics()

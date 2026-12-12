@@ -140,6 +140,28 @@ void ACombatUnit::ResetForTraining()
 	OnAssemblyChanged();
 }
 
+TArray<FName> ACombatUnit::GetLiveMountIds() const
+{
+	TArray<FName> Mounts;
+	for (const auto& Entry : PartHealth)
+	{
+		if (Entry.Value > 0)
+		{
+			Mounts.Add(Entry.Key);
+		}
+	}
+	Mounts.Sort(FNameLexicalLess());
+	return Mounts;
+}
+
+FBox ACombatUnit::GetLiveMountVisualBounds(FName MountId) const
+{
+	int32 Health = 0;
+	const UStaticMeshComponent* Visual = MountVisuals.FindRef(MountId).Get();
+	return GetPartHealth(MountId, Health) && Health > 0 && IsValid(Visual) && Visual->IsVisible()
+		? Visual->Bounds.GetBox() : FBox(ForceInit);
+}
+
 bool ACombatUnit::GetPartHealth(FName PartId, int32& CurrentHP) const
 {
 	const int32* Health = PartHealth.Find(PartId);

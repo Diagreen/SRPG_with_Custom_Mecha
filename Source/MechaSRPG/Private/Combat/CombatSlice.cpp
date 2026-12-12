@@ -23,6 +23,7 @@
 #include "MechaSRPG.h"
 #include "Outpost/RunCheckpointSave.h"
 #include "Outpost/RunSessionSave.h"
+#include "Production/ConveyorCheckpoint.h"
 #include "Production/ConveyorCheckpointSave.h"
 #include "Units/CombatUnit.h"
 #include "Units/PilotDefinition.h"
@@ -60,49 +61,23 @@ namespace
 	}
 
 
-	bool RestoreEmbarkedRoster(AActor& Owner, const TArray<TObjectPtr<ACombatUnit>>& Allies)
+	bool RestoreExpeditionRoster(AActor& Owner, const TArray<TObjectPtr<ACombatUnit>>& Allies, const FString& SettlementSite)
 	{
 		FGuid RunId;
 		const FString Slot = URunSessionSave::ResolveSlot(TEXT("BaseBuildLogistics"), TEXT("BaseBuildRunResult"), RunId);
 		const UConveyorCheckpointSave* Checkpoint = Cast<UConveyorCheckpointSave>(URunCheckpointSave::LoadSection(Slot, RunId));
+		if (!SettlementSite.IsEmpty())
+		{
+			const FExpeditionSettlement* Settlement = Checkpoint
+				? Checkpoint->ExpeditionSettlements.Find(FName(*SettlementSite)) : nullptr;
+			return Settlement && UHangarSortie::ApplySavedRoster(Owner, Settlement->Garrison, Allies);
+		}
 		if (!Checkpoint || !Checkpoint->bExpeditionDeparted)
 		{
 			return true;
 		}
 
-		const UHangarRosterSave* Saved = Cast<UHangarRosterSave>(UGameplayStatics::LoadGameFromMemory(Checkpoint->ExpeditionRoster));
-		if (!Saved || Saved->Members.Num() != UHangarSortie::MemberCount || Saved->Members.Num() != Allies.Num())
-		{
-			return false;
-		}
-
-		TArray<FHangarMember> Members;
-		TSet<const UPilotDefinition*> Pilots;
-		for (const FHangarSavedMember& Entry : Saved->Members)
-		{
-			const UAssemblyLoadoutSave* Loadout = Cast<UAssemblyLoadoutSave>(UGameplayStatics::LoadGameFromMemory(Entry.Loadout));
-			UAssemblyDefinition* Assembly = Loadout ? Loadout->RestoreFromAssetManager(&Owner) : nullptr;
-			UPilotDefinition* Pilot = Entry.Pilot.LoadSynchronous();
-			if (!IsValid(Assembly) || !IsValid(Pilot) || Pilots.Contains(Pilot))
-			{
-				return false;
-			}
-			Pilots.Add(Pilot);
-			Members.Add({Assembly, Pilot});
-		}
-
-		for (int32 Index = 0; Index < Members.Num(); ++Index)
-		{
-			ACombatUnit* Unit = Allies[Index].Get();
-			const FHangarMember& Member = Members[Index];
-			if (!IsValid(Unit) || !Unit->TryEquipAssembly(Member.Assembly) || !Unit->TryAssignPilot(Member.Pilot))
-			{
-				return false;
-			}
-			UE_LOG(LogMechaSRPG, Display, TEXT("Expedition roster unit=%d frame=%s pilot=%s"),
-				Index + 1, *Member.Assembly->DisplayName.ToString(), *Member.Pilot->DisplayName.ToString());
-		}
-		return true;
+		return UHangarSortie::ApplySavedRoster(Owner, Checkpoint->ExpeditionRoster, Allies);
 	}
 }
 
@@ -144,7 +119,15 @@ void ACombatSlice::BeginPlay()
 			}
 		}
 	}
-	const bool bEmbarkedRosterReady = !IsValid(ExpeditionCarrier) || RestoreEmbarkedRoster(*this, Allies);
+	const bool bDefense = DefenseTargetTurns > 0;
+	const FString SettlementSite = bDefense ? GetWorld()->URL.GetOption(TEXT("SettlementSite="), TEXT("")) : TEXT("");
+	const bool bEmbarkedRosterReady = bDefense
+		? (!SettlementSite.IsEmpty() && RestoreExpeditionRoster(*this, Allies, SettlementSite))
+		: (!IsValid(ExpeditionCarrier) || RestoreExpeditionRoster(*this, Allies, FString()));
+	if (bDefense)
+	{
+		HangarReturnMap = ExpeditionTestReturnMap;
+	}
 	if (bEmbarkedRosterReady && IsValid(ExpeditionCarrier) && GetWorld()->URL.HasOption(TEXT("ExpeditionTestReturn")))
 	{
 		HangarReturnMap = ExpeditionTestReturnMap;
@@ -154,7 +137,7 @@ void ACombatSlice::BeginPlay()
 	{
 		Allies.Add(ExpeditionCarrier);
 	}
-	EncounterTurnLimit = M1EncounterRules::TurnLimit(Enemies.FilterByPredicate([](const ACombatUnit* Unit)
+	EncounterTurnLimit = bDefense ? DefenseTargetTurns : M1EncounterRules::TurnLimit(Enemies.FilterByPredicate([](const ACombatUnit* Unit)
 	{
 		return IsValid(Unit) && !Unit->IsCombatDisabled();
 	}).Num());
@@ -172,6 +155,7 @@ void ACombatSlice::BeginPlay()
 			InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ACombatSlice::EndAllyCommand);
 			InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ACombatSlice::MoveSelectedAlly);
 			InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ACombatSlice::SelectNextEnemy);
+			InputComponent->BindKey(EKeys::G, IE_Pressed, this, &ACombatSlice::CycleTargetMount);
 			InputComponent->BindKey(EKeys::F, IE_Pressed, this, &ACombatSlice::FireSelectedAlly);
 			if (IsValid(ExpeditionCarrier) && Allies.Contains(ExpeditionCarrier))
 			{
@@ -186,7 +170,13 @@ void ACombatSlice::BeginPlay()
 	if (!bEmbarkedRosterReady)
 	{
 		DisableInput(GetWorld()->GetFirstPlayerController());
-		SetCombatHudText(FText::FromString(TEXT("Embarked expedition roster unavailable")));
+		if (bDefense)
+		{
+			bHangarResultReady = true;
+			EnableInput(GetWorld()->GetFirstPlayerController());
+		}
+		SetCombatHudText(FText::FromString(bDefense
+			? TEXT("Settlement roster unavailable | Enter: Return to base") : TEXT("Embarked expedition roster unavailable")));
 		return;
 	}
 	if (bHangarResultReady)
@@ -213,9 +203,26 @@ void ACombatSlice::SelectNextEnemy()
 		if (IsValid(Enemies[Index]) && !Enemies[Index]->IsCombatDisabled())
 		{
 			SelectedEnemyIndex = Index;
+			SelectedTargetMount = BodyMount;
 			ShowPhase();
 			return;
 		}
+	}
+}
+
+void ACombatSlice::CycleTargetMount()
+{
+	const ACombatUnit* Target = Enemies.IsValidIndex(SelectedEnemyIndex) ? Enemies[SelectedEnemyIndex].Get() : nullptr;
+	if (Turns.GetPhase() != EFactionTurnPhase::AllyCommand || !IsValid(Target) || Target->IsCombatDisabled())
+	{
+		return;
+	}
+	const TArray<FName> Mounts = Target->GetLiveMountIds();
+	if (!Mounts.IsEmpty())
+	{
+		const int32 Index = Mounts.IndexOfByKey(SelectedTargetMount);
+		SelectedTargetMount = Mounts[(Index + 1) % Mounts.Num()];
+		ShowPhase();
 	}
 }
 
@@ -227,6 +234,15 @@ void ACombatSlice::FireSelectedAlly()
 		|| !IsValid(Target) || Target->IsCombatDisabled())
 	{
 		return;
+	}
+	int32 PartHealth = 0;
+	if (!Target->GetPartHealth(SelectedTargetMount, PartHealth) || PartHealth <= 0)
+	{
+		SelectedTargetMount = BodyMount;
+		if (!Target->GetPartHealth(SelectedTargetMount, PartHealth) || PartHealth <= 0)
+		{
+			return;
+		}
 	}
 	const UWeaponPartDefinition* Weapon = FindReadyWeapon(*Shooter, *Target);
 	if (!Weapon)
@@ -241,9 +257,14 @@ void ACombatSlice::FireSelectedAlly()
 			Magazine.GetAmmo(), Magazine.GetShotsUsed(Turns.GetTurnNumber()));
 		return;
 	}
-	const int32 Damage = ResolveShotDamage(*Shooter, *Target, *Weapon);
-	UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice shot damage=%d ammo=%d moveCm=%.2f indirect=%d"),
-		Damage, Magazine.GetAmmo(), MovementRemainingCm, Weapon->bM1IndirectFire);
+	const FName HitMount = SelectedTargetMount;
+	const int32 Damage = ResolveShotDamage(*Shooter, *Target, *Weapon, HitMount);
+	if (Damage >= PartHealth)
+	{
+		SelectedTargetMount = BodyMount;
+	}
+	UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice shot damage=%d ammo=%d moveCm=%.2f indirect=%d mount=%s"),
+		Damage, Magazine.GetAmmo(), MovementRemainingCm, Weapon->bM1IndirectFire, *HitMount.ToString());
 	if (!UpdateEncounterResult())
 	{
 		ShowPhase();
@@ -296,7 +317,7 @@ const UWeaponPartDefinition* ACombatSlice::FindReadyWeapon(const ACombatUnit& Sh
 }
 
 int32 ACombatSlice::ResolveShotDamage(const ACombatUnit& Shooter, ACombatUnit& Target,
-	const UWeaponPartDefinition& Weapon) const
+	const UWeaponPartDefinition& Weapon, FName TargetMount) const
 {
 	const double Chance = M1Ballistics::HitChance(Weapon.M1BaseHitChance,
 		Target.GetActorLocation().Z - Shooter.GetActorLocation().Z, UphillPenaltyPerMeter,
@@ -306,7 +327,7 @@ int32 ACombatSlice::ResolveShotDamage(const ACombatUnit& Shooter, ACombatUnit& T
 	const double Effectiveness = FMath::Clamp<double>(AutomaticAllyEffectiveness, 0.01, 1.0);
 	const double Damage = Weapon.AttackStats.Damage * (bAutomaticShooter ? Effectiveness : 1.0)
 		/ (bAutomaticTarget ? Effectiveness : 1.0);
-	return FMath::FRand() < Chance ? Target.ApplyPartDamage(BodyMount, FMath::RoundToInt(Damage)) : 0;
+	return FMath::FRand() < Chance ? Target.ApplyPartDamage(TargetMount, FMath::RoundToInt(Damage)) : 0;
 }
 
 void ACombatSlice::ResolveReactions(ACombatUnit& Mover, const TArray<TObjectPtr<ACombatUnit>>& Opponents)
@@ -557,6 +578,11 @@ void ACombatSlice::EndAllyCommand()
 {
 	if (bHangarResultReady)
 	{
+		if (!TrySaveExpeditionResult())
+		{
+			SetCombatHudText(FText::FromString(TEXT("Could not save expedition result | Enter: Retry")));
+			return;
+		}
 		bHangarResultReady = false;
 		UGameplayStatics::OpenLevel(this, HangarReturnMap);
 		return;
@@ -722,6 +748,33 @@ void ACombatSlice::FinishAutomaticUnit()
 	}
 }
 
+bool ACombatSlice::TrySaveExpeditionResult()
+{
+	if (PendingExpeditionVictory.IsNone() && !bPendingExpeditionRetreat)
+	{
+		return true;
+	}
+	FGuid RunId;
+	const FString Slot = URunSessionSave::ResolveSlot(TEXT("BaseBuildLogistics"), TEXT("BaseBuildRunResult"), RunId);
+	if (bPendingExpeditionRetreat)
+	{
+		if (!AConveyorCheckpoint::RecordExpeditionRetreat(Slot, RunId))
+		{
+			return false;
+		}
+		bPendingExpeditionRetreat = false;
+		UE_LOG(LogMechaSRPG, Display, TEXT("Expedition retreat cargo loss saved"));
+		return true;
+	}
+	if (!AConveyorCheckpoint::RecordExpeditionVictory(Slot, RunId, PendingExpeditionVictory))
+	{
+		return false;
+	}
+	UE_LOG(LogMechaSRPG, Display, TEXT("Expedition encounter cleared site=%s"), *PendingExpeditionVictory.ToString());
+	PendingExpeditionVictory = NAME_None;
+	return true;
+}
+
 bool ACombatSlice::UpdateEncounterResult(bool bTurnEnded)
 {
 	if (Turns.GetPhase() == EFactionTurnPhase::Inactive)
@@ -733,7 +786,7 @@ bool ACombatSlice::UpdateEncounterResult(bool bTurnEnded)
 	const int32 Turn = Turns.GetTurnNumber();
 	const EM1EncounterResult Result = M1EncounterRules::Evaluate(
 		Allies.ContainsByPredicate(IsCombatReady), Enemies.ContainsByPredicate(IsCombatReady),
-		bTurnEnded && Turn >= EncounterTurnLimit);
+		bTurnEnded && Turn >= EncounterTurnLimit, DefenseTargetTurns > 0);
 	const TCHAR* Label;
 	switch (Result)
 	{
@@ -755,6 +808,19 @@ bool ACombatSlice::UpdateEncounterResult(bool bTurnEnded)
 	if (!bHangarResultReady)
 	{
 		DisableInput(GetWorld()->GetFirstPlayerController());
+	}
+	if (bHangarResultReady && IsValid(ExpeditionCarrier) && GetWorld()->URL.HasOption(TEXT("ExpeditionTestReturn")))
+	{
+		if (Result == EM1EncounterResult::Victory)
+		{
+			PendingExpeditionVictory = FName(GetWorld()->URL.GetOption(TEXT("ExpeditionSite="), TEXT("")));
+		}
+		bPendingExpeditionRetreat = Result == EM1EncounterResult::Retreat;
+		if (!TrySaveExpeditionResult())
+		{
+			SetCombatHudText(FText::FromString(TEXT("Could not save expedition result | Enter: Retry")));
+			return true;
+		}
 	}
 	const TCHAR* ReturnPrompt = HangarReturnMap == ExpeditionTestReturnMap
 		? TEXT(" | Enter: Return to base") : TEXT(" | Enter: Return to hangar");
@@ -829,8 +895,8 @@ void ACombatSlice::ShowPhase()
 	{
 	case EFactionTurnPhase::AllyCommand:
 		Description = IsValid(ExpeditionCarrier) && Allies.Contains(ExpeditionCarrier)
-			? TEXT("Ally [1-5 command | 6 carrier | click move | Tab target | F fire | Enter end]")
-			: TEXT("Ally [1-5 command | click move | Tab target | F fire | Enter end]");
+			? TEXT("Ally [1-5 command | 6 carrier | click move | Tab target | G part | F fire | Enter end]")
+			: TEXT("Ally [1-5 command | click move | Tab target | G part | F fire | Enter end]");
 		break;
 	case EFactionTurnPhase::AllyAutomatic:
 		Description = TEXT("Ally automatic");
@@ -844,17 +910,55 @@ void ACombatSlice::ShowPhase()
 
 	FString Text = FString::Printf(TEXT("Turn %d/%d | %s\nCommand points: %.2f | Move: %.2f m"),
 		Number, EncounterTurnLimit, *Description, Turns.GetRemainingCommandPoints(), MovementRemainingCm / 100.0);
+	if (const ACombatUnit* Target = Enemies.IsValidIndex(SelectedEnemyIndex) ? Enemies[SelectedEnemyIndex].Get() : nullptr;
+		Turns.GetPhase() == EFactionTurnPhase::AllyCommand && IsValid(Target) && !Target->IsCombatDisabled())
+	{
+		int32 HP = 0;
+		if (Target->GetPartHealth(SelectedTargetMount, HP))
+		{
+			Text += FString::Printf(TEXT("\nTarget %d | %s: %d HP"), SelectedEnemyIndex + 1, *SelectedTargetMount.ToString(), HP);
+			const FBox Bounds = Target->GetLiveMountVisualBounds(SelectedTargetMount);
+			if (Bounds.IsValid)
+			{
+				constexpr float PaddingCm = 3.0f;
+				ReactionPreview->DrawBox(Bounds.GetCenter(), Bounds.GetExtent() + FVector(PaddingCm),
+					FLinearColor(0.05f, 0.9f, 1.0f), -1.0f, SDPG_Foreground, 2.0f);
+			}
+		}
+	}
 	if (const ACombatUnit* Shooter = SelectedAlly.Get())
 	{
 		Text += FString::Printf(TEXT("\nReaction range outline | Enemies able to react here: %d"), ThreatsHere);
-		if (const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Shooter->GetEquippedPart(CombatSliceWeaponMount)))
+		Text += FString::Printf(TEXT("\nUnit %d"), Allies.IndexOfByKey(Shooter) + 1);
+		int32 SensorHP = 0;
+		if (Shooter->GetEquippedPart(SensorMount)
+			&& (!Shooter->GetPartHealth(SensorMount, SensorHP) || SensorHP <= 0))
+		{
+			Text += TEXT(" | Sensor destroyed");
+		}
+		else
+		{
+			Text += FString::Printf(TEXT(" | Sensor %.1f m"), GetLiveSensorRange(*Shooter) / 100.0);
+		}
+
+		int32 WeaponHP = 0;
+		const UWeaponPartDefinition* Weapon = Cast<UWeaponPartDefinition>(Shooter->GetEquippedPart(CombatSliceWeaponMount));
+		if (!Weapon)
+		{
+			Text += TEXT("\nNo weapon equipped");
+		}
+		else if (!Shooter->GetPartHealth(CombatSliceWeaponMount, WeaponHP) || WeaponHP <= 0)
+		{
+			Text += TEXT("\nWeapon destroyed");
+		}
+		else
 		{
 			const FM1WeaponMagazine* Magazine = Magazines.Find(SelectedAlly);
 			const int32 Ammo = Magazine ? Magazine->GetAmmo() : Weapon->M1AmmoCapacity;
 			const int32 Used = Magazine ? Magazine->GetShotsUsed(Number) : 0;
 			const int32 ShotsLeft = FMath::Min(Ammo, FMath::Max(0, Weapon->M1ShotsPerTurn - Used));
-			Text += FString::Printf(TEXT("\nUnit %d | Target %d | Ammo %d | Shots left %d"),
-				Allies.IndexOfByKey(Shooter) + 1, SelectedEnemyIndex + 1, Ammo, ShotsLeft);
+			Text += FString::Printf(TEXT("\n%s %.1f m | Ammo %d | Shots left %d"),
+				Weapon->bM1IndirectFire ? TEXT("Indirect") : TEXT("Direct"), Weapon->AttackStats.Range / 100.0f, Ammo, ShotsLeft);
 		}
 	}
 	SetCombatHudText(FText::FromString(Text));

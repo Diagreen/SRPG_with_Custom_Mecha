@@ -9,6 +9,7 @@ class ABaseConstructionCoordinator;
 class AConveyorCheckpoint;
 class UResourceInventoryComponent;
 class UTextRenderComponent;
+class SWidget;
 
 UCLASS()
 class MECHASRPG_API URunResultSave : public USaveGame
@@ -56,6 +57,8 @@ protected:
 private:
 	void RefreshAtDeadline();
 	bool ResolveAndSave(bool bCoreLost);
+	TSharedPtr<SWidget> ResultPanel;
+
 	void ShowResult(const URunResultSave& Result, bool bPlayDeparture);
 	void CompleteDeparture();
 	void RestoreActiveCheckpoint();

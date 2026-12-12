@@ -36,14 +36,42 @@ void ABaseRaidReadout::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 }
 
+bool ABaseRaidReadout::UsesClock(const ABaseConstructionCoordinator* InClock) const
+{
+	return IsValid(Clock) && Clock.Get() == InClock;
+}
+
+int32 ABaseRaidReadout::GetEffectiveWarningDays() const
+{
+	const UPlanetResearchSubsystem* Research = GetWorld()->GetSubsystem<UPlanetResearchSubsystem>();
+	return Research && !EarlyWarningResearch.IsNone() && Research->IsCompleted(EarlyWarningResearch)
+		? FBaseRaidSchedule::MaxWarningDays : WarningDays;
+}
+
+FString ABaseRaidReadout::GetScheduleText() const
+{
+	if (!IsValid(Clock))
+	{
+		return TEXT("Raid clock unavailable");
+	}
+	const FBaseRaidSchedule Schedule = FBaseRaidSchedule::FromClockTicks(Clock->GetElapsedTicks(), GetEffectiveWarningDays());
+	switch (Schedule.Phase)
+	{
+	case EBaseRaidSchedulePhase::Warning:
+		return FString::Printf(TEXT("Raid warning | %lld day(s) left | Day %lld"), Schedule.DaysUntilRaid, Schedule.RaidDay);
+	case EBaseRaidSchedulePhase::Arrival:
+		return FString::Printf(TEXT("Raid arrival | Day %lld"), Schedule.RaidDay);
+	default:
+		return FString::Printf(TEXT("Day %lld | Next raid: day %lld"), Schedule.CurrentDay, Schedule.RaidDay);
+	}
+}
+
 void ABaseRaidReadout::RefreshSchedule()
 {
 	const int64 Tick = Clock->GetElapsedTicks();
 	const int32 Rate = Clock->GetClockRate();
 	const bool bPaused = Clock->IsClockPaused();
-	const UPlanetResearchSubsystem* Research = GetWorld()->GetSubsystem<UPlanetResearchSubsystem>();
-	const int32 EffectiveWarningDays = Research && !EarlyWarningResearch.IsNone() && Research->IsCompleted(EarlyWarningResearch)
-		? FBaseRaidSchedule::MaxWarningDays : WarningDays;
+	const int32 EffectiveWarningDays = GetEffectiveWarningDays();
 	if (Tick == DisplayedTick && Rate == DisplayedRate && bPaused == bDisplayedPaused
 		&& EffectiveWarningDays == DisplayedWarningDays)
 	{
@@ -56,19 +84,7 @@ void ABaseRaidReadout::RefreshSchedule()
 	DisplayedRate = Rate;
 	DisplayedWarningDays = EffectiveWarningDays;
 	bDisplayedPaused = bPaused;
-	FString Text;
-	switch (Schedule.Phase)
-	{
-	case EBaseRaidSchedulePhase::Waiting:
-		Text = FString::Printf(TEXT("Day %lld | Next raid: day %lld"), Schedule.CurrentDay, Schedule.RaidDay);
-		break;
-	case EBaseRaidSchedulePhase::Warning:
-		Text = FString::Printf(TEXT("Raid warning | %lld day(s) left | Day %lld"), Schedule.DaysUntilRaid, Schedule.RaidDay);
-		break;
-	case EBaseRaidSchedulePhase::Arrival:
-		Text = FString::Printf(TEXT("Raid arrival | Day %lld"), Schedule.RaidDay);
-		break;
-	}
+	FString Text = GetScheduleText();
 	if (bScheduleChanged)
 	{
 		UE_LOG(LogMechaSRPG, Display, TEXT("Base raid schedule: %s"), *Text);

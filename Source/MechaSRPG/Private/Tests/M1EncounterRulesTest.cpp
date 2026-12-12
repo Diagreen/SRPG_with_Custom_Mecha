@@ -20,6 +20,10 @@ bool FM1EncounterRulesTest::RunTest(const FString& Parameters)
 		Evaluate(false, true, true) == EM1EncounterResult::Defeat);
 	TestTrue(TEXT("Both factions survive the final turn and allies retreat"),
 		Evaluate(true, true, true) == EM1EncounterResult::Retreat);
+	TestTrue(TEXT("Holding through the defense goal wins"),
+		Evaluate(true, true, true, true) == EM1EncounterResult::Victory);
+	TestTrue(TEXT("Losing the garrison on the defense goal is a defeat"),
+		Evaluate(false, true, true, true) == EM1EncounterResult::Defeat);
 	return true;
 }
 
