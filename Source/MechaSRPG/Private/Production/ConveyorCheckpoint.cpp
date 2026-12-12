@@ -9,6 +9,8 @@
 #include "Misc/PackageName.h"
 #include "Outpost/BaseConstructionCoordinator.h"
 #include "Outpost/BaseConstructionSave.h"
+#include "Outpost/RunSessionSave.h"
+#include "Outpost/RunCheckpointSave.h"
 #include "Production/ConveyorCheckpointSave.h"
 #include "Production/ConveyorLine.h"
 #include "Production/ConveyorProcessor.h"
@@ -322,15 +324,32 @@ bool AConveyorCheckpoint::Apply(const UConveyorCheckpointSave& Snapshot)
 	return true;
 }
 
+void AConveyorCheckpoint::ConfigureRunCheckpoint(const FGuid& RunId)
+{
+	ActiveRunId = RunId;
+}
+
+FString AConveyorCheckpoint::GetCheckpointSlot() const
+{
+	return URunSessionSave::ScopeSlot(SaveSlot, ActiveRunId);
+}
+
+bool AConveyorCheckpoint::HasCheckpoint() const
+{
+	const FString Slot = GetCheckpointSlot();
+	return URunCheckpointSave::HasSection(Slot, ActiveRunId);
+}
+
 bool AConveyorCheckpoint::SaveLogistics()
 {
-	if (bTransferring || SaveSlot.IsEmpty() || !ValidateBindings())
+	if (bTransferring || SaveSlot.IsEmpty() || (BaseConstruction && BaseConstruction->IsRunClockStopped())
+		|| !ValidateBindings())
 	{
 		return false;
 	}
 	TGuardValue<bool> Transferring(bTransferring, true);
 	UConveyorCheckpointSave* Snapshot = NewObject<UConveyorCheckpointSave>();
-	if (!Capture(*Snapshot) || !UGameplayStatics::SaveGameToSlot(Snapshot, SaveSlot, 0))
+	if (!Capture(*Snapshot) || !URunCheckpointSave::SaveSection(Snapshot, GetCheckpointSlot(), ActiveRunId))
 	{
 		return false;
 	}
@@ -347,12 +366,14 @@ bool AConveyorCheckpoint::SaveLogistics()
 
 bool AConveyorCheckpoint::RestoreLogistics()
 {
-	if (bTransferring || SaveSlot.IsEmpty() || !ValidateBindings())
+	if (bTransferring || SaveSlot.IsEmpty() || (BaseConstruction && BaseConstruction->IsRunClockStopped())
+		|| !ValidateBindings())
 	{
 		return false;
 	}
 	TGuardValue<bool> Transferring(bTransferring, true);
-	const UConveyorCheckpointSave* Snapshot = Cast<UConveyorCheckpointSave>(UGameplayStatics::LoadGameFromSlot(SaveSlot, 0));
+	const UConveyorCheckpointSave* Snapshot = Cast<UConveyorCheckpointSave>(
+		URunCheckpointSave::LoadSection(GetCheckpointSlot(), ActiveRunId));
 	if (!Snapshot || !Apply(*Snapshot))
 	{
 		return false;

@@ -14,7 +14,8 @@ class MECHASRPG_API UOutpostSortie : public UGameInstanceSubsystem
 	GENERATED_BODY()
 
 public:
-	bool BeginSortie(const FString& Slot, const TSoftObjectPtr<UWorld>& Home, const UAssemblyDefinition& Assembly, UPilotDefinition* Pilot,
+	bool BeginSortie(const FString& Slot, const FGuid& RunId, const TSoftObjectPtr<UWorld>& Home,
+		const UAssemblyDefinition& Assembly, UPilotDefinition* Pilot,
 		UCombatCommandSet* Commands);
 	bool IsActive() const { return !SaveSlot.IsEmpty() && !bReturning; }
 	const UAssemblyDefinition* GetAssembly() const { return Loadout.Get(); }
@@ -34,5 +35,6 @@ private:
 	TObjectPtr<UCombatCommandSet> OpponentCommands;
 	TSoftObjectPtr<UWorld> ReturnLevel;
 	FString SaveSlot;
+	FGuid ActiveRunId;
 	bool bReturning = false;
 };

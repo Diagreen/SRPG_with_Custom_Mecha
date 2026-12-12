@@ -21,6 +21,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Logistics")
 	bool RestoreLogistics();
 
+	void ConfigureRunCheckpoint(const FGuid& RunId);
+	bool HasCheckpoint() const;
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -30,6 +33,7 @@ private:
 	bool Apply(const UConveyorCheckpointSave& Snapshot);
 	void SaveFromInput();
 	void RestoreFromInput();
+	FString GetCheckpointSlot() const;
 
 	UPROPERTY(EditInstanceOnly, Category = "Logistics")
 	FString SaveSlot = TEXT("ConveyorCheckpoint");
@@ -50,4 +54,5 @@ private:
 	TObjectPtr<AFactoryStation> CoreSupply;
 
 	bool bTransferring = false;
+	FGuid ActiveRunId;
 };

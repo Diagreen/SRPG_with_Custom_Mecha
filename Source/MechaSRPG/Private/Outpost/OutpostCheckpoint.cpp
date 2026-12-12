@@ -12,6 +12,8 @@
 #include "Outpost/OutpostSurveyDock.h"
 #include "Outpost/SurveyRegion.h"
 #include "Outpost/OutpostSortie.h"
+#include "Outpost/RunSessionSave.h"
+#include "Outpost/RunCheckpointSave.h"
 #include "Production/FactoryConstructionSite.h"
 #include "Production/FactoryStation.h"
 #include "Production/ResourceInventoryComponent.h"
@@ -25,6 +27,7 @@ AOutpostCheckpoint::AOutpostCheckpoint()
 void AOutpostCheckpoint::BeginPlay()
 {
 	Super::BeginPlay();
+	SaveSlot = URunSessionSave::ResolveSlot(SaveSlot, RunSessionProfile, ActiveRunId);
 	if (UGameInstance* Instance = GetGameInstance())
 	{
 		if (UOutpostSortie* Sortie = Instance->GetSubsystem<UOutpostSortie>())
@@ -38,7 +41,7 @@ void AOutpostCheckpoint::BeginPlay()
 	}
 	GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this, [this]
 	{
-		const bool bHasSave = !SaveSlot.IsEmpty() && UGameplayStatics::DoesSaveGameExist(SaveSlot, 0);
+		const bool bHasSave = URunCheckpointSave::HasSection(SaveSlot, ActiveRunId);
 		const bool bCanSave = !bHasSave || RestoreCheckpoint();
 		if (!bCanSave)
 		{
@@ -86,7 +89,7 @@ bool AOutpostCheckpoint::TryLaunchSquadSortie()
 	if (!Assembly || !Sortie || Sortie->IsActive()
 		|| !FPackageName::DoesPackageExist(UWorld::RemovePIEPrefix(Destination.ToSoftObjectPath().GetLongPackageName()))
 		|| !FPackageName::DoesPackageExist(UWorld::RemovePIEPrefix(ReturnLevel.ToSoftObjectPath().GetLongPackageName()))
-		|| !TrySaveCheckpoint() || !Sortie->BeginSortie(SaveSlot, ReturnLevel, *Assembly, Training->GetSortiePilot(),
+		|| !TrySaveCheckpoint() || !Sortie->BeginSortie(SaveSlot, ActiveRunId, ReturnLevel, *Assembly, Training->GetSortiePilot(),
 			Training->GetSortieOpponentCommands()))
 	{
 		return false;
@@ -184,7 +187,7 @@ bool AOutpostCheckpoint::SaveCheckpointStock(const TMap<FName, int32>& Stock, co
 			return false;
 		}
 	}
-	return UGameplayStatics::SaveGameToSlot(Save, SaveSlot, 0);
+	return URunCheckpointSave::SaveSection(Save, SaveSlot, ActiveRunId);
 }
 
 bool AOutpostCheckpoint::RestoreCheckpoint()
@@ -194,7 +197,7 @@ bool AOutpostCheckpoint::RestoreCheckpoint()
 		return false;
 	}
 	UResourceInventoryComponent* Inventory = StockSource->GetProductionInventory();
-	const UOutpostCheckpointSave* Save = Cast<UOutpostCheckpointSave>(UGameplayStatics::LoadGameFromSlot(SaveSlot, 0));
+	const UOutpostCheckpointSave* Save = Cast<UOutpostCheckpointSave>(URunCheckpointSave::LoadSection(SaveSlot, ActiveRunId));
 	if (!Inventory || !Save || !SurveyDock->CanRestoreRegions(Save->SelectedSurveyRegion, Save->SurveyedRegions,
 		Save->DevelopedRegions, Save->bVesselBuilt)
 		|| !SurveyDock->CanRestoreProgress(Save->bVesselBuilt, Save->bRegionSurveyed, Save->bRegionDeveloped,

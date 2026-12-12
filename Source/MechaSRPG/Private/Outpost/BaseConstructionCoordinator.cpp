@@ -89,7 +89,7 @@ bool ABaseConstructionCoordinator::SetClockRate(int32 Rate)
 
 void ABaseConstructionCoordinator::SetClockPaused(bool bPaused)
 {
-	if (bAdvancingTick || bClockPaused == bPaused)
+	if (bRunClockStopped || bAdvancingTick || bClockPaused == bPaused)
 	{
 		return;
 	}
@@ -100,6 +100,14 @@ void ABaseConstructionCoordinator::SetClockPaused(bool bPaused)
 		StartClock();
 	}
 	OnConstructionChanged.Broadcast();
+}
+
+void ABaseConstructionCoordinator::StopClockForRunEnd()
+{
+	NextTickDelay = GetRemainingClockSeconds();
+	bRunClockStopped = true;
+	bClockPaused = true;
+	GetWorldTimerManager().ClearTimer(ClockTimer);
 }
 
 void ABaseConstructionCoordinator::ToggleClockPaused()

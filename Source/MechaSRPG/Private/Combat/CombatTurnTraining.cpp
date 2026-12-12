@@ -1,4 +1,6 @@
 #include "Combat/CombatTurnTraining.h"
+#include "Outpost/RunCheckpointSave.h"
+#include "Outpost/RunSessionSave.h"
 #include "Algo/AnyOf.h"
 #include "Assembly/AssemblyDefinition.h"
 #include "Assembly/AssemblyLoadoutSave.h"
@@ -35,6 +37,7 @@ ACombatTurnTraining::ACombatTurnTraining()
 void ACombatTurnTraining::BeginPlay()
 {
 	Super::BeginPlay();
+	LoadoutSaveSlot = URunSessionSave::ResolveSlot(LoadoutSaveSlot, RunSessionProfile, ActiveRunId);
 	if (IsValid(UnitA))
 	{
 		UnitAStart = UnitA->GetActorTransform();
@@ -490,8 +493,7 @@ void ACombatTurnTraining::InitializeHangarRoster()
 		StoreHangarSelection();
 	}
 
-	const USaveGame* Saved = UGameplayStatics::DoesSaveGameExist(LoadoutSaveSlot, 0)
-		? UGameplayStatics::LoadGameFromSlot(LoadoutSaveSlot, 0) : nullptr;
+	const USaveGame* Saved = URunCheckpointSave::LoadSection(LoadoutSaveSlot, ActiveRunId);
 	if (const UHangarRosterSave* RosterSave = Cast<UHangarRosterSave>(Saved);
 		RosterSave && RosterSave->Members.Num() == HangarRoster.Num())
 	{
@@ -665,16 +667,16 @@ bool ACombatTurnTraining::SaveHangarRoster()
 			return false;
 		}
 	}
-	return UGameplayStatics::SaveGameToSlot(Save, LoadoutSaveSlot, 0);
+	return URunCheckpointSave::SaveSection(Save, LoadoutSaveSlot, ActiveRunId);
 }
 
 void ACombatTurnTraining::RestoreTrainingAssembly()
 {
-	if (LoadoutSaveSlot.IsEmpty() || !IsValid(UnitA) || !UGameplayStatics::DoesSaveGameExist(LoadoutSaveSlot, 0))
+	if (!IsValid(UnitA) || !URunCheckpointSave::HasSection(LoadoutSaveSlot, ActiveRunId))
 	{
 		return;
 	}
-	const UAssemblyLoadoutSave* Save = Cast<UAssemblyLoadoutSave>(UGameplayStatics::LoadGameFromSlot(LoadoutSaveSlot, 0));
+	const UAssemblyLoadoutSave* Save = Cast<UAssemblyLoadoutSave>(URunCheckpointSave::LoadSection(LoadoutSaveSlot, ActiveRunId));
 	if (!Save || !TryRestoreTrainingLoadout(*Save))
 	{
 		UE_LOG(LogMechaSRPG, Warning, TEXT("Saved training loadout '%s' is unavailable. Keeping the default loadout."), *LoadoutSaveSlot);
@@ -727,7 +729,7 @@ bool ACombatTurnTraining::SaveTrainingAssembly() const
 		return false;
 	}
 	UAssemblyLoadoutSave* Save = NewObject<UAssemblyLoadoutSave>();
-	if (!CaptureTrainingLoadout(*Save) || !UGameplayStatics::SaveGameToSlot(Save, LoadoutSaveSlot, 0))
+	if (!CaptureTrainingLoadout(*Save) || !URunCheckpointSave::SaveSection(Save, LoadoutSaveSlot, ActiveRunId))
 	{
 		UE_LOG(LogMechaSRPG, Warning, TEXT("Could not save training loadout '%s'."), *LoadoutSaveSlot);
 		return false;
