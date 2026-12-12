@@ -14,6 +14,7 @@ class MECHASRPG_API UAssemblyLoadoutSave : public USaveGame
 
 public:
 	bool Capture(const UAssemblyDefinition& Preset, const UAssemblyDefinition& Assembly);
+	UAssemblyDefinition* RestoreFromAssetManager(UObject* Outer) const;
 	bool MatchesPreset(const UAssemblyDefinition& Preset) const;
 	UAssemblyDefinition* BuildAssembly(const UAssemblyDefinition& Preset,
 		const TArray<TObjectPtr<UPartDefinition>>& AvailableParts, UObject* Outer) const;

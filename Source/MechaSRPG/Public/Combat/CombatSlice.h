@@ -74,6 +74,9 @@ private:
 	UPROPERTY(EditInstanceOnly, Category = "Combat Slice")
 	TArray<TObjectPtr<ACombatUnit>> Allies;
 
+	UPROPERTY(EditInstanceOnly, Category = "Combat Slice|Expedition")
+	TObjectPtr<ACombatUnit> ExpeditionCarrier;
+
 	UPROPERTY(EditInstanceOnly, Category = "Combat Slice")
 	TArray<TObjectPtr<ACombatUnit>> Enemies;
 

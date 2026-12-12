@@ -1,6 +1,7 @@
 #include "Combat/CombatSlice.h"
 
 #include "Assembly/AssemblyDefinition.h"
+#include "Assembly/AssemblyLoadoutSave.h"
 #include "Assembly/HangarSortie.h"
 #include "Assembly/WeaponPartDefinition.h"
 #include "Combat/M1Ballistics.h"
@@ -20,15 +21,89 @@
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "MechaSRPG.h"
+#include "Outpost/RunCheckpointSave.h"
+#include "Outpost/RunSessionSave.h"
+#include "Production/ConveyorCheckpointSave.h"
 #include "Units/CombatUnit.h"
 #include "Units/PilotDefinition.h"
 
 namespace
 {
 	const TArray<FKey> AllyCommandKeys = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five};
+	constexpr int32 ExpeditionEncounterUnitLimit = 30;
+	constexpr double ExpeditionCarrierMovementScale = 0.35;
 	const FName CombatSliceWeaponMount(TEXT("Weapon"));
 	const FName BodyMount(TEXT("Body"));
 	const FName SensorMount(TEXT("Head"));
+	const FName ExpeditionTestReturnMap(TEXT("/Game/MechaSRPG/Maps/Test/L_Test_BaseBuild"));
+
+	bool IntersectsCarrier(const FBox& Hull, const FVector& Start, const FVector& End)
+	{
+		const FBox Clearance = Hull.ExpandBy(FVector(24.0, 24.0, 0.0));
+		const FVector UnitCenter(0.0, 0.0, 52.0);
+		return FMath::LineBoxIntersection(Clearance, Start + UnitCenter, End + UnitCenter, End - Start);
+	}
+
+	FBox GetAttachedHullBounds(const ACombatUnit& Carrier)
+	{
+		FBox Bounds(ForceInit);
+		TArray<AActor*> Attached;
+		Carrier.GetAttachedActors(Attached);
+		for (const AActor* Actor : Attached)
+		{
+			if (IsValid(Actor))
+			{
+				Bounds += Actor->GetComponentsBoundingBox(true);
+			}
+		}
+		return Bounds;
+	}
+
+
+	bool RestoreEmbarkedRoster(AActor& Owner, const TArray<TObjectPtr<ACombatUnit>>& Allies)
+	{
+		FGuid RunId;
+		const FString Slot = URunSessionSave::ResolveSlot(TEXT("BaseBuildLogistics"), TEXT("BaseBuildRunResult"), RunId);
+		const UConveyorCheckpointSave* Checkpoint = Cast<UConveyorCheckpointSave>(URunCheckpointSave::LoadSection(Slot, RunId));
+		if (!Checkpoint || !Checkpoint->bExpeditionDeparted)
+		{
+			return true;
+		}
+
+		const UHangarRosterSave* Saved = Cast<UHangarRosterSave>(UGameplayStatics::LoadGameFromMemory(Checkpoint->ExpeditionRoster));
+		if (!Saved || Saved->Members.Num() != UHangarSortie::MemberCount || Saved->Members.Num() != Allies.Num())
+		{
+			return false;
+		}
+
+		TArray<FHangarMember> Members;
+		TSet<const UPilotDefinition*> Pilots;
+		for (const FHangarSavedMember& Entry : Saved->Members)
+		{
+			const UAssemblyLoadoutSave* Loadout = Cast<UAssemblyLoadoutSave>(UGameplayStatics::LoadGameFromMemory(Entry.Loadout));
+			UAssemblyDefinition* Assembly = Loadout ? Loadout->RestoreFromAssetManager(&Owner) : nullptr;
+			UPilotDefinition* Pilot = Entry.Pilot.LoadSynchronous();
+			if (!IsValid(Assembly) || !IsValid(Pilot) || Pilots.Contains(Pilot))
+			{
+				return false;
+			}
+			Pilots.Add(Pilot);
+			Members.Add({Assembly, Pilot});
+		}
+
+		for (int32 Index = 0; Index < Members.Num(); ++Index)
+		{
+			ACombatUnit* Unit = Allies[Index].Get();
+			const FHangarMember& Member = Members[Index];
+			if (!IsValid(Unit) || !Unit->TryEquipAssembly(Member.Assembly) || !Unit->TryAssignPilot(Member.Pilot))
+			{
+				return false;
+			}
+			UE_LOG(LogMechaSRPG, Display, TEXT("Expedition roster unit=%d frame=%s pilot=%s"),
+				Index + 1, *Member.Assembly->DisplayName.ToString(), *Member.Pilot->DisplayName.ToString());
+		}
+		return true;
+	}
 }
 
 ACombatSlice::ACombatSlice()
@@ -69,6 +144,16 @@ void ACombatSlice::BeginPlay()
 			}
 		}
 	}
+	const bool bEmbarkedRosterReady = !IsValid(ExpeditionCarrier) || RestoreEmbarkedRoster(*this, Allies);
+	if (bEmbarkedRosterReady && IsValid(ExpeditionCarrier) && GetWorld()->URL.HasOption(TEXT("ExpeditionTestReturn")))
+	{
+		HangarReturnMap = ExpeditionTestReturnMap;
+	}
+	if (IsValid(ExpeditionCarrier) && !Allies.Contains(ExpeditionCarrier) && !Enemies.Contains(ExpeditionCarrier)
+		&& Allies.Num() + Enemies.Num() < ExpeditionEncounterUnitLimit)
+	{
+		Allies.Add(ExpeditionCarrier);
+	}
 	EncounterTurnLimit = M1EncounterRules::TurnLimit(Enemies.FilterByPredicate([](const ACombatUnit* Unit)
 	{
 		return IsValid(Unit) && !Unit->IsCombatDisabled();
@@ -88,11 +173,21 @@ void ACombatSlice::BeginPlay()
 			InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ACombatSlice::MoveSelectedAlly);
 			InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ACombatSlice::SelectNextEnemy);
 			InputComponent->BindKey(EKeys::F, IE_Pressed, this, &ACombatSlice::FireSelectedAlly);
+			if (IsValid(ExpeditionCarrier) && Allies.Contains(ExpeditionCarrier))
+			{
+				InputComponent->BindKey(EKeys::Six, IE_Pressed, this, &ACombatSlice::IssueAllyCommand);
+			}
 			for (const FKey& Key : AllyCommandKeys)
 			{
 				InputComponent->BindKey(Key, IE_Pressed, this, &ACombatSlice::IssueAllyCommand);
 			}
 		}
+	}
+	if (!bEmbarkedRosterReady)
+	{
+		DisableInput(GetWorld()->GetFirstPlayerController());
+		SetCombatHudText(FText::FromString(TEXT("Embarked expedition roster unavailable")));
+		return;
 	}
 	if (bHangarResultReady)
 	{
@@ -259,6 +354,10 @@ void ACombatSlice::IssueAllyCommand(FKey Key)
 {
 	const int32 Index = AllyCommandKeys.IndexOfByKey(Key);
 	ACombatUnit* Unit = Allies.IsValidIndex(Index) ? Allies[Index].Get() : nullptr;
+	if (Key == EKeys::Six && IsValid(ExpeditionCarrier) && Allies.Contains(ExpeditionCarrier))
+	{
+		Unit = ExpeditionCarrier.Get();
+	}
 	if (!IsValid(Unit) || Unit->IsCombatDisabled())
 	{
 		return;
@@ -268,7 +367,8 @@ void ACombatSlice::IssueAllyCommand(FKey Key)
 	{
 		StopMovement();
 		SelectedAlly = Unit;
-		MovementRemainingCm = BaseMovementCm * Turns.GetCommandedMovementMultiplier(UnitId);
+		const double MovementScale = Unit == ExpeditionCarrier ? ExpeditionCarrierMovementScale : 1.0;
+		MovementRemainingCm = BaseMovementCm * MovementScale * Turns.GetCommandedMovementMultiplier(UnitId);
 		ShowPhase();
 		UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice command=%s movementMultiplier=%.2f"),
 			*UnitId.ToString(), Turns.GetCommandedMovementMultiplier(UnitId));
@@ -316,21 +416,55 @@ void ACombatSlice::Tick(float DeltaSeconds)
 
 	const FVector Start = Unit->GetActorLocation();
 	const FVector Delta = MoveDestination - Start;
-	const double Distance = FMath::Min3(Delta.Size(), MovementRemainingCm, MovementSpeedCmPerSecond * static_cast<double>(DeltaSeconds));
+	const double MovementScale = Unit == ExpeditionCarrier ? ExpeditionCarrierMovementScale : 1.0;
+	const double Speed = MovementSpeedCmPerSecond * MovementScale;
+	const double Distance = FMath::Min3(Delta.Size(), MovementRemainingCm, Speed * static_cast<double>(DeltaSeconds));
 	const FVector Next = Start + Delta.GetSafeNormal() * Distance;
 	FHitResult Hit;
 	FCollisionQueryParams Query(SCENE_QUERY_STAT(CombatSliceMove), false, Unit);
 	const FVector ProbeHeight(0, 0, 52);
 	const bool bBlocked = GetWorld()->SweepSingleByChannel(Hit, Start + ProbeHeight, Next + ProbeHeight,
 		FQuat::Identity, ECC_Visibility, FCollisionShape::MakeCapsule(24, 51), Query);
+	bool bCarrierObstructed = false;
+	if (IsValid(ExpeditionCarrier) && !ExpeditionCarrier->IsCombatDisabled())
+	{
+		const FBox Hull = GetAttachedHullBounds(*ExpeditionCarrier);
+		if (Hull.IsValid && Unit == ExpeditionCarrier)
+		{
+			const FVector Travel = Next - Start;
+			const auto BlocksHull = [&Hull, &Travel, Unit](const ACombatUnit* Other)
+			{
+				if (!IsValid(Other) || Other == Unit || Other->IsCombatDisabled())
+				{
+					return false;
+				}
+				const FVector Position = Other->GetActorLocation();
+				return IntersectsCarrier(Hull, Position, Position - Travel);
+			};
+			bCarrierObstructed = Allies.ContainsByPredicate(BlocksHull) || Enemies.ContainsByPredicate(BlocksHull);
+			FCollisionQueryParams TerrainQuery = Query;
+			TArray<AActor*> AttachedHull;
+			ExpeditionCarrier->GetAttachedActors(AttachedHull);
+			TerrainQuery.AddIgnoredActors(AttachedHull);
+			const FVector BottomClearance(0.0, 0.0, FMath::Max(0.0, Start.Z + 5.0 - Hull.Min.Z));
+			const FVector HullCenter = Hull.GetCenter() + BottomClearance;
+			bCarrierObstructed = bCarrierObstructed
+				|| GetWorld()->SweepTestByChannel(HullCenter, HullCenter + Travel, FQuat::Identity,
+					ECC_Visibility, FCollisionShape::MakeBox(Hull.GetExtent()), TerrainQuery);
+		}
+		else if (Hull.IsValid)
+		{
+			bCarrierObstructed = IntersectsCarrier(Hull, Start, Next);
+		}
+	}
 	FHitResult Ground;
 	const bool bHasGround = GetWorld()->LineTraceSingleByChannel(Ground, Next + ProbeHeight,
 		Next - ProbeHeight, ECC_Visibility, Query) && Ground.ImpactNormal.Z >= 0.7;
-	if (Distance <= UE_KINDA_SMALL_NUMBER || bBlocked || !bHasGround || !Unit->SetActorLocation(Next))
+	if (Distance <= UE_KINDA_SMALL_NUMBER || bBlocked || bCarrierObstructed || !bHasGround || !Unit->SetActorLocation(Next))
 	{
 		StopMovement();
-		UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice movement stopped distance=%.2f blocked=%d ground=%d"),
-			Distance, bBlocked, bHasGround);
+		UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice movement stopped distance=%.2f blocked=%d ground=%d carrier=%d"),
+			Distance, bBlocked, bHasGround, bCarrierObstructed);
 		if (AutomaticUnit.IsValid())
 		{
 			FinishAutomaticUnit();
@@ -521,7 +655,8 @@ void ACombatSlice::RunNextAutomaticUnit()
 	const bool bCanFire = FindAutomaticTarget(*Unit, true) != nullptr;
 	const FVector Start = Unit->GetActorLocation();
 	const FVector ToTarget = Target ? Target->GetActorLocation() - Start : FVector::ZeroVector;
-	const FM1CommandContext Context{Target != nullptr, bCanFire, Target && ToTarget.Size2D() < BaseMovementCm * 0.33,
+	const double MoveBudget = BaseMovementCm * (Unit == ExpeditionCarrier ? ExpeditionCarrierMovementScale : 1.0);
+	const FM1CommandContext Context{Target != nullptr, bCanFire, Target && ToTarget.Size2D() < MoveBudget * 0.33,
 		Commands && Commands->bHasDestination};
 	const EM1CommandAction Action = Commands ? Commands->Choose(Context) : EM1CommandAction::Wait;
 	UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice automatic unit=%s chunk=%d"), *Unit->GetName(), static_cast<int32>(Action));
@@ -546,14 +681,14 @@ void ACombatSlice::RunNextAutomaticUnit()
 		bApproachingForShot = true;
 		break;
 	case EM1CommandAction::WithdrawAndFire:
-		MoveDestination = Start - ToTarget.GetSafeNormal2D() * (BaseMovementCm * 0.5);
+		MoveDestination = Start - ToTarget.GetSafeNormal2D() * (MoveBudget * 0.5);
 		break;
 	case EM1CommandAction::MoveToPointAndFire:
 		MoveDestination = Commands->Destination;
 		MoveDestination.Z = Start.Z;
 		break;
 	}
-	MovementRemainingCm = BaseMovementCm;
+	MovementRemainingCm = MoveBudget;
 	MovementReactionCounts.Reset();
 	ObservingMovers.Reset();
 	SetActorTickEnabled(true);
@@ -621,8 +756,10 @@ bool ACombatSlice::UpdateEncounterResult(bool bTurnEnded)
 	{
 		DisableInput(GetWorld()->GetFirstPlayerController());
 	}
+	const TCHAR* ReturnPrompt = HangarReturnMap == ExpeditionTestReturnMap
+		? TEXT(" | Enter: Return to base") : TEXT(" | Enter: Return to hangar");
 	SetCombatHudText(FText::FromString(FString::Printf(TEXT("%s | Turn %d/%d%s"), Label, Turn, EncounterTurnLimit,
-		bHangarResultReady ? TEXT(" | Enter: Return to hangar") : TEXT(""))));
+		bHangarResultReady ? ReturnPrompt : TEXT(""))));
 	UE_LOG(LogMechaSRPG, Display, TEXT("CombatSlice result=%s turn=%d limit=%d"), Label, Turn, EncounterTurnLimit);
 	return true;
 }
@@ -691,7 +828,9 @@ void ACombatSlice::ShowPhase()
 	switch (Phase)
 	{
 	case EFactionTurnPhase::AllyCommand:
-		Description = TEXT("Ally [1-5 command | click move | Tab target | F fire | Enter end]");
+		Description = IsValid(ExpeditionCarrier) && Allies.Contains(ExpeditionCarrier)
+			? TEXT("Ally [1-5 command | 6 carrier | click move | Tab target | F fire | Enter end]")
+			: TEXT("Ally [1-5 command | click move | Tab target | F fire | Enter end]");
 		break;
 	case EFactionTurnPhase::AllyAutomatic:
 		Description = TEXT("Ally automatic");

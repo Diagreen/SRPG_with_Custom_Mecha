@@ -115,6 +115,42 @@ bool FNativeOrganApproachTest::RunTest(const FString& Parameters)
 	Slice->Magazines.Add(Native, FM1WeaponMagazine(0));
 	TestEqual(TEXT("A depleted enemy has no reaction threat"), Slice->RefreshReactionPreview(), 0);
 	TestTrue(TEXT("A depleted enemy has no outline"), Slice->ReactionPreview->BatchedLines.IsEmpty());
+	// The carrier mesh has no visibility collision. Movement still reserves its footprint.
+	ACombatUnit* Carrier = World->SpawnActor<ACombatUnit>(FVector(0, -200, 0), FRotator::ZeroRotator);
+	if (!TestNotNull(TEXT("Carrier unit"), Carrier))
+	{
+		return false;
+	}
+	AStaticMeshActor* Hull = MakeObstacle(FVector(0, -200, 50), FVector(1, 3, 1));
+	Hull->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
+	Hull->GetStaticMeshComponent()->SetCollisionProfileName(TEXT("NoCollision"));
+	TestTrue(TEXT("Hull is attached to the carrier unit"), Hull->AttachToActor(Carrier, FAttachmentTransformRules::KeepWorldTransform));
+	Slice->ExpeditionCarrier = Carrier;
+	Slice->Allies.Add(Carrier);
+	Native->SetActorLocation(FVector(550, 300, 0));
+
+	const auto Advance = [&](ACombatUnit* Unit, const FVector& Destination)
+	{
+		Slice->StopMovement();
+		Slice->SelectedAlly = Unit;
+		Slice->MovementRemainingCm = 400.0;
+		Slice->MoveDestination = Destination;
+		Slice->Tick(1.0f);
+	};
+
+	const FVector OutsideHull(-100, -200, 0);
+	Target->SetActorLocation(OutsideHull);
+	Advance(Target, FVector(100, -200, 0));
+	TestTrue(TEXT("A mech cannot cross the carrier hull in a single step"), Target->GetActorLocation().Equals(OutsideHull));
+
+	const FVector CarrierStart = Carrier->GetActorLocation();
+	Target->SetActorLocation(FVector(110, -300, 0));
+	Advance(Carrier, FVector(200, -200, 0));
+	TestTrue(TEXT("The carrier's flank cannot sweep through another unit"), Carrier->GetActorLocation().Equals(CarrierStart));
+
+	Target->SetActorLocation(FVector(110, 250, 0));
+	Advance(Carrier, FVector(200, -200, 0));
+	TestTrue(TEXT("The carrier can still move along a clear stretch of floor"), Carrier->GetActorLocation().X > 0.0);
 	return true;
 }
 #endif
