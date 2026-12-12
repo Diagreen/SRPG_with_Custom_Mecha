@@ -16,10 +16,12 @@
           ],
           "default_part": "NativeFrame_A_Runner_Locomotion_Standard",
           "compatible_parts": [
-            "NativeFrame_A_Runner_Locomotion_Standard"
+            "NativeFrame_A_Runner_Locomotion_Standard",
+            "NativeFrame_A_Runner_Locomotion_Wide"
           ],
           "parts": {
-            "NativeFrame_A_Runner_Locomotion_Standard": "NativeFrame_A_Runner/SM_NativeFrame_A_Runner_Locomotion_Standard.fbx"
+            "NativeFrame_A_Runner_Locomotion_Standard": "NativeFrame_A_Runner/SM_NativeFrame_A_Runner_Locomotion_Standard.fbx",
+            "NativeFrame_A_Runner_Locomotion_Wide": "NativeFrame_A_Runner/SM_NativeFrame_A_Runner_Locomotion_Wide.fbx"
           }
         },
         {
@@ -32,10 +34,12 @@
           ],
           "default_part": "NativeFrame_A_Runner_Carapace_Standard",
           "compatible_parts": [
-            "NativeFrame_A_Runner_Carapace_Standard"
+            "NativeFrame_A_Runner_Carapace_Standard",
+            "NativeFrame_A_Runner_Carapace_Plated"
           ],
           "parts": {
-            "NativeFrame_A_Runner_Carapace_Standard": "NativeFrame_A_Runner/SM_NativeFrame_A_Runner_Carapace_Standard.fbx"
+            "NativeFrame_A_Runner_Carapace_Standard": "NativeFrame_A_Runner/SM_NativeFrame_A_Runner_Carapace_Standard.fbx",
+            "NativeFrame_A_Runner_Carapace_Plated": "NativeFrame_A_Runner/SM_NativeFrame_A_Runner_Carapace_Plated.fbx"
           }
         },
         {
@@ -48,10 +52,12 @@
           ],
           "default_part": "NativeFrame_A_Runner_SensoryHead_Standard",
           "compatible_parts": [
-            "NativeFrame_A_Runner_SensoryHead_Standard"
+            "NativeFrame_A_Runner_SensoryHead_Standard",
+            "NativeFrame_A_Runner_SensoryHead_Broad"
           ],
           "parts": {
-            "NativeFrame_A_Runner_SensoryHead_Standard": "NativeFrame_A_Runner/SM_NativeFrame_A_Runner_SensoryHead_Standard.fbx"
+            "NativeFrame_A_Runner_SensoryHead_Standard": "NativeFrame_A_Runner/SM_NativeFrame_A_Runner_SensoryHead_Standard.fbx",
+            "NativeFrame_A_Runner_SensoryHead_Broad": "NativeFrame_A_Runner/SM_NativeFrame_A_Runner_SensoryHead_Broad.fbx"
           }
         },
         {
@@ -98,10 +104,12 @@
           ],
           "default_part": "NativeFrame_A_Crawler_Locomotion_Standard",
           "compatible_parts": [
-            "NativeFrame_A_Crawler_Locomotion_Standard"
+            "NativeFrame_A_Crawler_Locomotion_Standard",
+            "NativeFrame_A_Crawler_Locomotion_Wide"
           ],
           "parts": {
-            "NativeFrame_A_Crawler_Locomotion_Standard": "NativeFrame_A_Crawler/SM_NativeFrame_A_Crawler_Locomotion_Standard.fbx"
+            "NativeFrame_A_Crawler_Locomotion_Standard": "NativeFrame_A_Crawler/SM_NativeFrame_A_Crawler_Locomotion_Standard.fbx",
+            "NativeFrame_A_Crawler_Locomotion_Wide": "NativeFrame_A_Crawler/SM_NativeFrame_A_Crawler_Locomotion_Wide.fbx"
           }
         },
         {
@@ -114,10 +122,12 @@
           ],
           "default_part": "NativeFrame_A_Crawler_Carapace_Standard",
           "compatible_parts": [
-            "NativeFrame_A_Crawler_Carapace_Standard"
+            "NativeFrame_A_Crawler_Carapace_Standard",
+            "NativeFrame_A_Crawler_Carapace_Plated"
           ],
           "parts": {
-            "NativeFrame_A_Crawler_Carapace_Standard": "NativeFrame_A_Crawler/SM_NativeFrame_A_Crawler_Carapace_Standard.fbx"
+            "NativeFrame_A_Crawler_Carapace_Standard": "NativeFrame_A_Crawler/SM_NativeFrame_A_Crawler_Carapace_Standard.fbx",
+            "NativeFrame_A_Crawler_Carapace_Plated": "NativeFrame_A_Crawler/SM_NativeFrame_A_Crawler_Carapace_Plated.fbx"
           }
         },
         {
@@ -130,10 +140,12 @@
           ],
           "default_part": "NativeFrame_A_Crawler_SensoryHead_Standard",
           "compatible_parts": [
-            "NativeFrame_A_Crawler_SensoryHead_Standard"
+            "NativeFrame_A_Crawler_SensoryHead_Standard",
+            "NativeFrame_A_Crawler_SensoryHead_Broad"
           ],
           "parts": {
-            "NativeFrame_A_Crawler_SensoryHead_Standard": "NativeFrame_A_Crawler/SM_NativeFrame_A_Crawler_SensoryHead_Standard.fbx"
+            "NativeFrame_A_Crawler_SensoryHead_Standard": "NativeFrame_A_Crawler/SM_NativeFrame_A_Crawler_SensoryHead_Standard.fbx",
+            "NativeFrame_A_Crawler_SensoryHead_Broad": "NativeFrame_A_Crawler/SM_NativeFrame_A_Crawler_SensoryHead_Broad.fbx"
           }
         },
         {
@@ -180,10 +192,12 @@
           ],
           "default_part": "NativeFrame_A_Burrower_Locomotion_Standard",
           "compatible_parts": [
-            "NativeFrame_A_Burrower_Locomotion_Standard"
+            "NativeFrame_A_Burrower_Locomotion_Standard",
+            "NativeFrame_A_Burrower_Locomotion_Wide"
           ],
           "parts": {
-            "NativeFrame_A_Burrower_Locomotion_Standard": "NativeFrame_A_Burrower/SM_NativeFrame_A_Burrower_Locomotion_Standard.fbx"
+            "NativeFrame_A_Burrower_Locomotion_Standard": "NativeFrame_A_Burrower/SM_NativeFrame_A_Burrower_Locomotion_Standard.fbx",
+            "NativeFrame_A_Burrower_Locomotion_Wide": "NativeFrame_A_Burrower/SM_NativeFrame_A_Burrower_Locomotion_Wide.fbx"
           }
         },
         {
@@ -196,10 +210,12 @@
           ],
           "default_part": "NativeFrame_A_Burrower_Carapace_Standard",
           "compatible_parts": [
-            "NativeFrame_A_Burrower_Carapace_Standard"
+            "NativeFrame_A_Burrower_Carapace_Standard",
+            "NativeFrame_A_Burrower_Carapace_Plated"
           ],
           "parts": {
-            "NativeFrame_A_Burrower_Carapace_Standard": "NativeFrame_A_Burrower/SM_NativeFrame_A_Burrower_Carapace_Standard.fbx"
+            "NativeFrame_A_Burrower_Carapace_Standard": "NativeFrame_A_Burrower/SM_NativeFrame_A_Burrower_Carapace_Standard.fbx",
+            "NativeFrame_A_Burrower_Carapace_Plated": "NativeFrame_A_Burrower/SM_NativeFrame_A_Burrower_Carapace_Plated.fbx"
           }
         },
         {
@@ -212,10 +228,12 @@
           ],
           "default_part": "NativeFrame_A_Burrower_SensoryHead_Standard",
           "compatible_parts": [
-            "NativeFrame_A_Burrower_SensoryHead_Standard"
+            "NativeFrame_A_Burrower_SensoryHead_Standard",
+            "NativeFrame_A_Burrower_SensoryHead_Broad"
           ],
           "parts": {
-            "NativeFrame_A_Burrower_SensoryHead_Standard": "NativeFrame_A_Burrower/SM_NativeFrame_A_Burrower_SensoryHead_Standard.fbx"
+            "NativeFrame_A_Burrower_SensoryHead_Standard": "NativeFrame_A_Burrower/SM_NativeFrame_A_Burrower_SensoryHead_Standard.fbx",
+            "NativeFrame_A_Burrower_SensoryHead_Broad": "NativeFrame_A_Burrower/SM_NativeFrame_A_Burrower_SensoryHead_Broad.fbx"
           }
         },
         {
@@ -262,10 +280,12 @@
           ],
           "default_part": "NativeFrame_A_Pouncer_Locomotion_Standard",
           "compatible_parts": [
-            "NativeFrame_A_Pouncer_Locomotion_Standard"
+            "NativeFrame_A_Pouncer_Locomotion_Standard",
+            "NativeFrame_A_Pouncer_Locomotion_Wide"
           ],
           "parts": {
-            "NativeFrame_A_Pouncer_Locomotion_Standard": "NativeFrame_A_Pouncer/SM_NativeFrame_A_Pouncer_Locomotion_Standard.fbx"
+            "NativeFrame_A_Pouncer_Locomotion_Standard": "NativeFrame_A_Pouncer/SM_NativeFrame_A_Pouncer_Locomotion_Standard.fbx",
+            "NativeFrame_A_Pouncer_Locomotion_Wide": "NativeFrame_A_Pouncer/SM_NativeFrame_A_Pouncer_Locomotion_Wide.fbx"
           }
         },
         {
@@ -278,10 +298,12 @@
           ],
           "default_part": "NativeFrame_A_Pouncer_Carapace_Standard",
           "compatible_parts": [
-            "NativeFrame_A_Pouncer_Carapace_Standard"
+            "NativeFrame_A_Pouncer_Carapace_Standard",
+            "NativeFrame_A_Pouncer_Carapace_Plated"
           ],
           "parts": {
-            "NativeFrame_A_Pouncer_Carapace_Standard": "NativeFrame_A_Pouncer/SM_NativeFrame_A_Pouncer_Carapace_Standard.fbx"
+            "NativeFrame_A_Pouncer_Carapace_Standard": "NativeFrame_A_Pouncer/SM_NativeFrame_A_Pouncer_Carapace_Standard.fbx",
+            "NativeFrame_A_Pouncer_Carapace_Plated": "NativeFrame_A_Pouncer/SM_NativeFrame_A_Pouncer_Carapace_Plated.fbx"
           }
         },
         {
@@ -294,10 +316,12 @@
           ],
           "default_part": "NativeFrame_A_Pouncer_SensoryHead_Standard",
           "compatible_parts": [
-            "NativeFrame_A_Pouncer_SensoryHead_Standard"
+            "NativeFrame_A_Pouncer_SensoryHead_Standard",
+            "NativeFrame_A_Pouncer_SensoryHead_Broad"
           ],
           "parts": {
-            "NativeFrame_A_Pouncer_SensoryHead_Standard": "NativeFrame_A_Pouncer/SM_NativeFrame_A_Pouncer_SensoryHead_Standard.fbx"
+            "NativeFrame_A_Pouncer_SensoryHead_Standard": "NativeFrame_A_Pouncer/SM_NativeFrame_A_Pouncer_SensoryHead_Standard.fbx",
+            "NativeFrame_A_Pouncer_SensoryHead_Broad": "NativeFrame_A_Pouncer/SM_NativeFrame_A_Pouncer_SensoryHead_Broad.fbx"
           }
         },
         {
@@ -344,10 +368,12 @@
           ],
           "default_part": "NativeFrame_A_Sentinel_Locomotion_Standard",
           "compatible_parts": [
-            "NativeFrame_A_Sentinel_Locomotion_Standard"
+            "NativeFrame_A_Sentinel_Locomotion_Standard",
+            "NativeFrame_A_Sentinel_Locomotion_Wide"
           ],
           "parts": {
-            "NativeFrame_A_Sentinel_Locomotion_Standard": "NativeFrame_A_Sentinel/SM_NativeFrame_A_Sentinel_Locomotion_Standard.fbx"
+            "NativeFrame_A_Sentinel_Locomotion_Standard": "NativeFrame_A_Sentinel/SM_NativeFrame_A_Sentinel_Locomotion_Standard.fbx",
+            "NativeFrame_A_Sentinel_Locomotion_Wide": "NativeFrame_A_Sentinel/SM_NativeFrame_A_Sentinel_Locomotion_Wide.fbx"
           }
         },
         {
@@ -360,10 +386,12 @@
           ],
           "default_part": "NativeFrame_A_Sentinel_Carapace_Standard",
           "compatible_parts": [
-            "NativeFrame_A_Sentinel_Carapace_Standard"
+            "NativeFrame_A_Sentinel_Carapace_Standard",
+            "NativeFrame_A_Sentinel_Carapace_Plated"
           ],
           "parts": {
-            "NativeFrame_A_Sentinel_Carapace_Standard": "NativeFrame_A_Sentinel/SM_NativeFrame_A_Sentinel_Carapace_Standard.fbx"
+            "NativeFrame_A_Sentinel_Carapace_Standard": "NativeFrame_A_Sentinel/SM_NativeFrame_A_Sentinel_Carapace_Standard.fbx",
+            "NativeFrame_A_Sentinel_Carapace_Plated": "NativeFrame_A_Sentinel/SM_NativeFrame_A_Sentinel_Carapace_Plated.fbx"
           }
         },
         {
@@ -376,10 +404,12 @@
           ],
           "default_part": "NativeFrame_A_Sentinel_SensoryHead_Standard",
           "compatible_parts": [
-            "NativeFrame_A_Sentinel_SensoryHead_Standard"
+            "NativeFrame_A_Sentinel_SensoryHead_Standard",
+            "NativeFrame_A_Sentinel_SensoryHead_Broad"
           ],
           "parts": {
-            "NativeFrame_A_Sentinel_SensoryHead_Standard": "NativeFrame_A_Sentinel/SM_NativeFrame_A_Sentinel_SensoryHead_Standard.fbx"
+            "NativeFrame_A_Sentinel_SensoryHead_Standard": "NativeFrame_A_Sentinel/SM_NativeFrame_A_Sentinel_SensoryHead_Standard.fbx",
+            "NativeFrame_A_Sentinel_SensoryHead_Broad": "NativeFrame_A_Sentinel/SM_NativeFrame_A_Sentinel_SensoryHead_Broad.fbx"
           }
         },
         {
@@ -426,10 +456,12 @@
           ],
           "default_part": "NativeFrame_A_Elder_Locomotion_Standard",
           "compatible_parts": [
-            "NativeFrame_A_Elder_Locomotion_Standard"
+            "NativeFrame_A_Elder_Locomotion_Standard",
+            "NativeFrame_A_Elder_Locomotion_Wide"
           ],
           "parts": {
-            "NativeFrame_A_Elder_Locomotion_Standard": "NativeFrame_A_Elder/SM_NativeFrame_A_Elder_Locomotion_Standard.fbx"
+            "NativeFrame_A_Elder_Locomotion_Standard": "NativeFrame_A_Elder/SM_NativeFrame_A_Elder_Locomotion_Standard.fbx",
+            "NativeFrame_A_Elder_Locomotion_Wide": "NativeFrame_A_Elder/SM_NativeFrame_A_Elder_Locomotion_Wide.fbx"
           }
         },
         {
@@ -442,10 +474,12 @@
           ],
           "default_part": "NativeFrame_A_Elder_Carapace_Standard",
           "compatible_parts": [
-            "NativeFrame_A_Elder_Carapace_Standard"
+            "NativeFrame_A_Elder_Carapace_Standard",
+            "NativeFrame_A_Elder_Carapace_Plated"
           ],
           "parts": {
-            "NativeFrame_A_Elder_Carapace_Standard": "NativeFrame_A_Elder/SM_NativeFrame_A_Elder_Carapace_Standard.fbx"
+            "NativeFrame_A_Elder_Carapace_Standard": "NativeFrame_A_Elder/SM_NativeFrame_A_Elder_Carapace_Standard.fbx",
+            "NativeFrame_A_Elder_Carapace_Plated": "NativeFrame_A_Elder/SM_NativeFrame_A_Elder_Carapace_Plated.fbx"
           }
         },
         {
@@ -458,10 +492,12 @@
           ],
           "default_part": "NativeFrame_A_Elder_SensoryHead_Standard",
           "compatible_parts": [
-            "NativeFrame_A_Elder_SensoryHead_Standard"
+            "NativeFrame_A_Elder_SensoryHead_Standard",
+            "NativeFrame_A_Elder_SensoryHead_Broad"
           ],
           "parts": {
-            "NativeFrame_A_Elder_SensoryHead_Standard": "NativeFrame_A_Elder/SM_NativeFrame_A_Elder_SensoryHead_Standard.fbx"
+            "NativeFrame_A_Elder_SensoryHead_Standard": "NativeFrame_A_Elder/SM_NativeFrame_A_Elder_SensoryHead_Standard.fbx",
+            "NativeFrame_A_Elder_SensoryHead_Broad": "NativeFrame_A_Elder/SM_NativeFrame_A_Elder_SensoryHead_Broad.fbx"
           }
         },
         {
@@ -508,10 +544,12 @@
           ],
           "default_part": "NativeFrame_B_Runner_Locomotion_Standard",
           "compatible_parts": [
-            "NativeFrame_B_Runner_Locomotion_Standard"
+            "NativeFrame_B_Runner_Locomotion_Standard",
+            "NativeFrame_B_Runner_Locomotion_Wide"
           ],
           "parts": {
-            "NativeFrame_B_Runner_Locomotion_Standard": "NativeFrame_B_Runner/SM_NativeFrame_B_Runner_Locomotion_Standard.fbx"
+            "NativeFrame_B_Runner_Locomotion_Standard": "NativeFrame_B_Runner/SM_NativeFrame_B_Runner_Locomotion_Standard.fbx",
+            "NativeFrame_B_Runner_Locomotion_Wide": "NativeFrame_B_Runner/SM_NativeFrame_B_Runner_Locomotion_Wide.fbx"
           }
         },
         {
@@ -524,10 +562,12 @@
           ],
           "default_part": "NativeFrame_B_Runner_Carapace_Standard",
           "compatible_parts": [
-            "NativeFrame_B_Runner_Carapace_Standard"
+            "NativeFrame_B_Runner_Carapace_Standard",
+            "NativeFrame_B_Runner_Carapace_Plated"
           ],
           "parts": {
-            "NativeFrame_B_Runner_Carapace_Standard": "NativeFrame_B_Runner/SM_NativeFrame_B_Runner_Carapace_Standard.fbx"
+            "NativeFrame_B_Runner_Carapace_Standard": "NativeFrame_B_Runner/SM_NativeFrame_B_Runner_Carapace_Standard.fbx",
+            "NativeFrame_B_Runner_Carapace_Plated": "NativeFrame_B_Runner/SM_NativeFrame_B_Runner_Carapace_Plated.fbx"
           }
         },
         {
@@ -540,10 +580,12 @@
           ],
           "default_part": "NativeFrame_B_Runner_SensoryHead_Standard",
           "compatible_parts": [
-            "NativeFrame_B_Runner_SensoryHead_Standard"
+            "NativeFrame_B_Runner_SensoryHead_Standard",
+            "NativeFrame_B_Runner_SensoryHead_Broad"
           ],
           "parts": {
-            "NativeFrame_B_Runner_SensoryHead_Standard": "NativeFrame_B_Runner/SM_NativeFrame_B_Runner_SensoryHead_Standard.fbx"
+            "NativeFrame_B_Runner_SensoryHead_Standard": "NativeFrame_B_Runner/SM_NativeFrame_B_Runner_SensoryHead_Standard.fbx",
+            "NativeFrame_B_Runner_SensoryHead_Broad": "NativeFrame_B_Runner/SM_NativeFrame_B_Runner_SensoryHead_Broad.fbx"
           }
         },
         {
@@ -590,10 +632,12 @@
           ],
           "default_part": "NativeFrame_B_Crawler_Locomotion_Standard",
           "compatible_parts": [
-            "NativeFrame_B_Crawler_Locomotion_Standard"
+            "NativeFrame_B_Crawler_Locomotion_Standard",
+            "NativeFrame_B_Crawler_Locomotion_Wide"
           ],
           "parts": {
-            "NativeFrame_B_Crawler_Locomotion_Standard": "NativeFrame_B_Crawler/SM_NativeFrame_B_Crawler_Locomotion_Standard.fbx"
+            "NativeFrame_B_Crawler_Locomotion_Standard": "NativeFrame_B_Crawler/SM_NativeFrame_B_Crawler_Locomotion_Standard.fbx",
+            "NativeFrame_B_Crawler_Locomotion_Wide": "NativeFrame_B_Crawler/SM_NativeFrame_B_Crawler_Locomotion_Wide.fbx"
           }
         },
         {
@@ -606,10 +650,12 @@
           ],
           "default_part": "NativeFrame_B_Crawler_Carapace_Standard",
           "compatible_parts": [
-            "NativeFrame_B_Crawler_Carapace_Standard"
+            "NativeFrame_B_Crawler_Carapace_Standard",
+            "NativeFrame_B_Crawler_Carapace_Plated"
           ],
           "parts": {
-            "NativeFrame_B_Crawler_Carapace_Standard": "NativeFrame_B_Crawler/SM_NativeFrame_B_Crawler_Carapace_Standard.fbx"
+            "NativeFrame_B_Crawler_Carapace_Standard": "NativeFrame_B_Crawler/SM_NativeFrame_B_Crawler_Carapace_Standard.fbx",
+            "NativeFrame_B_Crawler_Carapace_Plated": "NativeFrame_B_Crawler/SM_NativeFrame_B_Crawler_Carapace_Plated.fbx"
           }
         },
         {
@@ -622,10 +668,12 @@
           ],
           "default_part": "NativeFrame_B_Crawler_SensoryHead_Standard",
           "compatible_parts": [
-            "NativeFrame_B_Crawler_SensoryHead_Standard"
+            "NativeFrame_B_Crawler_SensoryHead_Standard",
+            "NativeFrame_B_Crawler_SensoryHead_Broad"
           ],
           "parts": {
-            "NativeFrame_B_Crawler_SensoryHead_Standard": "NativeFrame_B_Crawler/SM_NativeFrame_B_Crawler_SensoryHead_Standard.fbx"
+            "NativeFrame_B_Crawler_SensoryHead_Standard": "NativeFrame_B_Crawler/SM_NativeFrame_B_Crawler_SensoryHead_Standard.fbx",
+            "NativeFrame_B_Crawler_SensoryHead_Broad": "NativeFrame_B_Crawler/SM_NativeFrame_B_Crawler_SensoryHead_Broad.fbx"
           }
         },
         {
@@ -672,10 +720,12 @@
           ],
           "default_part": "NativeFrame_B_Burrower_Locomotion_Standard",
           "compatible_parts": [
-            "NativeFrame_B_Burrower_Locomotion_Standard"
+            "NativeFrame_B_Burrower_Locomotion_Standard",
+            "NativeFrame_B_Burrower_Locomotion_Wide"
           ],
           "parts": {
-            "NativeFrame_B_Burrower_Locomotion_Standard": "NativeFrame_B_Burrower/SM_NativeFrame_B_Burrower_Locomotion_Standard.fbx"
+            "NativeFrame_B_Burrower_Locomotion_Standard": "NativeFrame_B_Burrower/SM_NativeFrame_B_Burrower_Locomotion_Standard.fbx",
+            "NativeFrame_B_Burrower_Locomotion_Wide": "NativeFrame_B_Burrower/SM_NativeFrame_B_Burrower_Locomotion_Wide.fbx"
           }
         },
         {
@@ -688,10 +738,12 @@
           ],
           "default_part": "NativeFrame_B_Burrower_Carapace_Standard",
           "compatible_parts": [
-            "NativeFrame_B_Burrower_Carapace_Standard"
+            "NativeFrame_B_Burrower_Carapace_Standard",
+            "NativeFrame_B_Burrower_Carapace_Plated"
           ],
           "parts": {
-            "NativeFrame_B_Burrower_Carapace_Standard": "NativeFrame_B_Burrower/SM_NativeFrame_B_Burrower_Carapace_Standard.fbx"
+            "NativeFrame_B_Burrower_Carapace_Standard": "NativeFrame_B_Burrower/SM_NativeFrame_B_Burrower_Carapace_Standard.fbx",
+            "NativeFrame_B_Burrower_Carapace_Plated": "NativeFrame_B_Burrower/SM_NativeFrame_B_Burrower_Carapace_Plated.fbx"
           }
         },
         {
@@ -704,10 +756,12 @@
           ],
           "default_part": "NativeFrame_B_Burrower_SensoryHead_Standard",
           "compatible_parts": [
-            "NativeFrame_B_Burrower_SensoryHead_Standard"
+            "NativeFrame_B_Burrower_SensoryHead_Standard",
+            "NativeFrame_B_Burrower_SensoryHead_Broad"
           ],
           "parts": {
-            "NativeFrame_B_Burrower_SensoryHead_Standard": "NativeFrame_B_Burrower/SM_NativeFrame_B_Burrower_SensoryHead_Standard.fbx"
+            "NativeFrame_B_Burrower_SensoryHead_Standard": "NativeFrame_B_Burrower/SM_NativeFrame_B_Burrower_SensoryHead_Standard.fbx",
+            "NativeFrame_B_Burrower_SensoryHead_Broad": "NativeFrame_B_Burrower/SM_NativeFrame_B_Burrower_SensoryHead_Broad.fbx"
           }
         },
         {
@@ -754,10 +808,12 @@
           ],
           "default_part": "NativeFrame_B_Pouncer_Locomotion_Standard",
           "compatible_parts": [
-            "NativeFrame_B_Pouncer_Locomotion_Standard"
+            "NativeFrame_B_Pouncer_Locomotion_Standard",
+            "NativeFrame_B_Pouncer_Locomotion_Wide"
           ],
           "parts": {
-            "NativeFrame_B_Pouncer_Locomotion_Standard": "NativeFrame_B_Pouncer/SM_NativeFrame_B_Pouncer_Locomotion_Standard.fbx"
+            "NativeFrame_B_Pouncer_Locomotion_Standard": "NativeFrame_B_Pouncer/SM_NativeFrame_B_Pouncer_Locomotion_Standard.fbx",
+            "NativeFrame_B_Pouncer_Locomotion_Wide": "NativeFrame_B_Pouncer/SM_NativeFrame_B_Pouncer_Locomotion_Wide.fbx"
           }
         },
         {
@@ -770,10 +826,12 @@
           ],
           "default_part": "NativeFrame_B_Pouncer_Carapace_Standard",
           "compatible_parts": [
-            "NativeFrame_B_Pouncer_Carapace_Standard"
+            "NativeFrame_B_Pouncer_Carapace_Standard",
+            "NativeFrame_B_Pouncer_Carapace_Plated"
           ],
           "parts": {
-            "NativeFrame_B_Pouncer_Carapace_Standard": "NativeFrame_B_Pouncer/SM_NativeFrame_B_Pouncer_Carapace_Standard.fbx"
+            "NativeFrame_B_Pouncer_Carapace_Standard": "NativeFrame_B_Pouncer/SM_NativeFrame_B_Pouncer_Carapace_Standard.fbx",
+            "NativeFrame_B_Pouncer_Carapace_Plated": "NativeFrame_B_Pouncer/SM_NativeFrame_B_Pouncer_Carapace_Plated.fbx"
           }
         },
         {
@@ -786,10 +844,12 @@
           ],
           "default_part": "NativeFrame_B_Pouncer_SensoryHead_Standard",
           "compatible_parts": [
-            "NativeFrame_B_Pouncer_SensoryHead_Standard"
+            "NativeFrame_B_Pouncer_SensoryHead_Standard",
+            "NativeFrame_B_Pouncer_SensoryHead_Broad"
           ],
           "parts": {
-            "NativeFrame_B_Pouncer_SensoryHead_Standard": "NativeFrame_B_Pouncer/SM_NativeFrame_B_Pouncer_SensoryHead_Standard.fbx"
+            "NativeFrame_B_Pouncer_SensoryHead_Standard": "NativeFrame_B_Pouncer/SM_NativeFrame_B_Pouncer_SensoryHead_Standard.fbx",
+            "NativeFrame_B_Pouncer_SensoryHead_Broad": "NativeFrame_B_Pouncer/SM_NativeFrame_B_Pouncer_SensoryHead_Broad.fbx"
           }
         },
         {
@@ -836,10 +896,12 @@
           ],
           "default_part": "NativeFrame_B_Sentinel_Locomotion_Standard",
           "compatible_parts": [
-            "NativeFrame_B_Sentinel_Locomotion_Standard"
+            "NativeFrame_B_Sentinel_Locomotion_Standard",
+            "NativeFrame_B_Sentinel_Locomotion_Wide"
           ],
           "parts": {
-            "NativeFrame_B_Sentinel_Locomotion_Standard": "NativeFrame_B_Sentinel/SM_NativeFrame_B_Sentinel_Locomotion_Standard.fbx"
+            "NativeFrame_B_Sentinel_Locomotion_Standard": "NativeFrame_B_Sentinel/SM_NativeFrame_B_Sentinel_Locomotion_Standard.fbx",
+            "NativeFrame_B_Sentinel_Locomotion_Wide": "NativeFrame_B_Sentinel/SM_NativeFrame_B_Sentinel_Locomotion_Wide.fbx"
           }
         },
         {
@@ -852,10 +914,12 @@
           ],
           "default_part": "NativeFrame_B_Sentinel_Carapace_Standard",
           "compatible_parts": [
-            "NativeFrame_B_Sentinel_Carapace_Standard"
+            "NativeFrame_B_Sentinel_Carapace_Standard",
+            "NativeFrame_B_Sentinel_Carapace_Plated"
           ],
           "parts": {
-            "NativeFrame_B_Sentinel_Carapace_Standard": "NativeFrame_B_Sentinel/SM_NativeFrame_B_Sentinel_Carapace_Standard.fbx"
+            "NativeFrame_B_Sentinel_Carapace_Standard": "NativeFrame_B_Sentinel/SM_NativeFrame_B_Sentinel_Carapace_Standard.fbx",
+            "NativeFrame_B_Sentinel_Carapace_Plated": "NativeFrame_B_Sentinel/SM_NativeFrame_B_Sentinel_Carapace_Plated.fbx"
           }
         },
         {
@@ -868,10 +932,12 @@
           ],
           "default_part": "NativeFrame_B_Sentinel_SensoryHead_Standard",
           "compatible_parts": [
-            "NativeFrame_B_Sentinel_SensoryHead_Standard"
+            "NativeFrame_B_Sentinel_SensoryHead_Standard",
+            "NativeFrame_B_Sentinel_SensoryHead_Broad"
           ],
           "parts": {
-            "NativeFrame_B_Sentinel_SensoryHead_Standard": "NativeFrame_B_Sentinel/SM_NativeFrame_B_Sentinel_SensoryHead_Standard.fbx"
+            "NativeFrame_B_Sentinel_SensoryHead_Standard": "NativeFrame_B_Sentinel/SM_NativeFrame_B_Sentinel_SensoryHead_Standard.fbx",
+            "NativeFrame_B_Sentinel_SensoryHead_Broad": "NativeFrame_B_Sentinel/SM_NativeFrame_B_Sentinel_SensoryHead_Broad.fbx"
           }
         },
         {
@@ -918,10 +984,12 @@
           ],
           "default_part": "NativeFrame_B_Elder_Locomotion_Standard",
           "compatible_parts": [
-            "NativeFrame_B_Elder_Locomotion_Standard"
+            "NativeFrame_B_Elder_Locomotion_Standard",
+            "NativeFrame_B_Elder_Locomotion_Wide"
           ],
           "parts": {
-            "NativeFrame_B_Elder_Locomotion_Standard": "NativeFrame_B_Elder/SM_NativeFrame_B_Elder_Locomotion_Standard.fbx"
+            "NativeFrame_B_Elder_Locomotion_Standard": "NativeFrame_B_Elder/SM_NativeFrame_B_Elder_Locomotion_Standard.fbx",
+            "NativeFrame_B_Elder_Locomotion_Wide": "NativeFrame_B_Elder/SM_NativeFrame_B_Elder_Locomotion_Wide.fbx"
           }
         },
         {
@@ -934,10 +1002,12 @@
           ],
           "default_part": "NativeFrame_B_Elder_Carapace_Standard",
           "compatible_parts": [
-            "NativeFrame_B_Elder_Carapace_Standard"
+            "NativeFrame_B_Elder_Carapace_Standard",
+            "NativeFrame_B_Elder_Carapace_Plated"
           ],
           "parts": {
-            "NativeFrame_B_Elder_Carapace_Standard": "NativeFrame_B_Elder/SM_NativeFrame_B_Elder_Carapace_Standard.fbx"
+            "NativeFrame_B_Elder_Carapace_Standard": "NativeFrame_B_Elder/SM_NativeFrame_B_Elder_Carapace_Standard.fbx",
+            "NativeFrame_B_Elder_Carapace_Plated": "NativeFrame_B_Elder/SM_NativeFrame_B_Elder_Carapace_Plated.fbx"
           }
         },
         {
@@ -950,10 +1020,12 @@
           ],
           "default_part": "NativeFrame_B_Elder_SensoryHead_Standard",
           "compatible_parts": [
-            "NativeFrame_B_Elder_SensoryHead_Standard"
+            "NativeFrame_B_Elder_SensoryHead_Standard",
+            "NativeFrame_B_Elder_SensoryHead_Broad"
           ],
           "parts": {
-            "NativeFrame_B_Elder_SensoryHead_Standard": "NativeFrame_B_Elder/SM_NativeFrame_B_Elder_SensoryHead_Standard.fbx"
+            "NativeFrame_B_Elder_SensoryHead_Standard": "NativeFrame_B_Elder/SM_NativeFrame_B_Elder_SensoryHead_Standard.fbx",
+            "NativeFrame_B_Elder_SensoryHead_Broad": "NativeFrame_B_Elder/SM_NativeFrame_B_Elder_SensoryHead_Broad.fbx"
           }
         },
         {
@@ -1000,10 +1072,12 @@
           ],
           "default_part": "NativeFrame_C_Runner_Locomotion_Standard",
           "compatible_parts": [
-            "NativeFrame_C_Runner_Locomotion_Standard"
+            "NativeFrame_C_Runner_Locomotion_Standard",
+            "NativeFrame_C_Runner_Locomotion_Wide"
           ],
           "parts": {
-            "NativeFrame_C_Runner_Locomotion_Standard": "NativeFrame_C_Runner/SM_NativeFrame_C_Runner_Locomotion_Standard.fbx"
+            "NativeFrame_C_Runner_Locomotion_Standard": "NativeFrame_C_Runner/SM_NativeFrame_C_Runner_Locomotion_Standard.fbx",
+            "NativeFrame_C_Runner_Locomotion_Wide": "NativeFrame_C_Runner/SM_NativeFrame_C_Runner_Locomotion_Wide.fbx"
           }
         },
         {
@@ -1016,10 +1090,12 @@
           ],
           "default_part": "NativeFrame_C_Runner_Carapace_Standard",
           "compatible_parts": [
-            "NativeFrame_C_Runner_Carapace_Standard"
+            "NativeFrame_C_Runner_Carapace_Standard",
+            "NativeFrame_C_Runner_Carapace_Plated"
           ],
           "parts": {
-            "NativeFrame_C_Runner_Carapace_Standard": "NativeFrame_C_Runner/SM_NativeFrame_C_Runner_Carapace_Standard.fbx"
+            "NativeFrame_C_Runner_Carapace_Standard": "NativeFrame_C_Runner/SM_NativeFrame_C_Runner_Carapace_Standard.fbx",
+            "NativeFrame_C_Runner_Carapace_Plated": "NativeFrame_C_Runner/SM_NativeFrame_C_Runner_Carapace_Plated.fbx"
           }
         },
         {
@@ -1032,10 +1108,12 @@
           ],
           "default_part": "NativeFrame_C_Runner_SensoryHead_Standard",
           "compatible_parts": [
-            "NativeFrame_C_Runner_SensoryHead_Standard"
+            "NativeFrame_C_Runner_SensoryHead_Standard",
+            "NativeFrame_C_Runner_SensoryHead_Broad"
           ],
           "parts": {
-            "NativeFrame_C_Runner_SensoryHead_Standard": "NativeFrame_C_Runner/SM_NativeFrame_C_Runner_SensoryHead_Standard.fbx"
+            "NativeFrame_C_Runner_SensoryHead_Standard": "NativeFrame_C_Runner/SM_NativeFrame_C_Runner_SensoryHead_Standard.fbx",
+            "NativeFrame_C_Runner_SensoryHead_Broad": "NativeFrame_C_Runner/SM_NativeFrame_C_Runner_SensoryHead_Broad.fbx"
           }
         },
         {
@@ -1082,10 +1160,12 @@
           ],
           "default_part": "NativeFrame_C_Crawler_Locomotion_Standard",
           "compatible_parts": [
-            "NativeFrame_C_Crawler_Locomotion_Standard"
+            "NativeFrame_C_Crawler_Locomotion_Standard",
+            "NativeFrame_C_Crawler_Locomotion_Wide"
           ],
           "parts": {
-            "NativeFrame_C_Crawler_Locomotion_Standard": "NativeFrame_C_Crawler/SM_NativeFrame_C_Crawler_Locomotion_Standard.fbx"
+            "NativeFrame_C_Crawler_Locomotion_Standard": "NativeFrame_C_Crawler/SM_NativeFrame_C_Crawler_Locomotion_Standard.fbx",
+            "NativeFrame_C_Crawler_Locomotion_Wide": "NativeFrame_C_Crawler/SM_NativeFrame_C_Crawler_Locomotion_Wide.fbx"
           }
         },
         {
@@ -1098,10 +1178,12 @@
           ],
           "default_part": "NativeFrame_C_Crawler_Carapace_Standard",
           "compatible_parts": [
-            "NativeFrame_C_Crawler_Carapace_Standard"
+            "NativeFrame_C_Crawler_Carapace_Standard",
+            "NativeFrame_C_Crawler_Carapace_Plated"
           ],
           "parts": {
-            "NativeFrame_C_Crawler_Carapace_Standard": "NativeFrame_C_Crawler/SM_NativeFrame_C_Crawler_Carapace_Standard.fbx"
+            "NativeFrame_C_Crawler_Carapace_Standard": "NativeFrame_C_Crawler/SM_NativeFrame_C_Crawler_Carapace_Standard.fbx",
+            "NativeFrame_C_Crawler_Carapace_Plated": "NativeFrame_C_Crawler/SM_NativeFrame_C_Crawler_Carapace_Plated.fbx"
           }
         },
         {
@@ -1114,10 +1196,12 @@
           ],
           "default_part": "NativeFrame_C_Crawler_SensoryHead_Standard",
           "compatible_parts": [
-            "NativeFrame_C_Crawler_SensoryHead_Standard"
+            "NativeFrame_C_Crawler_SensoryHead_Standard",
+            "NativeFrame_C_Crawler_SensoryHead_Broad"
           ],
           "parts": {
-            "NativeFrame_C_Crawler_SensoryHead_Standard": "NativeFrame_C_Crawler/SM_NativeFrame_C_Crawler_SensoryHead_Standard.fbx"
+            "NativeFrame_C_Crawler_SensoryHead_Standard": "NativeFrame_C_Crawler/SM_NativeFrame_C_Crawler_SensoryHead_Standard.fbx",
+            "NativeFrame_C_Crawler_SensoryHead_Broad": "NativeFrame_C_Crawler/SM_NativeFrame_C_Crawler_SensoryHead_Broad.fbx"
           }
         },
         {
@@ -1164,10 +1248,12 @@
           ],
           "default_part": "NativeFrame_C_Burrower_Locomotion_Standard",
           "compatible_parts": [
-            "NativeFrame_C_Burrower_Locomotion_Standard"
+            "NativeFrame_C_Burrower_Locomotion_Standard",
+            "NativeFrame_C_Burrower_Locomotion_Wide"
           ],
           "parts": {
-            "NativeFrame_C_Burrower_Locomotion_Standard": "NativeFrame_C_Burrower/SM_NativeFrame_C_Burrower_Locomotion_Standard.fbx"
+            "NativeFrame_C_Burrower_Locomotion_Standard": "NativeFrame_C_Burrower/SM_NativeFrame_C_Burrower_Locomotion_Standard.fbx",
+            "NativeFrame_C_Burrower_Locomotion_Wide": "NativeFrame_C_Burrower/SM_NativeFrame_C_Burrower_Locomotion_Wide.fbx"
           }
         },
         {
@@ -1180,10 +1266,12 @@
           ],
           "default_part": "NativeFrame_C_Burrower_Carapace_Standard",
           "compatible_parts": [
-            "NativeFrame_C_Burrower_Carapace_Standard"
+            "NativeFrame_C_Burrower_Carapace_Standard",
+            "NativeFrame_C_Burrower_Carapace_Plated"
           ],
           "parts": {
-            "NativeFrame_C_Burrower_Carapace_Standard": "NativeFrame_C_Burrower/SM_NativeFrame_C_Burrower_Carapace_Standard.fbx"
+            "NativeFrame_C_Burrower_Carapace_Standard": "NativeFrame_C_Burrower/SM_NativeFrame_C_Burrower_Carapace_Standard.fbx",
+            "NativeFrame_C_Burrower_Carapace_Plated": "NativeFrame_C_Burrower/SM_NativeFrame_C_Burrower_Carapace_Plated.fbx"
           }
         },
         {
@@ -1196,10 +1284,12 @@
           ],
           "default_part": "NativeFrame_C_Burrower_SensoryHead_Standard",
           "compatible_parts": [
-            "NativeFrame_C_Burrower_SensoryHead_Standard"
+            "NativeFrame_C_Burrower_SensoryHead_Standard",
+            "NativeFrame_C_Burrower_SensoryHead_Broad"
           ],
           "parts": {
-            "NativeFrame_C_Burrower_SensoryHead_Standard": "NativeFrame_C_Burrower/SM_NativeFrame_C_Burrower_SensoryHead_Standard.fbx"
+            "NativeFrame_C_Burrower_SensoryHead_Standard": "NativeFrame_C_Burrower/SM_NativeFrame_C_Burrower_SensoryHead_Standard.fbx",
+            "NativeFrame_C_Burrower_SensoryHead_Broad": "NativeFrame_C_Burrower/SM_NativeFrame_C_Burrower_SensoryHead_Broad.fbx"
           }
         },
         {
@@ -1246,10 +1336,12 @@
           ],
           "default_part": "NativeFrame_C_Pouncer_Locomotion_Standard",
           "compatible_parts": [
-            "NativeFrame_C_Pouncer_Locomotion_Standard"
+            "NativeFrame_C_Pouncer_Locomotion_Standard",
+            "NativeFrame_C_Pouncer_Locomotion_Wide"
           ],
           "parts": {
-            "NativeFrame_C_Pouncer_Locomotion_Standard": "NativeFrame_C_Pouncer/SM_NativeFrame_C_Pouncer_Locomotion_Standard.fbx"
+            "NativeFrame_C_Pouncer_Locomotion_Standard": "NativeFrame_C_Pouncer/SM_NativeFrame_C_Pouncer_Locomotion_Standard.fbx",
+            "NativeFrame_C_Pouncer_Locomotion_Wide": "NativeFrame_C_Pouncer/SM_NativeFrame_C_Pouncer_Locomotion_Wide.fbx"
           }
         },
         {
@@ -1262,10 +1354,12 @@
           ],
           "default_part": "NativeFrame_C_Pouncer_Carapace_Standard",
           "compatible_parts": [
-            "NativeFrame_C_Pouncer_Carapace_Standard"
+            "NativeFrame_C_Pouncer_Carapace_Standard",
+            "NativeFrame_C_Pouncer_Carapace_Plated"
           ],
           "parts": {
-            "NativeFrame_C_Pouncer_Carapace_Standard": "NativeFrame_C_Pouncer/SM_NativeFrame_C_Pouncer_Carapace_Standard.fbx"
+            "NativeFrame_C_Pouncer_Carapace_Standard": "NativeFrame_C_Pouncer/SM_NativeFrame_C_Pouncer_Carapace_Standard.fbx",
+            "NativeFrame_C_Pouncer_Carapace_Plated": "NativeFrame_C_Pouncer/SM_NativeFrame_C_Pouncer_Carapace_Plated.fbx"
           }
         },
         {
@@ -1278,10 +1372,12 @@
           ],
           "default_part": "NativeFrame_C_Pouncer_SensoryHead_Standard",
           "compatible_parts": [
-            "NativeFrame_C_Pouncer_SensoryHead_Standard"
+            "NativeFrame_C_Pouncer_SensoryHead_Standard",
+            "NativeFrame_C_Pouncer_SensoryHead_Broad"
           ],
           "parts": {
-            "NativeFrame_C_Pouncer_SensoryHead_Standard": "NativeFrame_C_Pouncer/SM_NativeFrame_C_Pouncer_SensoryHead_Standard.fbx"
+            "NativeFrame_C_Pouncer_SensoryHead_Standard": "NativeFrame_C_Pouncer/SM_NativeFrame_C_Pouncer_SensoryHead_Standard.fbx",
+            "NativeFrame_C_Pouncer_SensoryHead_Broad": "NativeFrame_C_Pouncer/SM_NativeFrame_C_Pouncer_SensoryHead_Broad.fbx"
           }
         },
         {
@@ -1328,10 +1424,12 @@
           ],
           "default_part": "NativeFrame_C_Sentinel_Locomotion_Standard",
           "compatible_parts": [
-            "NativeFrame_C_Sentinel_Locomotion_Standard"
+            "NativeFrame_C_Sentinel_Locomotion_Standard",
+            "NativeFrame_C_Sentinel_Locomotion_Wide"
           ],
           "parts": {
-            "NativeFrame_C_Sentinel_Locomotion_Standard": "NativeFrame_C_Sentinel/SM_NativeFrame_C_Sentinel_Locomotion_Standard.fbx"
+            "NativeFrame_C_Sentinel_Locomotion_Standard": "NativeFrame_C_Sentinel/SM_NativeFrame_C_Sentinel_Locomotion_Standard.fbx",
+            "NativeFrame_C_Sentinel_Locomotion_Wide": "NativeFrame_C_Sentinel/SM_NativeFrame_C_Sentinel_Locomotion_Wide.fbx"
           }
         },
         {
@@ -1344,10 +1442,12 @@
           ],
           "default_part": "NativeFrame_C_Sentinel_Carapace_Standard",
           "compatible_parts": [
-            "NativeFrame_C_Sentinel_Carapace_Standard"
+            "NativeFrame_C_Sentinel_Carapace_Standard",
+            "NativeFrame_C_Sentinel_Carapace_Plated"
           ],
           "parts": {
-            "NativeFrame_C_Sentinel_Carapace_Standard": "NativeFrame_C_Sentinel/SM_NativeFrame_C_Sentinel_Carapace_Standard.fbx"
+            "NativeFrame_C_Sentinel_Carapace_Standard": "NativeFrame_C_Sentinel/SM_NativeFrame_C_Sentinel_Carapace_Standard.fbx",
+            "NativeFrame_C_Sentinel_Carapace_Plated": "NativeFrame_C_Sentinel/SM_NativeFrame_C_Sentinel_Carapace_Plated.fbx"
           }
         },
         {
@@ -1360,10 +1460,12 @@
           ],
           "default_part": "NativeFrame_C_Sentinel_SensoryHead_Standard",
           "compatible_parts": [
-            "NativeFrame_C_Sentinel_SensoryHead_Standard"
+            "NativeFrame_C_Sentinel_SensoryHead_Standard",
+            "NativeFrame_C_Sentinel_SensoryHead_Broad"
           ],
           "parts": {
-            "NativeFrame_C_Sentinel_SensoryHead_Standard": "NativeFrame_C_Sentinel/SM_NativeFrame_C_Sentinel_SensoryHead_Standard.fbx"
+            "NativeFrame_C_Sentinel_SensoryHead_Standard": "NativeFrame_C_Sentinel/SM_NativeFrame_C_Sentinel_SensoryHead_Standard.fbx",
+            "NativeFrame_C_Sentinel_SensoryHead_Broad": "NativeFrame_C_Sentinel/SM_NativeFrame_C_Sentinel_SensoryHead_Broad.fbx"
           }
         },
         {
@@ -1410,10 +1512,12 @@
           ],
           "default_part": "NativeFrame_C_Elder_Locomotion_Standard",
           "compatible_parts": [
-            "NativeFrame_C_Elder_Locomotion_Standard"
+            "NativeFrame_C_Elder_Locomotion_Standard",
+            "NativeFrame_C_Elder_Locomotion_Wide"
           ],
           "parts": {
-            "NativeFrame_C_Elder_Locomotion_Standard": "NativeFrame_C_Elder/SM_NativeFrame_C_Elder_Locomotion_Standard.fbx"
+            "NativeFrame_C_Elder_Locomotion_Standard": "NativeFrame_C_Elder/SM_NativeFrame_C_Elder_Locomotion_Standard.fbx",
+            "NativeFrame_C_Elder_Locomotion_Wide": "NativeFrame_C_Elder/SM_NativeFrame_C_Elder_Locomotion_Wide.fbx"
           }
         },
         {
@@ -1426,10 +1530,12 @@
           ],
           "default_part": "NativeFrame_C_Elder_Carapace_Standard",
           "compatible_parts": [
-            "NativeFrame_C_Elder_Carapace_Standard"
+            "NativeFrame_C_Elder_Carapace_Standard",
+            "NativeFrame_C_Elder_Carapace_Plated"
           ],
           "parts": {
-            "NativeFrame_C_Elder_Carapace_Standard": "NativeFrame_C_Elder/SM_NativeFrame_C_Elder_Carapace_Standard.fbx"
+            "NativeFrame_C_Elder_Carapace_Standard": "NativeFrame_C_Elder/SM_NativeFrame_C_Elder_Carapace_Standard.fbx",
+            "NativeFrame_C_Elder_Carapace_Plated": "NativeFrame_C_Elder/SM_NativeFrame_C_Elder_Carapace_Plated.fbx"
           }
         },
         {
@@ -1442,10 +1548,12 @@
           ],
           "default_part": "NativeFrame_C_Elder_SensoryHead_Standard",
           "compatible_parts": [
-            "NativeFrame_C_Elder_SensoryHead_Standard"
+            "NativeFrame_C_Elder_SensoryHead_Standard",
+            "NativeFrame_C_Elder_SensoryHead_Broad"
           ],
           "parts": {
-            "NativeFrame_C_Elder_SensoryHead_Standard": "NativeFrame_C_Elder/SM_NativeFrame_C_Elder_SensoryHead_Standard.fbx"
+            "NativeFrame_C_Elder_SensoryHead_Standard": "NativeFrame_C_Elder/SM_NativeFrame_C_Elder_SensoryHead_Standard.fbx",
+            "NativeFrame_C_Elder_SensoryHead_Broad": "NativeFrame_C_Elder/SM_NativeFrame_C_Elder_SensoryHead_Broad.fbx"
           }
         },
         {
@@ -1478,5 +1586,5 @@
       "fbx": "NativeFrame_C_Elder/SM_NativeFrame_C_Elder.fbx"
     }
   ],
-  "mesh_count": 180
+  "mesh_count": 234
 }
